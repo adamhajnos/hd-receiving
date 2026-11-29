@@ -296,6 +296,8 @@ div.tile.done{cursor:default}
 .cols .tile .s{font-size:16px}
 /* r83: keep the home screen on one iPad screen even with a shift note + banner */
 .findbar{min-height:52px;margin:0 0 8px;font-size:22px}.cols{gap:12px}.cols .col{gap:6px;padding:0 8px 8px}.cols .cat{margin:0 -8px 2px;padding:7px 14px;font-size:16px}.cols .tile{padding:5px 12px;gap:1px}.cols .tile .t{font-size:19px}.cols .tile .t svg{width:22px;height:22px;padding:5px}.cols .tile .s{font-size:14px;line-height:1.2}
+/* home fills the screen: columns stretch, tiles share the height, bigger type */
+.app:has(>.cols){height:100%}.cols{min-height:0}.cols .col{min-height:0}.findbar{min-height:64px;font-size:24px}.cols{flex:1;align-items:stretch;gap:14px}.cols .col{gap:10px;padding:0 10px 10px}.cols .cat{margin:0 -10px 2px;padding:10px 16px;font-size:19px}.cols .tile{flex:1 1 0;min-height:0;justify-content:center;gap:3px;padding:6px 14px}.cols .tile .t{font-size:24px;gap:10px;line-height:1.05}.cols .tile .t svg{width:30px;height:30px;padding:7px}.cols .tile .s{font-size:16px;line-height:1.2}
 .k-inventory{--cc:#FF6A1F;--cb:#FFF1E8}.k-beerhemp{--cc:#C98A0B;--cb:#FDF3DA}.k-customers{--cc:#2E7D5B;--cb:#E7F3EC}.k-shop{--cc:#2F6FDE;--cb:#E6EEFB}
 
 /* choice buttons with icons */
@@ -2311,7 +2313,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r83';
+const BUILD='r84';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
