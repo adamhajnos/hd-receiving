@@ -130,6 +130,9 @@ select{font:500 25px var(--display);background:var(--panel);color:var(--fg);bord
 .ob.d.on{background:var(--ok);color:#fff;border-color:var(--ok)}
 .ob.c.on{background:var(--warn);color:#1d1604;border-color:var(--warn-fg)}
 .orow input{min-height:62px;font-size:24px}
+/* r83: Close checklist runs on two compact pages so it never scrolls on the iPad */
+.cmp{gap:6px!important}.cmp .orow{padding:6px 12px;gap:6px;border-radius:12px}.cmp .otitle{font-size:20px}.cmp .ob{min-height:44px;min-width:104px;font-size:19px}.cmp .orow input{min-height:40px;font-size:19px}.cmp .orow .pre input{font-size:22px}.cmp .orow .pre b{font-size:20px}
+.opg{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.opg .pgn{margin-left:auto;font:700 15px var(--display);color:var(--muted)}
 .orow .pre input{font:500 26px var(--mono);padding-left:40px}
 .orow .pre b{font-size:24px}
 .fmts{display:flex;gap:10px;flex-wrap:wrap}
@@ -291,7 +294,9 @@ div.tile.done{cursor:default}
 .cols .tile .t{flex-direction:row;align-items:center;gap:9px;font-size:21px;line-height:1.1}
 .cols .tile .t svg{width:26px;height:26px;color:var(--cc);box-sizing:content-box;padding:6px;border-radius:12px;background:var(--cb);flex:none}
 .cols .tile .s{font-size:16px}
-.k-inventory{--cc:#FF6A1F;--cb:#FFF1E8}.k-beerthc{--cc:#C98A0B;--cb:#FDF3DA}.k-customers{--cc:#2E7D5B;--cb:#E7F3EC}.k-shop{--cc:#2F6FDE;--cb:#E6EEFB}
+/* r83: keep the home screen on one iPad screen even with a shift note + banner */
+.findbar{min-height:52px;margin:0 0 8px;font-size:22px}.cols{gap:12px}.cols .col{gap:6px;padding:0 8px 8px}.cols .cat{margin:0 -8px 2px;padding:7px 14px;font-size:16px}.cols .tile{padding:5px 12px;gap:1px}.cols .tile .t{font-size:19px}.cols .tile .t svg{width:22px;height:22px;padding:5px}.cols .tile .s{font-size:14px;line-height:1.2}
+.k-inventory{--cc:#FF6A1F;--cb:#FFF1E8}.k-beerhemp{--cc:#C98A0B;--cb:#FDF3DA}.k-customers{--cc:#2E7D5B;--cb:#E7F3EC}.k-shop{--cc:#2F6FDE;--cb:#E6EEFB}
 
 /* choice buttons with icons */
 .addpick .btn,.tact .btn{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:18px!important}
@@ -378,7 +383,7 @@ window.HD_CONFIG = {
 
   // One genre list used everywhere (Add a record, receiving).
   GENRES: ["Indie/Pop", "Rock", "Hard Rock/Punk", "Hip Hop", "Electronic", "Soul/R&B", "Jazz", "Classical",
-           "Country/Folk", "Soundtrack", "World", "Reggae", "Spoken Word/Comedy", "Misc"],
+           "Country/Folk", "Soundtrack", "Holiday", "World", "Reggae", "Spoken Word/Comedy", "Misc"],
 
   // DEMO MODE ONLY: open WebAMI orders. Live mode will load these automatically (nobody downloads or uploads).
   // qty = ordered, adj = WebAMI "Adj Qty", bo = backordered, list = List Price (suggested MSRP).
@@ -803,7 +808,7 @@ function vHome(){
   const cat=(n,body)=>'<div class="col k-'+n.toLowerCase().replace(/[^a-z]/g,'')+'"><h3 class="cat">'+n+'</h3>'+body+'</div>';
   return headerHTML(openTile+closeTile)+bannerHTML()+noteHTML()+'<button class="findbar" data-act="go:find">'+ic('search')+' Find a record</button><div class="cols">'+
     cat('Inventory',tile('go:addrecord','Add records','New, Trove or used','addrec')+tile('go:addcd','Add a CD','Type it in, print a label','disc')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
-    cat('Beer/THC',tile('go:kegs','Beer inventory','Kick a keg, change a price, put one on tap','beer')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','keg'))+
+    cat('Beer/HEMP',tile('go:kegs','Beer inventory','Kick a keg, change a price, put one on tap','beer')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','keg'))+
     cat('Customers',tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'dropoff')+tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()))+
     cat('Shop',tile('go:note','Note for next shift','Leave a heads-up for whoever opens','note')+tile('go:supplies','Supplies','Mark what is low or out','bag')+(isMgr()?tile('go:cash','Register count','History of open and close counts','cash'):'')+tile('go:issue','Report an issue','Flag a problem for the manager','issue')+tile('feat','Request a feature','Or report a bug in Backstage','bulb'))+'</div>';
 }
@@ -1149,9 +1154,14 @@ function vOpening(){
       : '<button class="ob d '+(st.s==='done'?'on':'')+'" data-act="odone" data-i="'+i+'"'+(s.amount&&!validAmt(st.amount)?' disabled':'')+'>Done</button>'+
         '<button class="ob c '+(st.s==='cant'?'on':'')+'" data-act="ocant" data-i="'+i+'">Can\u2019t</button>';
     return '<div class="orow '+cls+'"><div class="otop"><span class="otitle">'+esc(s.t)+'</span><div class="obtns">'+btns+'</div></div>'+extra+'</div>';
-  }).join('');
-  return topHTML(S.flow==='closing'?'Close':'Open')+bannerHTML()+'<div class="steps" style="max-width:none">'+rows+'</div>'+
-    '<div style="display:flex;align-items:center;gap:18px"><button class="btn go" id="fin" data-act="finishopen" '+(left||S.busy?'disabled':'')+'>'+(left?left+' left':'Complete')+'</button><span class="hint" id="need">'+esc(neededText())+'</span></div>';
+  });
+  const cl=S.flow==='closing', SPLIT=6, pg=cl?(S.opage||0):0;
+  const shown=cl?(pg===0?rows.slice(0,SPLIT):rows.slice(SPLIT)).join(''):rows.join('');
+  const fin='<button class="btn go" id="fin" data-act="finishopen" '+(left||S.busy?'disabled':'')+'>'+(left?left+' left':'Complete')+'</button><span class="hint" id="need">'+esc(neededText())+'</span>';
+  const foot=!cl?'<div style="display:flex;align-items:center;gap:18px">'+fin+'</div>'
+    : pg===0?'<div class="opg"><button class="btn go" data-act="opage" data-v="1">Next \u203a</button><span class="hint">'+left+' left</span><span class="pgn">Page 1 of 2</span></div>'
+    : '<div class="opg"><button class="btn ghost" data-act="opage" data-v="0">\u2039 Previous</button>'+fin+'<span class="pgn">Page 2 of 2</span></div>';
+  return topHTML(cl?'Close':'Open')+bannerHTML()+'<div class="steps'+(cl?' cmp':'')+'" style="max-width:none">'+shown+'</div>'+foot;
 }
 
 /* ---------- terms customers read and agree to ---------- */
@@ -1531,6 +1541,7 @@ function vSupplies(){
 }
 
 /* ---------- drop-off list (manager side: Bell works the offers) ---------- */
+if(!DEMO){ try{ ['hd.credit','hd.drops','hd.drops2'].forEach(k=>localStorage.removeItem(k)); }catch(e){} }
 const DRK='hd.drops3'; /* drops3 = fresh start Nov 22: sample customers removed */
 const DSTAT=['New','Offer made','Accepted','Declined','Paid','Done'];
 function dMap(x){ return Object.assign({},x,{phone:fmtPhone(x.phone||''),email:x.email||'',offer:x.offer||'',hist:x.hist||[],pay:x.pay||'Cash',left:x.left||'Return'}); }
@@ -1571,7 +1582,7 @@ function dRow(x){
 
 /* ---------- store credit (demo; real version = Square gift cards + Loyalty) ---------- */
 const CRK='hd.credit';
-function credits(){ let L=LS.get(CRK,null); if(!L){ const t=n=>new Date(Date.now()-n*864e5).toISOString();
+function credits(){ if(!DEMO) return []; /* live: no sample customers */ let L=LS.get(CRK,null); if(!L){ const t=n=>new Date(Date.now()-n*864e5).toISOString();
   L=[{id:'c1',name:'Lena Ortiz',phone:'(919) 555-0155',bal:90,pts:140,hist:[{ts:t(1),d:'Store credit from drop-off',a:90}]},
      {id:'c2',name:'Jamie Cole',phone:'(984) 555-0172',bal:25,pts:310,hist:[{ts:t(20),d:'Store credit from drop-off',a:65},{ts:t(9),d:'Used at the register',a:-40}]},
      {id:'c3',name:'Maya Patel',phone:'(919) 555-0177',bal:0,pts:55,hist:[]},
@@ -2067,7 +2078,7 @@ function vRStock(){
   return topHTML('Receive stock')+bannerHTML()+'<p class="hint" style="margin:0 0 6px">What came in?</p><div class="addpick">'+
     '<button class="btn ghost" data-act="rrec">'+bi('disc','Records','Scan what\u2019s in the box. It checks against the invoices')+'</button>'+
     '<button class="btn ghost" data-act="go:rkeg">'+bi('keg','Kegs','Photo of the invoice, then they go on deck')+'</button>'+
-    '<button class="btn ghost" data-act="go:rcans">'+bi('beer','Cans','Beer, THC, soda, water and more. Photo of the invoice first')+'</button>'+
+    '<button class="btn ghost" data-act="go:rcans">'+bi('beer','Cans','Beer, HEMP, soda, water and more. Photo of the invoice first')+'</button>'+
     '<button class="btn ghost" data-act="go:rsnacks">'+bi('bag','Snacks','Chips, candy and more. Photo of the invoice first')+'</button>'+
     '<button class="btn ghost" data-act="go:rother">'+bi('bag','Other','Merch, hats, stickers and more. Photo of the invoice or packing slip first')+'</button></div>';
 }
@@ -2076,7 +2087,7 @@ async function cansAuto(){
   S.cbusy=true; S.err=''; render();
   try{
     const j = await Promise.race([api('scaninvoice',{image:S.iphoto,mode}), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timed out')),30000))]);
-    const r=j.result, TY=mode==='snacks'?['Chips','Candy','Jerky','Other']:['Beer','THC','Soda','Water','Other'], UN=mode==='snacks'?['Cases','Boxes']:['Cases','Packs'];
+    const r=j.result, TY=mode==='snacks'?['Chips','Candy','Jerky','Other']:['Beer','HEMP','Soda','Water','Other'], UN=mode==='snacks'?['Cases','Boxes']:['Cases','Packs'];
     if(!r||!Array.isArray(r.items)) throw new Error('bad');
     const C2=S.cs||(S.cs={items:[],type:TY[0],unit:UN[0]});
     const pick=(v,list)=>list.find(x=>x.toLowerCase()===String(v||'').toLowerCase())||list[list.length-1];
@@ -2092,7 +2103,7 @@ async function cansAuto(){
 }
 function vRCans(){
   if(S.cbusy) return topHTML(S.cmode==='other'?'Receive other':S.cmode==='snacks'?'Receive snacks':'Receive cans','home','',false)+bannerHTML()+'<div class="kbig" style="margin-top:20px;min-height:260px"><span><b>Reading the invoice\u2026</b><span>This takes a few seconds</span></span></div>';
-  const SN=S.cmode==='snacks', OT=S.cmode==='other', TY=OT?['Merch','Hats','Stickers','Shirts','Other']:SN?['Chips','Candy','Jerky','Other']:['Beer','THC','Soda','Water','Other'], UN=OT?['Boxes','Pieces']:SN?['Cases','Boxes']:['Cases','Packs'];
+  const SN=S.cmode==='snacks', OT=S.cmode==='other', TY=OT?['Merch','Hats','Stickers','Shirts','Other']:SN?['Chips','Candy','Jerky','Other']:['Beer','HEMP','Soda','Water','Other'], UN=OT?['Boxes','Pieces']:SN?['Cases','Boxes']:['Cases','Packs'];
   const C2=S.cs||(S.cs={items:[],type:TY[0],unit:UN[0]}), L=C2.items;
   const sup=OT?[]:SN?['Costco','Sam\u2019s Club','Amazon']:['Hopfly','Artisan','DSSOLVR','Mad Mole','Sneaky Penguin','Proof','Advintage','Tryon','Flying Machine','Millennium','Casita','Vicious Fishes'];
   const big=S.iphoto
@@ -2300,7 +2311,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r82';
+const BUILD='r83';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
@@ -2619,7 +2630,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='home'){ S.view='home'; S.confirm=false; render(); bgFeed(); }
   else if(a.startsWith('go:')){
     const t=a.slice(3);
-    if(t==='opening'||t==='closing'){ S.flow=t; go('opening'); }
+    if(t==='opening'||t==='closing'){ S.flow=t; S.opage=0; go('opening'); }
     else{ if(t==='issue'){ S.itype=null; S.iphoto=null; } if(t==='dropoff'||t==='request') S.tagree=false; if(t==='dropoff'){ S.iphoto=null; S.dpay=null; S.dleft=null; } if(t==='request'){ S.rs=null; S.ritems=[]; S.rc={}; S.rfmt='Vinyl'; S.rpre=null; } if(t==='receive'){ await rqLoad(); if(DEMO||await rLoad()) rEnter(); return; }
     if(t==='trove'){ S.tbq=''; S.tseg='floor'; S.tmv=null; S.tload=!(S.troveList||[]).length; S.view='tbrowse'; render(); if(S.tload){ try{ const j=await api('trove'); covMerge(j.covers); setTrove(j.items); }catch(e){ S.err='Can\u2019t load the Trove list. Check the wifi and try again.'; } S.tload=false; render(); } return; }
     if(t==='kegs'){ S.kv='taps'; S.ks=null; }
@@ -2634,6 +2645,7 @@ document.addEventListener('click', async ev=>{
     if(t==='addrecord'){ S.adone=null; S.atype=null; S.alisted={}; S.aprint=true; S.acond=null; } go({cash:'cash',dropoff:'drop',request:'request',addrecord:'addrec',kegs:'kegs',rkeg:'rkeg',labels:'labels',note:'note',issue:'issue',find:'find',supplies:'supplies',drops:'drops',reqlist:'reqlist',credit:'credit',rstock:'rstock',rcans:'rcans',rsnacks:'rcans',rother:'rcans'}[t]); if(t==='cash'&&isMgr()) rlogLoad(); if(t==='supplies') supSync(); }
   }
   else if(a==='go:trove'){}
+  else if(a==='opage'){ S.opage=+b.dataset.v||0; render(); }
   else if(a==='tseg'){ S.tseg=b.dataset.v; render(); }
   else if(a==='tcheck'){ S.tstand=true; S.flow='opening'; S.tfound=LS.get('hd.trove.s.'+today(),{}); S.tskip=LS.get('hd.trove.s.'+today()+'.skip',{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tshow=false; S.tconfirm=false; S.view='trove'; render(); }
   else if(a==='otrove'){ S.tstand=false;

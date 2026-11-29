@@ -259,8 +259,8 @@ function scanInvoice_(req) {
 /** Prompt for drink (cans) or snack delivery invoices. Returns {supplier, invoice, items:[{product,brand,type,qty,unit}]}. */
 function itemsPrompt_(mode) {
   var snacks = mode === 'snacks';
-  return 'This is a photo of a delivery invoice for ' + (snacks ? 'snacks (chips, candy, jerky and similar)' : 'drinks (beer cans, THC drinks, soda, water and similar)') + '. Return ONLY JSON: ' +
-    '{"supplier":string,"invoice":string,"items":[{"product":string,"brand":string,"type":' + (snacks ? '"Chips"|"Candy"|"Jerky"|"Other"' : '"Beer"|"THC"|"Soda"|"Water"|"Other"') + ',"qty":number,"unit":' + (snacks ? '"Cases"|"Boxes"' : '"Cases"|"Packs"') + '}]}. ' +
+  return 'This is a photo of a delivery invoice for ' + (snacks ? 'snacks (chips, candy, jerky and similar)' : 'drinks (beer cans, HEMP drinks, soda, water and similar)') + '. Return ONLY JSON: ' +
+    '{"supplier":string,"invoice":string,"items":[{"product":string,"brand":string,"type":' + (snacks ? '"Chips"|"Candy"|"Jerky"|"Other"' : '"Beer"|"HEMP"|"Soda"|"Water"|"Other"') + ',"qty":number,"unit":' + (snacks ? '"Cases"|"Boxes"' : '"Cases"|"Packs"') + '}]}. ' +
     'One entry per product line being delivered. Skip lines that are crossed out or struck through, and skip deposits, fees, taxes, discounts, empties and totals. ' +
     'qty is how many cases or packs were shipped (the quantity column, not the price). product is the product name without the pack size. brand is the maker or brewery when the line shows one, otherwise an empty string. ' +
     'unit is "Cases" for case lines' + (snacks ? ' and "Boxes" for box lines.' : ' and "Packs" for 4-pack, 6-pack or similar lines.');
