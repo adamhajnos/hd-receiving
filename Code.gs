@@ -1322,12 +1322,12 @@ function troveSquareSync_(preview) {
       var code = String(r[0]);
       try {
         if (found[code]) { r[5] = 'Done'; r[6] = found[code].item_variation_data.item_id; r[7] = 'Already in Square'; return; }
-        var res = sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-trove-' + code, object: { type: 'ITEM', id: '#i', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
+        var res = sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-trove-' + code + '-' + Date.now(), object: { type: 'ITEM', id: '#i', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
           item_data: { name: String(r[1]) + ': ' + String(r[2]), tax_ids: [SQ.tax], categories: [{ id: TS.cat }], variations: [{ type: 'ITEM_VARIATION', id: '#v', present_at_all_locations: false,
             present_at_location_ids: [SQ.loc], item_variation_data: { item_id: '#i', name: '', sku: code, pricing_type: 'FIXED_PRICING',
               price_money: { amount: Math.round(Number(r[3]) * 100), currency: 'USD' }, track_inventory: true } }] } } });
         var v = res.catalog_object.item_data.variations[0];
-        sq_('post', '/v2/inventory/changes/batch-create', { idempotency_key: 'hd-trove-' + code + '-stock', changes: [{ type: 'ADJUSTMENT', adjustment: {
+        sq_('post', '/v2/inventory/changes/batch-create', { idempotency_key: 'hd-trove-' + code + '-stock-' + Date.now(), changes: [{ type: 'ADJUSTMENT', adjustment: {
           catalog_object_id: v.id, from_state: 'NONE', to_state: 'IN_STOCK', location_id: SQ.loc, quantity: '1', occurred_at: new Date().toISOString() } }] });
         r[5] = 'Done'; r[6] = res.catalog_object.id; r[7] = '';
       } catch (err) { r[5] = 'Error'; r[7] = String(err.message || err).slice(0, 200); }
