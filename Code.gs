@@ -54,6 +54,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.action === 'webrequest') return json_(webRequest_(req)); // public website form: no PIN, strict checks inside
+    if (req.action === 'login' || req.action === 'setpin') { var fl = firstLogin_(req); if (fl) return json_(fl); }
     var who = authenticate_(req.pin);
     if (req.action === 'login') out = { ok: true, name: who, role: AUTH_ROLE_ };
     else if (req.action === 'reqlist') out = { ok: true, requests: reqList_(req) };
@@ -76,6 +77,7 @@ function doPost(e) {
     else if (req.action === 'learnupc') out = { ok: true, saved: learnUpc_(req, who) };
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
     else if (req.action === 'trovedel') out = { ok: true, removed: deleteTrove_(req, who) };
+    else if (req.action === 'troveedit') out = { ok: true, edited: editTrove_(req, who) };
     else if (req.action === 'trovemove') out = { ok: true, moved: moveTrove_(req, who) };
     else if (req.action === 'troveresetapply') { requireManager_(); out = troveResetApply_(req, who); }
     else throw new Error('Unknown action');
@@ -265,6 +267,42 @@ function itemsPrompt_(mode) {
     'One entry per product line being delivered. Skip lines that are crossed out or struck through, and skip deposits, fees, taxes, discounts, empties and totals. ' +
     'qty is how many cases or packs were shipped (the quantity column, not the price). product is the product name without the pack size. brand is the maker or brewery when the line shows one, otherwise an empty string. ' +
     'unit is "Cases" for case lines' + (snacks ? ' and "Boxes" for box lines.' : ' and "Packs" for 4-pack, 6-pack or similar lines.');
+}
+
+/* ---------- First login: everyone starts on a default PIN, then picks their own ----------
+ * Default PINs: 1111 for staff, 2222 for managers (put it in the Staff tab's PIN column for a new person).
+ * Entering a default PIN never signs in. The app asks who you are (only names still on that default PIN) and has you choose your own PIN.
+ * A default PIN is refused as a new PIN, and so is a PIN another person already uses. */
+var DEFAULT_PINS_ = { '1111': 'staff', '2222': 'manager' };
+function firstLogin_(req) {
+  var p = String(req.pin == null ? '' : req.pin).trim();
+  if (!DEFAULT_PINS_[p]) return null;
+  var cache = CacheService.getScriptCache();
+  var fails = Number(cache.get('fails') || 0);
+  if (fails >= 8) throw new Error('Too many tries, wait a minute');
+  var sh = ss_().getSheetByName('Staff');
+  if (!sh) throw new Error('Run setup() first');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 3).getDisplayValues() : [];
+    var pending = [];
+    rows.forEach(function (r, i) { if (String(r[1]).trim() === p && String(r[0]).trim()) pending.push({ row: i + 2, name: String(r[0]).trim(), role: String(r[2] || '').trim().toLowerCase() === 'manager' ? 'manager' : 'staff' }); });
+    if (!pending.length) return null; // nobody is on this default any more: falls through to "Wrong PIN"
+    if (req.action === 'login') return { ok: true, first: true, role: DEFAULT_PINS_[p], names: pending.map(function (x) { return x.name; }) };
+    // setpin: { pin: default, name, newpin }
+    var name = String(req.name || '').trim(), np = String(req.newpin == null ? '' : req.newpin).trim(), me = null;
+    pending.forEach(function (x) { if (x.name === name) me = x; });
+    if (!me) { cache.put('fails', String(fails + 1), 300); throw new Error('Wrong PIN'); }
+    if (!/^\d{4}$/.test(np)) throw new Error('Pick a 4-digit PIN');
+    if (DEFAULT_PINS_[np]) throw new Error('Pick a PIN that is not the starting PIN');
+    for (var i = 0; i < rows.length; i++) if (i + 2 !== me.row && String(rows[i][1]).trim() === np) throw new Error('Someone already uses that PIN. Pick another.');
+    var cell = sh.getRange(me.row, 2);
+    cell.setNumberFormat('@'); cell.setValue(np);
+    return { ok: true, name: me.name, role: me.role };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** Returns the staff name for a PIN, or throws. Locks guessing after 8 misses in 5 minutes. */
@@ -768,6 +806,35 @@ function moveTrove_(req, who) {
     lock.releaseLock();
   }
 }
+/** Edits a Trove record's artist, title, price and genre (found by its TT code). Changes the sheet only; Square is not touched. Logged in "Trove Edits". */
+function editTrove_(req, who) {
+  var code = String(req.code || '').trim();
+  if (!code) throw new Error('Missing code');
+  var artist = clean_(req.artist), title = clean_(req.title), genre = clean_(req.genre);
+  if (!artist && !title) throw new Error('Needs an artist or a title');
+  var pr = req.price === '' || req.price == null ? '' : Number(req.price);
+  if (pr !== '' && !(pr >= 0)) throw new Error('Bad price');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = ss_(), sh = sheet_(ss, 'Trove');
+    if (sh.getLastRow() < 2) return 0;
+    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues(), idx = -1;
+    for (var i = 0; i < rows.length; i++) if (String(rows[i][5]).trim() === code) { idx = i; break; }
+    if (idx < 0) return 0;
+    var r = rows[idx], before = [r[0], r[1], r[3], r[6]].join(' | ');
+    sh.getRange(idx + 2, 1, 1, 2).setValues([[artist, title]]);
+    sh.getRange(idx + 2, 4).setValue(pr);
+    sh.getRange(idx + 2, 7).setValue(genre);
+    var log = ss.getSheetByName('Trove Edits') || ss.insertSheet('Trove Edits');
+    if (log.getLastRow() === 0) log.getRange(1, 1, 1, 5).setValues([['When', 'Who', 'Code', 'Before (artist | title | price | genre)', 'After']]).setFontWeight('bold');
+    log.appendRow([new Date(), who, code, before, [artist, title, pr, genre].join(' | ')]);
+    return 1;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function deleteTrove_(req, who) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);

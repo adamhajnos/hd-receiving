@@ -193,7 +193,7 @@ div.tile.done{cursor:default}
 .tact .btn small{font:400 18px var(--display);opacity:.72;letter-spacing:0}
 .trow.ro{cursor:default}.trow.ro .gpill{flex:none;font:700 17px var(--mono);padding:5px 12px;border-radius:999px;border:1.5px solid var(--fg);text-transform:uppercase}
 .trow.ro .grip{flex:none;width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:32px;color:var(--muted);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;border:1px solid var(--line)}
-.trow.ro{position:relative;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}.trow.ro>*:not(.tdelb){transition:transform .18s;transform:translateX(var(--dx,0px))}.trow.ro.sw>*:not(.tdelb){transform:translateX(-132px)}.trow.ro.swd>*{transition:none!important}.tmore{flex:none;width:52px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--muted);font-size:28px;cursor:pointer}.tdelb{position:absolute;right:0;top:0;bottom:0;width:132px;border:0;background:#c0392b;color:#fff;font:700 24px var(--sans,system-ui);display:none;cursor:pointer}.trow.ro.sw .tdelb,.trow.ro.swd .tdelb{display:block}.trow.ro.drag{border-color:var(--warn-fg);background:var(--warn-bg);box-shadow:0 10px 24px rgba(20,17,13,.45);position:relative;z-index:4}
+.trow.ro{position:relative;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}.trow.ro>*:not(.tdelb):not(.tedb){transition:transform .18s;transform:translateX(var(--dx,0px))}.trow.ro.sw>*:not(.tdelb):not(.tedb){transform:translateX(-264px)}.trow.ro.swd>*{transition:none!important}.tmore{flex:none;width:52px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--muted);font-size:28px;cursor:pointer}.tdelb{position:absolute;right:0;top:0;bottom:0;width:132px;border:0;background:#c0392b;color:#fff;font:700 24px var(--sans,system-ui);display:none;cursor:pointer}.tedb{position:absolute;right:132px;top:0;bottom:0;width:132px;border:0;background:#2c6fb7;color:#fff;font:700 24px var(--sans,system-ui);display:none;cursor:pointer}.trow.ro.sw .tdelb,.trow.ro.swd .tdelb,.trow.ro.sw .tedb,.trow.ro.swd .tedb{display:block}.trow.ro.drag{border-color:var(--warn-fg);background:var(--warn-bg);box-shadow:0 10px 24px rgba(20,17,13,.45);position:relative;z-index:4}
 .guide{margin-top:14px;padding:24px 28px;border-radius:18px;border:1px solid var(--line);background:var(--panel)}
 .guide h3{margin:0 0 18px;font:800 32px var(--display)}
 .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:20px}
@@ -698,6 +698,8 @@ function busyOff(){ _bn=Math.max(0,_bn-1); if(_bn) return; clearTimeout(_bt); co
 async function apiRaw(action, payload){
   if(DEMO){
     const log = LS.get('hd.demo',[]);
+    if(action==='login'&&(payload.pin==='1111'||payload.pin==='2222')){ const role=payload.pin==='2222'?'manager':'staff'; return {ok:true,first:true,role,names:(C.STAFF||[]).filter(s=>(s.role||'manager')===role).map(s=>s.name)}; }
+    if(action==='setpin'){ const m=(C.STAFF||[]).find(s=>s.name===payload.name); if(!m||!/^\d{4}$/.test(payload.newpin||'')||payload.newpin==='1111'||payload.newpin==='2222') throw new Error('Pick a 4-digit PIN'); return {ok:true,name:m.name,role:m.role||'manager'}; }
     if(action==='login'){
       const m=(C.STAFF||[]).find(s=>s.pin===payload.pin);
       if(!m) throw new Error('Wrong PIN'); return {ok:true,name:m.name,role:m.role||'manager'};
@@ -723,6 +725,7 @@ async function apiRaw(action, payload){
     }
     if(action==='trove') return {ok:true, items:C.DEMO_TROVE||[]};
     if(action==='trovedel') return {ok:true};
+    if(action==='troveedit') return {ok:true};
     if(action==='troveresetapply') return {ok:true,kept:(payload.codes||[]).length,removed:0,unknown:0};
     if(action==='log'){
       const dd=Object.assign({},payload.data); if(dd.photo) dd.photo='(photo)';
@@ -792,6 +795,20 @@ function vLogin(){
   return '<header><h1>HD Backstage</h1></header>'+bannerHTML()+
   '<div class="login"><h2>Enter your PIN</h2><div class="dots" aria-hidden="true">'+dots+'</div>'+
   '<div class="pad">'+keys+'<button class="fn" data-act="clear">Clear</button><button data-act="key" data-k="0" aria-label="0">0</button><button class="fn" data-act="back" aria-label="Delete">\u232b</button></div>'+demo+'</div>';
+}
+function vFirstPin(){
+  const F=S.first; if(!F){ S.view='login'; return vLogin(); }
+  const hdr='<header><h1>HD Backstage</h1></header>';
+  if(F.stage==='who'){
+    return hdr+'<div class="login"><h2>Welcome. Who are you?</h2><p class="hint" style="margin:0 0 10px">Tap your name, then choose a PIN of your own.</p><div class="kpick" style="max-width:420px;margin:0 auto">'+
+      (F.names.length?F.names.map(n=>'<button data-act="fpwho" data-n="'+esc(n)+'"><b>'+esc(n)+'</b></button>').join(''):'<p class="hint">No one is waiting on a starting PIN.</p>')+'</div>'+
+      (S.err?'<p class="err">'+esc(S.err)+'</p>':'')+'<div class="krow" style="max-width:420px;margin:14px auto 0"><button class="btn ghost" data-act="fpcancel">Back</button></div></div>';
+  }
+  const cur=F.stage==='new'?F.a:F.b, dots=[0,1,2,3].map(i=>'<i class="'+(i<cur.length?'f':'')+'"></i>').join('');
+  const keys=['1','2','3','4','5','6','7','8','9'].map(k=>'<button data-act="fpkey" data-k="'+k+'" aria-label="'+k+'">'+k+'</button>').join('');
+  return hdr+'<div class="login"><h2>'+(F.stage==='new'?'Hi '+esc(F.name)+'. Choose your PIN':'Enter it again to confirm')+'</h2><div class="dots" aria-hidden="true">'+dots+'</div>'+
+    (S.err?'<p class="err">'+esc(S.err)+'</p>':'<p class="hint" style="margin:0">4 digits. You will use it every time you sign in.</p>')+
+    '<div class="pad">'+keys+'<button class="fn" data-act="fpback">Back</button><button data-act="fpkey" data-k="0" aria-label="0">0</button><button class="fn" data-act="fpdel" aria-label="Delete">\u232b</button></div></div>';
 }
 function notePopHTML(){
   return '<div class="npop" role="dialog" aria-modal="true" aria-label="Note from the last shift"><div class="card"><div><span class="nl">NOTE FROM '+esc(String(S.note.who).toUpperCase())+' \u00b7 '+fmtTime(S.note.ts)+'</span><div class="tx">'+esc(S.note.text)+'</div></div><div><button class="btn go" data-act="noteok">Got it</button></div></div></div>';
@@ -1031,7 +1048,7 @@ function tbrowseListHTML(){
   let out='<div class="pqall"><button class="btn ghost" data-act="tpqall"'+(left?'':' disabled')+'>'+(left?'Add all '+(q?'these ':'')+left+' to print queue':'\u2713 All in print queue')+'</button></div>', loc=null;
   L.forEach(i=>{
     if(i.location!==loc){ loc=i.location; out+='<div class="tloc"><span>'+esc(loc||'No location')+'</span><span class="n">'+cnt[loc]+' records</span></div>'; }
-    out+='<div class="trow ro"'+(S.tseg!=='back'&&i.code?' data-act="tmvpick"':'')+' data-code="'+esc(i.code||'')+'" data-loc="'+esc(i.location||'')+'">'+(canDrag?'<span class="grip" aria-label="Drag to reorder">\u2261</span>':'')+covHTML(i)+'<span class="tx"><b>'+esc(i.title)+'</b><span>'+esc(i.artist)+'</span></span>'+(i.genre?'<span class="gpill">'+esc(i.genre)+'</span>':'')+'<span class="pr">'+priceFmt(i.price)+'</span>'+pqBtn(i)+(i.code?'<button class="tmore" data-act="tsw" aria-label="More">\u22ef</button>':'')+(i.code?'<button class="tdelb" data-act="tdel" data-code="'+esc(i.code)+'">Delete</button>':'')+'</div>';
+    out+='<div class="trow ro"'+(S.tseg!=='back'&&i.code?' data-act="tmvpick"':'')+' data-code="'+esc(i.code||'')+'" data-loc="'+esc(i.location||'')+'">'+(canDrag?'<span class="grip" aria-label="Drag to reorder">\u2261</span>':'')+covHTML(i)+'<span class="tx"><b>'+esc(i.title)+'</b><span>'+esc(i.artist)+'</span></span>'+(i.genre?'<span class="gpill">'+esc(i.genre)+'</span>':'')+'<span class="pr">'+priceFmt(i.price)+'</span>'+pqBtn(i)+(i.code?'<button class="tmore" data-act="tsw" aria-label="More">\u22ef</button>':'')+(i.code?'<button class="tedb" data-act="tedit" data-code="'+esc(i.code)+'">Edit</button><button class="tdelb" data-act="tdel" data-code="'+esc(i.code)+'">Delete</button>':'')+'</div>';
   });
   return out;
 }
@@ -1094,7 +1111,7 @@ function vTBrowse(){
   '<button class="btn ghost" data-act="addtrove">'+bi('addrec','Add a Trove record','Log a new record and print its label')+'</button>'+(isMgr()?'<button class="btn ghost" data-act="trreset">'+bi('scan','Inventory reset','Start a new list: scan every record')+'</button>':'')+'</div>'+
   ((LS.get('hd.discogs',null)||(C.DISCOGS_KEY&&C.DISCOGS_SECRET))?'':'<div class="dtok"><b>Get more album covers</b><span>Paste your Discogs token once. It stays on this iPad.</span><input id="dtk" placeholder="Discogs token" autocomplete="off"><button class="btn ghost" data-act="dtoksave">Save</button></div>')+
   '<div class="tbar"><input id="tbq" placeholder="Search or scan: artist, title, genre, shelf, barcode" autocomplete="off" value="'+esc(S.tbq||'')+'">'+seg('floor','On the floor ('+nf+')')+seg('back','Backfill ('+nb+')')+'</div>'+
-  '<p class="hint" style="margin:10px 0 0">'+(S.tseg==='back'?'Backfill records. Not part of the shelf check.':'Tap a record to move it to another section. Drag \u2261 to reorder, or drop it in another section. The Trove check follows this order.')+'</p><div id="tblist">'+tbrowseListHTML()+'</div>'+troveMoveSheet();
+  '<p class="hint" style="margin:10px 0 0">'+(S.tseg==='back'?'Backfill records. Not part of the shelf check.':'Tap a record to move it to another section. Drag \u2261 to reorder, or drop it in another section. The Trove check follows this order.')+'</p><div id="tblist">'+tbrowseListHTML()+'</div>'+troveMoveSheet()+troveEditSheet();
 }
 // The shop's real Trove sections, in shelf order. Pickers only offer these, so a typo can't create a new section.
 const TROVE_SECTIONS=['Bar wall','Bar cubbies','Wall trove','Trove bin: Freshest','Trove bin: Rock','Trove bin: Indie Pop','Trove bin: Hard Rock/Punk/Metal','Trove bin: HipHop','Trove bin: Electronic','Trove bin: Soul/R&B/Funk/Disco','Trove bin: Jazz','Trove bin: Country/Folk','Trove bin: World/Latin/Reggae','Trove bin: Misc','Backfill cubbie'];
@@ -1102,6 +1119,16 @@ function troveLocs(){ const s=TROVE_SECTIONS.slice(); (S.troveList||[]).forEach(
 function troveMoveSheet(){
   const it=S.tmv&&(S.troveList||[]).find(x=>x.code===S.tmv); if(!it) return '';
   return '<div class="kscrim" data-act="tmvclose"><div class="ksheet" role="dialog" aria-modal="true"><div><h2>Move to a section</h2><p class="hint" style="margin:6px 0 0">'+esc(it.artist)+' \u00b7 '+esc(it.title)+'</p></div><div class="kpick">'+troveLocs().map(l=>'<button data-act="tmvto" data-v="'+esc(l)+'"'+(l===it.location?' disabled':'')+'><b>'+esc(l)+'</b><span>'+(l===it.location?'Here now':'')+'</span></button>').join('')+'</div><div class="krow"><button class="btn ghost" data-act="tmvclose">Cancel</button></div></div></div>';
+}
+function troveEditSheet(){
+  const it=S.ted&&(S.troveList||[]).find(x=>x.code===S.ted); if(!it) return '';
+  const g=troveGenre(it);
+  return '<div class="kscrim" data-act="tedclose"><div class="ksheet" role="dialog" aria-modal="true"><div><h2>Edit record</h2><p class="hint" style="margin:6px 0 0">'+esc(it.code)+' \u00b7 '+esc(it.location||'')+'</p></div>'+
+    '<label>Artist<input id="teda" autocomplete="off" value="'+esc(it.artist)+'"></label><label>Title<input id="tedt" autocomplete="off" value="'+esc(it.title)+'"></label>'+
+    '<div class="pair"><label>Price ($)<input id="tedp" inputmode="decimal" autocomplete="off" value="'+esc(it.price===''||it.price==null?'':it.price)+'"></label>'+
+    '<label>Genre<select id="tedg"><option value="">No genre</option>'+C.GENRES.map(x=>'<option'+(x===g?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label></div>'+
+    '<p class="hint" style="margin:0">Changes the Backstage list only. The Square item is not changed.</p><p class="err" id="tederr"></p>'+
+    '<div class="krow"><button class="btn ghost" data-act="tedclose">Cancel</button><button class="btn" data-act="tedsave" data-code="'+esc(it.code)+'">Save</button></div></div></div>';
 }
 function rkeep(){ const sc=document.getElementById('scroll'), st=sc?sc.scrollTop:0; render(); const s2=document.getElementById('scroll'); if(s2) s2.scrollTop=st; }
 function troveMove(code,loc,ref,after,isUndo){
@@ -2371,7 +2398,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r87';
+const BUILD='r88';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
@@ -2388,7 +2415,7 @@ function pausedHTML(){
 }
 function render(){
   if(S.paused){ document.getElementById('app').innerHTML=pausedHTML(); const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=''; return; }
-  const v = {login:vLogin,home:vHome,opening:vOpening,trove:vTrove,tbrowse:vTBrowse,trreset:vTReset,request:vRequest,addrec:vAddRec,addused:vUsed,recvlist:vRecvList,owed:vOwed,supplies:vSupplies,drops:vDrops,reqlist:vReqList,credit:vCredit,kegs:vKegs,rkeg:vRKeg,rstock:vRStock,rcans:vRCans,labels:vLabels,recv:vRecv,find:vFind,note:vNote,issue:vIssue,cash:vCash,drop:vDrop}[S.view]();
+  const v = {login:vLogin,firstpin:vFirstPin,home:vHome,opening:vOpening,trove:vTrove,tbrowse:vTBrowse,trreset:vTReset,request:vRequest,addrec:vAddRec,addused:vUsed,recvlist:vRecvList,owed:vOwed,supplies:vSupplies,drops:vDrops,reqlist:vReqList,credit:vCredit,kegs:vKegs,rkeg:vRKeg,rstock:vRStock,rcans:vRCans,labels:vLabels,recv:vRecv,find:vFind,note:vNote,issue:vIssue,cash:vCash,drop:vDrop}[S.view]();
   document.getElementById('app').innerHTML = v + (S.notePop&&S.note&&S.view==='home' ? notePopHTML() : '') + (S.rq&&S.view==='recv' ? rqPopHTML() : '') + postSheetHTML(); { const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=featHTML(); } if(S.view==='recv'&&!S.rq&&!S.rpend&&!S.radd) setTimeout(focusScan,60);
   bindForms(); coverScan();
 }
@@ -2517,6 +2544,7 @@ async function tryLogin(){
   }
   try{
     const j=await api('login',{pin});
+    if(j.first){ S.first={pin,names:j.names||[],role:j.role,name:'',stage:'who',a:'',b:''}; S.entry=''; S.err=''; S.view='firstpin'; render(); return; }
     if(h){ cache[h]={name:j.name,role:j.role||'staff'}; LS.set(PINKEY,cache); }
     loginOK(j.name,j.role,pin); loginLoad();
   }catch(e){
@@ -2684,7 +2712,17 @@ window.addEventListener('unhandledrejection',ev=>{ try{ const r=ev.reason; toast
 document.addEventListener('click', async ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return;
   const a=b.dataset.act; window.__lastAct=a;
-  if(a==='key'){ if(S.entry.length<4){ S.entry+=b.dataset.k; S.err=''; render(); if(S.entry.length===4) tryLogin(); } }
+  if(a==='fpwho'){ S.first.name=b.dataset.n; S.first.stage='new'; S.first.a=''; S.first.b=''; S.err=''; render(); }
+  else if(a==='fpcancel'){ S.first=null; S.err=''; S.view='login'; render(); }
+  else if(a==='fpback'){ const F=S.first; S.err=''; if(F.stage==='confirm'){ F.stage='new'; F.a=''; F.b=''; } else { F.stage='who'; F.a=''; } render(); }
+  else if(a==='fpdel'){ const F=S.first, k=F.stage==='new'?'a':'b'; F[k]=F[k].slice(0,-1); render(); }
+  else if(a==='fpkey'){ const F=S.first, k=F.stage==='new'?'a':'b'; if(F[k].length>=4) return; F[k]+=b.dataset.k; S.err=''; render();
+    if(F[k].length===4){
+      if(F.stage==='new'){ if(F.a==='1111'||F.a==='2222'){ S.err='Pick a PIN that is not the starting PIN.'; F.a=''; render(); return; } F.stage='confirm'; F.b=''; render(); return; }
+      if(F.b!==F.a){ S.err='Those did not match. Start again.'; F.stage='new'; F.a=''; F.b=''; render(); return; }
+      try{ const j=await api('setpin',{pin:F.pin,name:F.name,newpin:F.a}); const np=F.a; S.first=null; loginOK(j.name,j.role,np); loginLoad(); }
+      catch(e){ S.err=/PIN|tries|Someone/i.test(e.message)?e.message+'.':'Can\u2019t reach the server. Check the wifi and try again.'; F.stage='new'; F.a=''; F.b=''; render(); } } }
+  else if(a==='key'){ if(S.entry.length<4){ S.entry+=b.dataset.k; S.err=''; render(); if(S.entry.length===4) tryLogin(); } }
   else if(a==='back'){ S.entry=S.entry.slice(0,-1); render(); }
   else if(a==='clear'){ S.entry=''; S.err=''; render(); }
   else if(a==='logout'){ logout(); }
@@ -2868,6 +2906,19 @@ document.addEventListener('click', async ev=>{
     S.ks=null; kegCommit(L,'Added to On deck: '+beer,{beer:beer,brewery:br,city:city,price:pr,action:'quickadd'}); }
   else if(a==='ktile'){ const n=+b.dataset.n, L=kegs(); S.ks={t:L.some(x=>x.status==='tap'&&x.tap===n)?'tap':'open',n}; render(); }
   else if(a==='tmvpick'){ if(ev.target.closest('.grip,button')||b.classList.contains('sw')||Date.now()-(window._swAt||0)<400) return; S.tmv=b.dataset.code; rkeep(); }
+  else if(a==='tedit'){ S.ted=b.dataset.code; document.querySelectorAll('#tblist .trow.sw').forEach(x=>x.classList.remove('sw')); rkeep(); }
+  else if(a==='tedclose'){ if(ev.target===b||b.tagName==='BUTTON'){ S.ted=null; rkeep(); } }
+  else if(a==='tedsave'){ const code=b.dataset.code, it=(S.troveList||[]).find(i=>i.code===code); if(!it||S.tedbusy) return;
+    const v=id=>String((document.getElementById(id)||{}).value||'').trim(), er=document.getElementById('tederr');
+    const artist=v('teda'), title=v('tedt'), pr=v('tedp').replace(/[$,]/g,''), genre=v('tedg');
+    if(!artist&&!title){ if(er) er.textContent='Needs an artist or a title.'; return; }
+    if(pr&&!(Number(pr)>=0)){ if(er) er.textContent='Price should be a number.'; return; }
+    S.tedbusy=true; b.disabled=true; b.textContent='Saving\u2026';
+    try{ await api('troveedit',{code,artist,title,price:pr===''?'':Number(pr),genre}); }
+    catch(e){ S.tedbusy=false; if(/PIN/.test(e.message)){ logout(); return; } b.disabled=false; b.textContent='Save'; if(er) er.textContent=/Unknown action/.test(e.message)?'The sheet script needs updating first.':'Couldn\u2019t save. Check the wifi and try again.'; return; }
+    S.tedbusy=false; const was=tkey(it); it.artist=artist; it.title=title; it.price=pr===''?'':Number(pr); it.genre=genre;
+    if(S.tfound&&S.tfound[was]){ delete S.tfound[was]; S.tfound[tkey(it)]=true; LS.set(KT(),S.tfound); }
+    S.ted=null; rkeep(); toast('Saved '+(title||artist)); }
   else if(a==='tmvclose'){ if(ev.target===b||b.tagName==='BUTTON'){ S.tmv=null; rkeep(); } }
   else if(a==='tmvto'){ const c=S.tmv; S.tmv=null; troveMove(c,b.dataset.v); }
   else if(a==='kclose'){ if(ev.target===b||b.tagName==='BUTTON'){ S.ks=null; render(); } }
