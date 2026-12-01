@@ -1728,7 +1728,7 @@ function upcKeys(u){ const d=String(u||'').replace(/\D/g,''); if(!d) return []; 
 function rOrder(){ if(!DEMO){ const m={}, lines=[]; (S.exp||[]).forEach(l=>{ const k=l.upc; if(m[k]) m[k].qty+=l.qty; else { m[k]=Object.assign({},l,{oid:l.inv}); lines.push(m[k]); } }); return {id:'queue',lines}; }
   const d=LS.get(RDONE,{}), lines=[]; (C.DEMO_ORDERS||[]).forEach(o=>o.lines.forEach(l=>{ const left=l.qty-(d[l.upc]||0); if(left>0) lines.push(Object.assign({},l,{qty:left,oid:o.id})); })); return {id:'queue',lines}; }
 async function rLoad(){ try{ const j=await api('expected',{}); S.exp=j.lines||[]; if(j.map) LS.set('hd.upcmap',Object.assign(LS.get('hd.upcmap',{}),j.map)); return true; }catch(e){ toast('Couldn\u2019t load the expected list. Check the wifi and try again.'); return false; } }
-function rEnter(){ const sv=LS.get(RK(),{})||{}; S.rhist=sv.hist||[]; S.rscan=sv.scan||{}; S.rbad=sv.bad||{}; S.rlast=sv.last||null; S.rnopack=!!sv.nopack; S.rextra=sv.extra||[]; S.rpc=sv.rpc||{}; S.rdone=sv.done||{}; S.rbx={}; S.rsq={}; S.radd=null; S.rpack=null; S.rpend=null; S.view='recv'; render(); rExtras(); }
+function rEnter(){ const sv=LS.get(RK(),{})||{}; S.rhist=sv.hist||[]; S.rscan=sv.scan||{}; S.rbad=sv.bad||{}; S.rlast=sv.last||null; S.rnopack=!!sv.nopack; S.rextra=sv.extra||[]; S.rpc=sv.rpc||{}; S.rdone=sv.done||{}; S.rnoted=sv.noted||{}; S.rnotify=null; S.rbx={}; S.rsq={}; S.radd=null; S.rpack=null; S.rpend=null; S.view='recv'; render(); rExtras(); }
 // Receiving extras (live data only): open customer requests, Square prices for what's already scanned, and what Alliance still owes.
 function rExtras(){ if(DEMO) return; const re=()=>{ if(S.view==='recv'||S.view==='owed') render(); };
   if(!(RQC.list||[]).length) rqLoad().then(re); else re();
@@ -1740,7 +1740,7 @@ async function rSquarePrice(u){ if(DEMO||(S.rsq&&S.rsq[u]!==undefined)) return; 
   if(S.view==='recv') render(); }
 // A scanned record already in Square at a different price than the new one: staff must pick before the box can be finished.
 function rPriceDiffs(o){ return (o.lines||[]).filter(l=>{ const q=(S.rsq||{})[l.upc], np=msrpPrice(l.list); return (S.rscan[l.upc]||0)>0&&q&&q.price!=null&&np&&Math.abs(q.price-np)>0.005; }); }
-function rSave(){ LS.set(RK(),{scan:S.rscan,bad:S.rbad,last:S.rlast,nopack:S.rnopack,extra:S.rextra||[],hist:S.rhist||[],rpc:S.rpc||{},done:S.rdone||{}}); }
+function rSave(){ LS.set(RK(),{scan:S.rscan,bad:S.rbad,last:S.rlast,nopack:S.rnopack,extra:S.rextra||[],hist:S.rhist||[],rpc:S.rpc||{},done:S.rdone||{},noted:S.rnoted||{}}); }
 function rStatus(l){ const g=S.rscan[l.upc]||0; return g===0?'':g<l.qty?'part':g===l.qty?'ok':'over'; }
 const rDk=s=>{ const t=String(s||''), i=t.match(/(\d{4})-(\d+)-(\d+)/); if(i) return +i[1]*10000+ +i[2]*100+ +i[3]; const m=t.match(/(\d+)\/(\d+)\/(\d+)/); if(!m) return 0; const y=+m[3]<100?2000+ +m[3]:+m[3]; return y*10000+ +m[1]*100+ +m[2]; };
 // What is expected, grouped by invoice then box. Each scanned barcode is spread over the boxes that list it, oldest invoice first, so a box can say how many of its records have turned up.
@@ -1757,6 +1757,12 @@ function rBoxes(o){
 }
 // A box opens by itself while it is being scanned; staff can tap its header to open or close it.
 function rBoxOpen(g){ const o=(S.rbx||{})[g.key]; if(o!==undefined) return o; const full=g.got>=g.total, done=!!(S.rdone||{})[g.key]; return (g.got>0&&!full)||(done&&!full)||!!(S.rlast&&g.lines.some(l=>l.upc===S.rlast)); }
+// Short box confirmed: staff can tell Alliance (Katie, cc Forrest). Shows exactly what will be reported first.
+function rNotifyHTML(g){
+  if((S.rnoted||{})[g.key]) return '<div class="hint">Webami notified. Katie and Forrest have the list of what\u2019s missing.</div>';
+  if(S.rnotify===g.key) return '<div class="rhold"><div><b>EMAIL TO WEBAMI</b> Katie (Alliance) will get this list, with Forrest copied:</div><ul class="rhl">'+g.missing.map(l=>'<li>'+esc(tc(l.artist))+' \u00b7 '+esc(tc(l.title))+(l.qty-l.got>1?' \u00d7 '+(l.qty-l.got):'')+'</li>').join('')+'</ul><button class="btn go" data-act="rnotifysend" data-k="'+esc(g.key)+'"'+(S.busy?' disabled':'')+'>Send to Katie</button><button class="btn ghost" data-act="rnotifyno">Cancel</button></div>';
+  return '<button class="btn go" data-act="rnotify" data-k="'+esc(g.key)+'">Notify Webami</button>';
+}
 function rBoxHTML(g){
   const full=g.got>=g.total, started=g.got>0, done=!!(S.rdone||{})[g.key], open=rBoxOpen(g);
   const label=g.carton?'Box \u2026'+esc(String(g.carton).slice(-4)):'No box number';
@@ -1767,7 +1773,7 @@ function rBoxHTML(g){
       '<span class="rbs"><button class="rb" data-act="rminus" data-u="'+esc(l.upc)+'" aria-label="One less">\u2212</button><button class="rb" data-act="rplus" data-u="'+esc(l.upc)+'" aria-label="One more">+</button></span></div>'; }).join(''):'';
   const miss=done&&!full?'<div class="rrow bad rshort"><div><b>SHORT '+(g.total-g.got)+'</b><span class="o"> Not in this box:</span><ul class="rhl">'+g.missing.map(l=>'<li>'+esc(tc(l.artist))+' \u00b7 '+esc(tc(l.title))+(l.qty-l.got>1?' \u00d7 '+(l.qty-l.got):'')+'</li>').join('')+'</ul></div></div>':'';
   return '<div class="rbox '+st+'"><button class="rboxh" data-act="rbx" data-k="'+esc(g.key)+'"><b>'+label+'</b><span class="o"> invoice '+esc(g.inv)+(g.date?' \u00b7 '+esc(g.date):'')+'</span><span class="chip">'+g.got+' of '+g.total+'</span>'+(full?'<span class="chip">complete</span>':done?'<span class="chip age late">short</span>':'')+'<span class="rcaret">'+(open?'\u25be':'\u25b8')+'</span></button>'+body+miss+
-    (started&&!full&&!done?'<button class="btn ghost" data-act="rboxdone" data-k="'+esc(g.key)+'">Done scanning this box</button>':'')+(done&&!full?'<button class="btn ghost" data-act="rboxundo" data-k="'+esc(g.key)+'">Keep scanning this box</button>':'')+'</div>';
+    (done&&!full?rNotifyHTML(g):'')+(started&&!full&&!done?'<button class="btn ghost" data-act="rboxdone" data-k="'+esc(g.key)+'">Done scanning this box</button>':'')+(done&&!full?'<button class="btn ghost" data-act="rboxundo" data-k="'+esc(g.key)+'">Keep scanning this box</button>':'')+'</div>';
 }
 function vOwed(){ const L=S.owed||[], tot=L.reduce((n,x)=>n+x.qty,0);
   const rows=L.map(x=>'<div class="rrow'+(x.days>14?' bad':'')+'"><div><b>'+esc(tc(x.artist))+'</b>'+(x.title?' \u00b7 '+esc(tc(x.title)):'')+'<span class="o"> invoice '+esc(x.inv)+'</span></div><span class="rprice">$'+(msrpPrice(x.list)||'')+'</span><span class="rcnt">\u00d7 '+x.qty+'</span><span class="chip'+(x.days>14?' age late':'')+'">'+x.days+' day'+(x.days===1?'':'s')+'</span></div>').join('');
@@ -2477,7 +2483,7 @@ async function rDoFinish(addQ){
     const arrIn=o.lines.filter(l=>(S.rscan[l.upc]||0)>0).map(l=>({artist:tc(l.artist),album:tc(l.title)}));
     const labels=addQ?rLabelList():[];
     submit('receive','Received a box: '+got+' of '+total+' scanned'+(short.length?', '+short.length+' short':'')+(extra.length?', '+extra.length+' not on order':''),
-      {order:[...new Set(o.lines.filter(l=>(S.rscan[l.upc]||0)>0).map(l=>l.oid))].join(', '),got:Object.fromEntries(o.lines.filter(l=>(S.rscan[l.upc]||0)>0).map(l=>[l.upc,Math.min(S.rscan[l.upc],l.qty)])),prices:Object.fromEntries(o.lines.filter(l=>(S.rpc||{})[l.upc]==='new'&&(S.rscan[l.upc]||0)>0&&msrpPrice(l.list)).map(l=>[l.upc,msrpPrice(l.list)])),expected:total,scanned:got,short,over,extra,packing:S.rpack?S.rpack.split(',')[1]:'',noPacking:S.rnopack,extras:(S.rextra||[]).map(e=>({upc:e.upc,artist:e.artist,title:e.title,price:e.price,genre:e.genre,qty:e.qty||1}))},true).then(async ok=>{ if(ok){ if(DEMO){ const d=LS.get(RDONE,{}); o.lines.forEach(l=>{ const g=Math.min(S.rscan[l.upc]||0,l.qty); if(g) d[l.upc]=(d[l.upc]||0)+g; }); LS.set(RDONE,d); } else await rLoad(); labels.forEach(pqAdd); if(labels.length) S.pprinted=false; S.rwarn=null; LS.set(RK(),null); S.rhist=[]; S.rhold=[]; S.rscan={}; S.rbad={}; S.rextra=[]; S.rlast=null; S.rpack=null; S.rnopack=false; S.rpc={}; S.rdone={}; S.rbx={}; S.rsq={}; S.view='recv'; render(); rExtras(); toast(labels.length?'Box saved. '+labels.length+' labels added to the print queue':'Box saved'); if(arrIn.length){ arrAdd(arrIn); postRecs(); } } });
+      {order:[...new Set(o.lines.filter(l=>(S.rscan[l.upc]||0)>0).map(l=>l.oid))].join(', '),got:Object.fromEntries(o.lines.filter(l=>(S.rscan[l.upc]||0)>0).map(l=>[l.upc,Math.min(S.rscan[l.upc],l.qty)])),prices:Object.fromEntries(o.lines.filter(l=>(S.rpc||{})[l.upc]==='new'&&(S.rscan[l.upc]||0)>0&&msrpPrice(l.list)).map(l=>[l.upc,msrpPrice(l.list)])),expected:total,scanned:got,short,over,extra,packing:S.rpack?S.rpack.split(',')[1]:'',noPacking:S.rnopack,extras:(S.rextra||[]).map(e=>({upc:e.upc,artist:e.artist,title:e.title,price:e.price,genre:e.genre,qty:e.qty||1}))},true).then(async ok=>{ if(ok){ if(DEMO){ const d=LS.get(RDONE,{}); o.lines.forEach(l=>{ const g=Math.min(S.rscan[l.upc]||0,l.qty); if(g) d[l.upc]=(d[l.upc]||0)+g; }); LS.set(RDONE,d); } else await rLoad(); labels.forEach(pqAdd); if(labels.length) S.pprinted=false; S.rwarn=null; LS.set(RK(),null); S.rhist=[]; S.rhold=[]; S.rscan={}; S.rbad={}; S.rextra=[]; S.rlast=null; S.rpack=null; S.rnopack=false; S.rpc={}; S.rdone={}; S.rnoted={}; S.rnotify=null; S.rbx={}; S.rsq={}; S.view='recv'; render(); rExtras(); toast(labels.length?'Box saved. '+labels.length+' labels added to the print queue':'Box saved'); if(arrIn.length){ arrAdd(arrIn); postRecs(); } } });
 }
 
 /* ---------- form validation ---------- */
@@ -2900,9 +2906,16 @@ document.addEventListener('click', async ev=>{
   else if(a==='dstep'){ await dAct(b.dataset.v,b.dataset.id); }
   else if(a==='rlist'){ S.view='recvlist'; render(); }
   else if(a==='rrec'){ await rqLoad(); if(DEMO||await rLoad()){ S.rwarn=null; S.rhold=[]; rEnter(); focusScan(); } }
-  else if(a==='rpick'){ S.rorder=b.dataset.id; const sv=LS.get(RK(),{})||{}; S.rhist=sv.hist||[]; S.rhold=[]; S.rscan=sv.scan||{}; S.rbad=sv.bad||{}; S.rlast=sv.last||null; S.rnopack=!!sv.nopack; S.rdone=sv.done||{}; S.rpack=null; S.rpend=null; S.view='recv'; render(); focusScan(); }
+  else if(a==='rpick'){ S.rorder=b.dataset.id; const sv=LS.get(RK(),{})||{}; S.rhist=sv.hist||[]; S.rhold=[]; S.rscan=sv.scan||{}; S.rbad=sv.bad||{}; S.rlast=sv.last||null; S.rnopack=!!sv.nopack; S.rdone=sv.done||{}; S.rnoted=sv.noted||{}; S.rpack=null; S.rpend=null; S.view='recv'; render(); focusScan(); }
   else if(a==='rbx'){ const k=b.dataset.k, g=rBoxes(rOrder()).find(x=>x.key===k); if(g){ (S.rbx=S.rbx||{})[k]=!rBoxOpen(g); render(); focusScan(); } }
   else if(a==='rboxdone'){ (S.rdone=S.rdone||{})[b.dataset.k]=true; rSave(); render(); }
+  else if(a==='rnotify'){ S.rnotify=b.dataset.k; render(); }
+  else if(a==='rnotifyno'){ S.rnotify=null; render(); focusScan(); }
+  else if(a==='rnotifysend'){ const k=b.dataset.k, g=rBoxes(rOrder()).find(x=>x.key===k); if(!g||!g.missing.length) return;
+    if(DEMO){ (S.rnoted=S.rnoted||{})[k]=true; S.rnotify=null; rSave(); render(); toast('Demo: no email sent'); return; }
+    try{ const j=await api('shortage',{items:g.missing.map(l=>({artist:l.artist,title:l.title,prod:l.prod,upc:l.upc,qty:l.qty-l.got,inv:g.inv,po:l.po,date:g.date,carton:g.carton}))});
+      if(j&&j.ok){ (S.rnoted=S.rnoted||{})[k]=true; S.rnotify=null; rSave(); render(); toast(j.already?'Webami was already told about these':'Email sent to Katie'); } else toast('Couldn\u2019t send the email. Try again.');
+    }catch(e){ toast('Couldn\u2019t send the email. Check the wifi and try again.'); } }
   else if(a==='rboxundo'){ delete (S.rdone||{})[b.dataset.k]; rSave(); render(); focusScan(); }
   else if(a==='rplus'||a==='rminus'){ const u=b.dataset.u; S.rscan[u]=Math.max(0,(S.rscan[u]||0)+(a==='rplus'?1:-1)); if(a==='rplus'){ (S.rhist=S.rhist||[]).push({u}); S.rlast=u; const o=rOrder(), l=o&&o.lines.find(x=>x.upc===u); if(l){ S.rhold=rqOpenMatch(l).map(x=>x.id); rSquarePrice(u); } } rSave(); render(); focusScan(); }
   else if(a==='rassign'){ rDoAssign(S.rpend,b.dataset.u,false); }
