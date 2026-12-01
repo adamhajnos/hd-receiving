@@ -73,6 +73,7 @@ function doPost(e) {
     else if (req.action === 'log') { var res = logEntry_(req, who) || {}; out = { ok: true, code: res.code || '' }; }
     else if (req.action === 'expected') out = { ok: true, lines: expectedLines_(), map: upcMap_() };
     else if (req.action === 'backordered') out = { ok: true, lines: backorderedList_() };
+    else if (req.action === 'shortage') out = shortageSend_(req, who);
     else if (req.action === 'sqprice') out = sqPrice_(req);
     else if (req.action === 'learnupc') out = { ok: true, saved: learnUpc_(req, who) };
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
@@ -1079,6 +1080,47 @@ function ingestAllianceInvoices() {
           'The invoice email "' + th.getFirstMessageSubject() + '" could not be loaded into receiving: ' + String(e.message || e) + '\n\nThe invoice is still in the shop Gmail. Tell Adam so the reader can be fixed.', { name: 'Hunky Dory Records' });
       }
     });
+  } finally { lock.releaseLock(); }
+}
+
+/**
+ * Staff confirmed a box is short and tapped "Notify Webami": emails Alliance's account manager what was missing, cc Forrest.
+ * Recipients: Script Properties SHORTAGE_TO / SHORTAGE_CC (defaults below). Each invoice + box + product is reported only once (Shortages tab).
+ */
+var SHORTAGE_TO_DEFAULT = 'Katie.Curtis@aent.com';
+var SHORTAGE_CC_DEFAULT = 'forrest@hunkydoryvinyl.com';
+function shortageSend_(req, who) {
+  var items = (req.items || []).slice(0, 80).map(function (x) {
+    return { artist: clean_(x.artist), title: clean_(x.title), prod: clean_(x.prod), upc: clean_(x.upc), qty: Math.max(1, Number(x.qty) || 1),
+      inv: clean_(x.inv), po: clean_(x.po), date: clean_(x.date), carton: clean_(x.carton) };
+  }).filter(function (x) { return x.inv && (x.prod || x.upc); });
+  if (!items.length) throw new Error('Nothing to report');
+  var props = PropertiesService.getScriptProperties();
+  var to = props.getProperty('SHORTAGE_TO') || SHORTAGE_TO_DEFAULT, cc = props.getProperty('SHORTAGE_CC') || SHORTAGE_CC_DEFAULT;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ss = ss_(), sh = ss.getSheetByName('Shortages') || ss.insertSheet('Shortages');
+    if (sh.getLastRow() === 0) { sh.getRange(1, 1, 1, 8).setValues([['Timestamp', 'Who', 'Invoice', 'Box', 'Product #', 'Record', 'Qty', 'Key']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+    var seen = {};
+    if (sh.getLastRow() > 1) sh.getRange(2, 8, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { seen[String(r[0])] = 1; });
+    var fresh = items.filter(function (x) { return !seen[x.inv + '|' + x.carton + '|' + (x.prod || x.upc)]; });
+    if (!fresh.length) return { ok: true, already: true, sent: 0 };
+    var f = fresh[0], dm = String(f.date).match(/^(\d{4})-(\d+)-(\d+)$/), date = dm ? (+dm[2]) + '/' + (+dm[3]) + '/' + dm[1].slice(2) : f.date;
+    var list = fresh.map(function (x, i) {
+      return (i + 1) + '. ' + x.artist + (x.title ? ' / ' + x.title : '') + ': ' + (x.prod ? x.prod : '') + (x.upc ? ' (UPC ' + x.upc + ')' : '') + (x.qty > 1 ? ', ' + x.qty + ' copies' : '');
+    }).join('\n');
+    var n = fresh.length;
+    var body = 'Hi Katie,\n\nOur shipment on invoice ' + f.inv + ' (' + date + (f.po ? ', PO ' + f.po : '') + ') arrived. ' +
+      (n === 1 ? 'One record' : n + ' records') + ' listed for ' + (f.carton ? 'carton ' + f.carton : 'this shipment') + ' ' + (n === 1 ? 'was' : 'were') + ' not in the box:\n\n' + list +
+      '\n\nAll ' + (n === 1 ? 'was' : 'were') + ' billed on the invoice. Could you send ' + (n === 1 ? 'a replacement' : 'replacements') + ' or issue a credit?\n\nAccount 066847 (Hunky Dory, Raleigh)\n\nThanks,\nHunky Dory Records, Raleigh\n(box checked by ' + who + ')';
+    var opts = { name: 'Hunky Dory Records', cc: cc };
+    var reply = props.getProperty('SHOP_EMAIL'); if (reply) opts.replyTo = reply;
+    MailApp.sendEmail(to, 'Short shipment: invoice ' + f.inv + ' (' + n + ' record' + (n === 1 ? '' : 's') + ' missing), acct 066847', body, opts);
+    var now = new Date();
+    sh.getRange(sh.getLastRow() + 1, 1, fresh.length, 8).setValues(fresh.map(function (x) {
+      return [now, who, x.inv, x.carton, x.prod || x.upc, x.artist + ' - ' + x.title, x.qty, x.inv + '|' + x.carton + '|' + (x.prod || x.upc)];
+    }));
+    return { ok: true, sent: n };
   } finally { lock.releaseLock(); }
 }
 
