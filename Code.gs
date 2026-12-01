@@ -1080,7 +1080,42 @@ function ingestAllianceInvoices() {
           'The invoice email "' + th.getFirstMessageSubject() + '" could not be loaded into receiving: ' + String(e.message || e) + '\n\nThe invoice is still in the shop Gmail. Tell Adam so the reader can be fixed.', { name: 'Hunky Dory Records' });
       }
     });
+    try { sqEnsureExpected_(); } catch (e) { Logger.log('Square item prep: ' + e); } // Square problems never stop invoices loading
   } finally { lock.releaseLock(); }
+}
+
+/**
+ * Invoice time: every record still expected that is not in Square yet gets its item now (house pricing: MSRP rounded up + $1, cost, zero stock).
+ * Items made through the API start hidden from the online store. Records already in Square are left alone here; their price is updated when the record is scanned in.
+ * Stock is only ever added by a scan, so a short box never inflates Square. Safe to re-run; creates at most 40 a run, the 10-minute reader finishes the rest.
+ */
+function sqEnsureExpected_() {
+  if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return { created: 0, problems: [] };
+  var ex = ss_().getSheetByName('Expected');
+  if (!ex || ex.getLastRow() < 2) return { created: 0, problems: [] };
+  var seen = {}, want = [];
+  ex.getRange(2, 1, ex.getLastRow() - 1, 13).getValues().forEach(function (r) {
+    var left = Number(r[8]) - Number(r[9] || 0), u = String(r[4]);
+    if (!u || left < 1 || seen[u]) return;
+    seen[u] = 1; want.push(r);
+  });
+  var have = {};
+  for (var i = 0; i < want.length; i += 50) {
+    var res = sq_('post', '/v2/catalog/search', { object_types: ['ITEM_VARIATION'], query: { set_query: { attribute_name: 'upc',
+      attribute_values: want.slice(i, i + 50).map(function (r) { return String(r[4]); }) } } });
+    (res.objects || []).forEach(function (o) { have[String(o.item_variation_data.upc)] = 1; });
+  }
+  var made = 0, errs = [];
+  want.forEach(function (r) {
+    var u = String(r[4]);
+    if (have[u] || made >= 40) return;
+    try {
+      sqCreate_([new Date(), u, r[5], r[6], Number(r[8]), 'Pending', '', 'hd-inv-' + String(r[0]) + '-' + u, Number(r[7]) || 0, String(r[3]), Number(r[11]) || '', '']);
+      made++;
+    } catch (e) { errs.push(u + ': ' + String(e.message || e).slice(0, 80)); }
+  });
+  if (made || errs.length) Logger.log('Square items for open invoices: created ' + made + (errs.length ? '; could not create ' + errs.join(' | ') : ''));
+  return { created: made, problems: errs };
 }
 
 /**
