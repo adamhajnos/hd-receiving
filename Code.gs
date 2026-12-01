@@ -77,6 +77,7 @@ function doPost(e) {
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
     else if (req.action === 'trovedel') out = { ok: true, removed: deleteTrove_(req, who) };
     else if (req.action === 'trovemove') out = { ok: true, moved: moveTrove_(req, who) };
+    else if (req.action === 'troveresetapply') { requireManager_(); out = troveResetApply_(req, who); }
     else throw new Error('Unknown action');
   } catch (err) {
     out = { ok: false, error: String(err.message || err) };
@@ -689,6 +690,50 @@ function syncAdamTrove() {
 }
 
 
+
+/**
+ * Inventory reset (managers only). The app sends the codes of every record that was scanned.
+ * Scanned records stay on (or return to) the list; Active/Backfill records that were NOT scanned get Status "Removed",
+ * so they drop off the list but stay in the sheet. Sold records stay Sold. Nothing is deleted and Square is not touched.
+ * Every reset is logged in the "Trove Resets" tab (who, when, counts, and what was removed) so it can be undone by hand.
+ */
+function troveResetApply_(req, who) {
+  var codes = req.codes;
+  if (Object.prototype.toString.call(codes) !== '[object Array]' || !codes.length) throw new Error('No scanned records');
+  if (codes.length > 5000) throw new Error('Too many records');
+  var want = {};
+  codes.forEach(function (c) { want[String(c).trim().toLowerCase()] = true; });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ss = ss_(), sh = sheet_(ss, 'Trove');
+    if (sh.getLastRow() < 2) throw new Error('The Trove tab is empty');
+    var rg = sh.getRange(2, 1, sh.getLastRow() - 1, 9), rows = rg.getValues();
+    var known = {}, kept = 0, removed = [], revived = 0;
+    rows.forEach(function (r) {
+      var code = String(r[5] || '').trim();
+      if (!code || !(r[0] || r[1])) return;
+      var st = String(r[7] || '').trim(), live = /^(active|backfill|)$/i.test(st);
+      known[code.toLowerCase()] = true;
+      if (want[code.toLowerCase()]) {
+        kept++;
+        if (!live) { r[7] = 'Active'; revived++; }       // scanned, so it is physically here (was Sold or Removed)
+      } else if (live) {
+        r[7] = 'Removed'; removed.push(r[0] + ' - ' + r[1] + ' (' + code + ')');
+      }
+    });
+    var unknown = codes.filter(function (c) { return !known[String(c).trim().toLowerCase()]; }).length;
+    if (!kept) throw new Error('None of the scanned codes match the Trove list');
+    rg.setValues(rows);
+    var log = ss.getSheetByName('Trove Resets') || ss.insertSheet('Trove Resets');
+    if (log.getLastRow() === 0) { log.getRange(1, 1, 1, 6).setValues([['When', 'Who', 'Scanned', 'Removed', 'Brought back', 'Removed records']]).setFontWeight('bold'); log.setFrozenRows(1); }
+    log.appendRow([new Date(), clean_(who), codes.length, removed.length, revived, removed.join('; ').slice(0, 45000)]);
+    return { ok: true, kept: kept, removed: removed.length, revived: revived, unknown: unknown };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /** Deletes one Trove row by code (falls back to artist + title). A copy goes to the 'Trove Deleted' tab first. */
 /** Moves one Trove record (by code) to another shelf section: sets its Location in the Trove tab. */
 function moveTrove_(req, who) {
@@ -1260,7 +1305,7 @@ function troveSquareSync_(preview) {
     tr.getRange(2, 1, tr.getLastRow() - 1, 9).getValues().forEach(function (r) {
       var code = String(r[5] || '').trim();
       if (!code || !(r[0] || r[1]) || have[code]) return;
-      var st = String(r[7] || 'Active'), price = Number(r[3]) || 0, sold = /sold/i.test(st);
+      var st = String(r[7] || 'Active'), price = Number(r[3]) || 0, sold = /sold|removed/i.test(st);
       add.push([code, String(r[0]), String(r[1]), price || '', st, sold ? 'Skipped' : (price > 0 ? 'Planned' : 'Skipped'), '', sold ? 'Sold' : (price > 0 ? '' : 'No price')]);
     });
     if (add.length) tab.getRange(tab.getLastRow() + 1, 1, add.length, TS.head.length).setValues(add);

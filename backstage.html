@@ -723,6 +723,7 @@ async function apiRaw(action, payload){
     }
     if(action==='trove') return {ok:true, items:C.DEMO_TROVE||[]};
     if(action==='trovedel') return {ok:true};
+    if(action==='troveresetapply') return {ok:true,kept:(payload.codes||[]).length,removed:0,unknown:0};
     if(action==='log'){
       const dd=Object.assign({},payload.data); if(dd.photo) dd.photo='(photo)';
       if(payload.task==='request'&&dd.items){ const R=LS.get('hd.demorq',[]), n=new Date().toISOString(); dd.items.forEach(it=>R.push({id:'R'+Date.now()+Math.random().toString(36).slice(2,6),created:n,changed:n,shop:SHOPN(),source:'Store',name:dd.name||'',phone:dd.phone||'',email:dd.email||'',artist:it.artist,album:it.album,format:it.format||'Vinyl',notes:it.notes||'',status:'New',quote:null})); LS.set('hd.demorq',R); }
@@ -836,7 +837,7 @@ const tkey=i=>i.artist+'|'+i.title;
 const ORDKEY='hd.trove.order2';
 function tloadTop(){ return S.tload?'<div class="tload"><span class="spin"></span><div><b>Loading the Trove\u2026</b><span class="sub">Pulling the latest list. One moment.</span></div></div>':''; }
 const LOCKEY='hd.trove.loc';
-function setTrove(L){ const o=LS.get(ORDKEY+'.pending',null), ov=LS.get(LOCKEY,{}); L=(L||[]).filter(i=>!/sold/i.test(i.status||'')).map(it=>ov[it.code]&&ov[it.code]!==it.location?Object.assign({},it,{location:ov[it.code]}):it); if(o&&o.length){ const ix={}; o.forEach((c,n)=>ix[c]=n); const big=1e6; L=L.map((it,n)=>[it,n]).sort((a,b)=>((ix[a[0].code]??big)-(ix[b[0].code]??big))||(a[1]-b[1])).map(x=>x[0]); } S.troveList=L.map(it=>Object.assign({},it,{genre:troveGenre(it)})); setTimeout(covWarm,1500); }
+function setTrove(L){ const o=LS.get(ORDKEY+'.pending',null), ov=LS.get(LOCKEY,{}); S.troveAll=(L||[]).slice(); L=(L||[]).filter(i=>!/sold|removed/i.test(i.status||'')).map(it=>ov[it.code]&&ov[it.code]!==it.location?Object.assign({},it,{location:ov[it.code]}):it); if(o&&o.length){ const ix={}; o.forEach((c,n)=>ix[c]=n); const big=1e6; L=L.map((it,n)=>[it,n]).sort((a,b)=>((ix[a[0].code]??big)-(ix[b[0].code]??big))||(a[1]-b[1])).map(x=>x[0]); } S.troveList=L.map(it=>Object.assign({},it,{genre:troveGenre(it)})); setTimeout(covWarm,1500); }
 const DGEN={"hank mobley|roll call":"Jazz","harbinger|second coming":"Rock","afi|the blood album":"Rock","phish|picture of nectar":"Rock","roy haynes|cymbalism":"Jazz","metallica|jump in the fire":"Hard Rock/Punk","tash sultana|flow state":"Indie/Pop","khruangbin|the universe smiles upon you":"Rock","sky ferreira|night time, my time":"Indie/Pop","my bloody valentine|loveless":"Indie/Pop","pink floyd|live (boot)":"Rock","2 live crew|move somethin'":"Hip Hop","desire|cry at the sky":"Hard Rock/Punk","umphrey's mcgee|hall of fame":"Rock","the monzas|hey! i know you":"Soul/R&B","bruce springsteen|born to run (promo 45)":"Rock","air|music for museum":"Electronic","jimmy buffett|down to earth":"Rock","alberta cross|broken side of time":"Rock","bobby hutcherson|enjoy the view":"Jazz","byard lancaster|it's not up to us":"Jazz","chet baker|let's get lost st":"Jazz","tinariwen|aman iman":"Rock","major lazer|peace is the mission (sealed)":"Electronic","sister hazel|20 stages":"Rock","de la soul|3 feet high and rising":"Hip Hop","status quo|messages from the status quo":"Rock","smyrna|harvest song":"Indie/Pop","curtis mayfield|curtis":"Soul/R&B","mc 900|hell with the lid off":"Electronic","kiss|love gun (promo)":"Hard Rock/Punk","beastie boys|paul's boutique":"Hip Hop","de la soul|say no go":"Electronic","2 live crew|is what we are":"Hip Hop","2 live crew|as nasty as they wanna be":"Hip Hop","schoolly d|saturday night the album":"Hip Hop","joni mitchell|lennie and dom songs (boot)":"Country/Folk","jimmy smith|the sounds of jimmy smith":"Jazz","thomas chapin|spirits rebellious":"Jazz","the fall|extricate":"Indie/Pop","the smiths|meat is murder":"Indie/Pop","joy division|1977-1980":"Hard Rock/Punk","dead kennedys|fresh fruit for rotting vegetables":"Hard Rock/Punk","güngör|ghosts upon the earth":"Rock","ben e. king|don't play that song":"Rock","blue magic|magic #":"Soul/R&B","black ivory|don't turn around":"Soul/R&B","big boi|boomiverse":"Hip Hop","max roach|4 plays":"Jazz","ed sheeran|you need me":"Rock","robert ashley|perfect lives":"Rock","billy bragg & wilco|mermaid avenue vol. 2":"Rock","embers|roll":"Rock","mountain|burgundy":"Rock","nico|desertshore":"Rock","sam phillips|martinis & bikinis":"Rock","the pretenders|live @ santa monica civic":"Rock","starflyer 59|dial m":"Indie/Pop","tiny habits|all for something":"Indie/Pop","miniature tigers|fortress":"Indie/Pop","onerepublic|native":"Rock","montaigne|complex (red)":"Indie/Pop","ed sheeran|songs i wrote with amy":"Indie/Pop","strfkr|miracle mile":"Indie/Pop","cannibal corpse|red before black":"Hard Rock/Punk","white fence|growing faith":"Indie/Pop","big black|atomizer":"Hard Rock/Punk","first strike|only for you (signed)":"Hard Rock/Punk","living death|vengeance of hell":"Hard Rock/Punk","osker|idle will kill":"Hard Rock/Punk","the saints|eternally yours":"Hard Rock/Punk","scratch acid|berserker":"Hard Rock/Punk","stormwitch|tales of terror":"Hard Rock/Punk","thor|only the strong":"Hard Rock/Punk","upright citizens|open eyes open ears":"Hard Rock/Punk","aesop rock|float":"Hip Hop","eagle-eye cherry|save tonight":"Rock","alunageorge|body music":"Electronic","the herbaliser|blow your headphones":"Electronic","hke|hk":"Electronic","lewis|l'amour":"Rock","lizzy mercier descloux|press color":"Rock","shpongle|codex vi":"Electronic","whitehouse|great white death":"Electronic","darrell banks|is here":"Soul/R&B","james brown|shout and shimmy":"Soul/R&B","the impressions|the never ending":"Soul/R&B","garnet mimms|cry baby":"Soul/R&B","wilson pickett|the midnight mover":"Soul/R&B","the strikers|the strikers":"Electronic","wilson williams|up the down stairs":"Soul/R&B","val anthony|what can i say":"Jazz","brian blade|landmarks":"Jazz","sonny clark|cool struttin (09 blue note 45 ltd)":"Jazz","ahmad jamal|73":"Jazz","jackie mclean|fat jazz":"Jazz","gabor szabo|dreams":"Jazz","larry young|young blues":"Jazz","scotty mccreery|seasons change":"Country/Folk","satyajit ray|goopy gyne & bagha byne":"Country/Folk","inezita barroso|vamos falar de brasil, novamente…":"Country/Folk","*45* the green slime|far beyond":"Rock","apples in stereo|fun trick noisemaker":"Indie/Pop","cliff jordan|blowing in from chicago":"Jazz","george duke|no rhyme, no reason":"Jazz","forrest frank|child of god":"Hip Hop","paul hibbets|childhood dream":"Rock","andrew hill|judgement!":"Jazz","albert hash|whitetop":"Country/Folk","frantic|conception (sealed)":"Hard Rock/Punk","juju|a message from mozambique":"Jazz","45\" the annuals|hungry / once in a lifetime":"Soul/R&B","soft rock|soft rock":"Rock","the wrens|the meadowlands":"Indie/Pop","the pyramids|lalibela":"Jazz","wild sugar|bring it here":"Soul/R&B","65daysofstatic|no man's sky st":"Rock","*45* moon kim|i'm dingy dongy over you":"Rock","*45* music machine|the eagle never hunts the fly":"Rock","lee konitz|live from harvard square":"Jazz","afi|decemberunderground (7\" box)":"Hard Rock/Punk","helen merrill|s/t":"Jazz","jay jay johnson|the eminent jjj":"Jazz","alien|s/t":"Electronic","*45* black lips/ke$ha tp|\"they's a person of the world\"":"Hard Rock/Punk","fetti|roma":"Hip Hop","gene barber and cavaliers 45|i need a love":"Soul/R&B","afi (45)|december underground 45 box":"Hard Rock/Punk","the wedding present|":"Indie/Pop","tommy flanagan trio|moodville":"Jazz","drive like jehu|headhunter":"Hard Rock/Punk","republic|new world order":"Hard Rock/Punk","bob dylan|":"Country/Folk","young family|series 5":"Rock","julie driscoll|":"Rock","tree fox|rough trade":"Hard Rock/Punk","dragnet|the fall":"Hard Rock/Punk","xtrmst|s/t (signed)":"Hard Rock/Punk","mr. twin sister|":"Electronic","shelly manne|at the blackhawk":"Jazz","harry partch|":"Classical","tom macdonald|exposed":"Hip Hop","sly johnson|complete mythology":"Hip Hop","ronald ingraham concert choir|saturday morning with ricc":"Soul/R&B","taj mahal|present awakening":"Rock","drive like jehu|s/t":"Hard Rock/Punk","eli's|s/t":"Soul/R&B","*45* richie sings|dream lover":"Soul/R&B","the overtones|rustic (45)":"Rock","sam gendel and sam wilkes|music for saxophone and bass guitar":"Electronic","*45* chevells|pretty little girl":"Soul/R&B","hotline miami|st":"Soundtrack","under the skin|mondo st":"Soundtrack","red hot + cool|stolen moments":"Jazz","richard pryor|i hope i'm funny":"Spoken Word/Comedy"};
 const GENFIX={'indie pop':'Indie/Pop','hard rock/punk/metal':'Hard Rock/Punk','hiphop':'Hip Hop','hip hop':'Hip Hop','soul/r&b/funk/disco':'Soul/R&B','world/latin/reggae':'World'};
 const troveGenre=i=>{ const g=String(i.genre||'').trim(), k=g.toLowerCase(); if(g&&!/^(discogs|ebay)/i.test(g)) return GENFIX[k]||g; return DGEN[(i.artist+'|'+i.title).toLowerCase()]||''; };
@@ -1038,11 +1039,59 @@ function pqCount(i){ return pqGet().filter(r=>i.code?r.code===i.code:(r.artist==
 function pqBtnLbl(n){ return n?'\u2713 Queued'+(n>1?' \u00d7'+n:''):'Print label'; }
 function pqBtn(i){ const n=pqCount(i); return '<button class="pqb'+(n?' on':'')+'" data-act="tpq" data-code="'+esc(i.code||'')+'" data-a="'+esc(i.artist)+'" data-t="'+esc(i.title)+'">'+pqBtnLbl(n)+'</button>'; }
 function pqChip(){ const n=pqGet().length; return n?'<button class="btn ghost pqchip" data-act="go:labels" style="margin-left:auto">Print queue ('+n+') \u203a</button>':''; }
+
+/* ---------- Inventory reset (managers): scan every Trove record; the scanned records become the new list ---------- */
+const TRKEY='hd.trove.reset';
+function trs(){ if(!S.trs) S.trs=LS.get(TRKEY,{on:false,codes:[]}); return S.trs; }
+function trsSave(){ LS.set(TRKEY,S.trs); }
+function trAll(){ return (S.troveAll&&S.troveAll.length)?S.troveAll:(S.troveList||[]); }
+function trFind(code){ code=String(code||'').trim().toLowerCase(); return trAll().find(i=>String(i.code||'').toLowerCase()===code); }
+function trMissing(){ const set={}; trs().codes.forEach(c=>set[c]=1); return (S.troveList||[]).filter(i=>!set[i.code]); }
+function resetScan(code){
+  code=String(code||'').trim(); if(code.length<3) return;
+  const st=trs(); if(!st.on||S.trbusy||S.trfin) return;
+  const it=trFind(code);
+  if(!it){ S.tmsg={k:'bad',h:'Not a Trove barcode',t:code}; beep('bad'); }
+  else if(st.codes.indexOf(it.code)>=0){ S.tmsg={k:'dup',h:'Already scanned',t:it.artist+' · '+it.title}; beep('dup'); }
+  else{ st.codes.push(it.code); trsSave(); S.tmsg={k:'ok',h:'✓ Added to the new list',t:it.artist+' · '+it.title}; beep('ok'); }
+  render();
+}
+function vTReset(){
+  const st=trs(), n=st.codes.length;
+  const top=topHTML('Inventory reset','oback','<span class="chip" style="margin-left:auto">'+n+' scanned</span>')+tloadTop()+bannerHTML();
+  if(!isMgr()) return top+'<p class="o">Inventory reset is for managers.</p>';
+  const stp=(k,h,p)=>'<li><span class="num">'+k+'</span><div><b>'+h+'</b><p>'+p+'</p></div></li>';
+  if(!st.on){
+    return top+'<div class="guide"><h3>Inventory reset</h3><ol class="steps">'+
+      stp(1,'Start a new list','The Trove list has '+(S.troveList||[]).length+' records right now. Once you start, every record you scan becomes the new list.')+
+      stp(2,'Scan every Trove record','Any order. A beep means it was added. A double beep means you already scanned it. A buzz means it isn’t a Trove barcode.')+
+      stp(3,'Finish and apply','Records you didn’t scan come off the list. They stay in the sheet marked Removed, so nothing is deleted. A record with no barcode can’t be scanned: add it as a new Trove record afterwards.')+
+      '</ol></div><button class="bigstart" data-act="trrstart"'+(S.tload?' disabled':'')+'>Start inventory reset</button>';
+  }
+  const m=S.tmsg, last=n?trFind(st.codes[n-1]):null;
+  const msg=!m?'<div class="tmsg wait"><b>Waiting for a scan</b><span>Point the scanner at the barcode and pull the trigger.</span></div>'
+    :'<div class="tmsg '+m.k+'"><b>'+esc(m.h)+'</b><span>'+esc(m.t)+'</span>'+(m.k==='bad'?'<button class="btn ghost" data-act="tdismiss">OK, got it</button>':'')+'</div>';
+  const recent=st.codes.slice(-12).reverse().map(c=>trFind(c)).filter(Boolean).map(i=>'<div class="trow ro on"><span class="box">✓</span>'+covHTML(i)+'<span class="tx"><b>'+esc(i.title)+'</b><span>'+esc(i.artist)+'</span></span><span class="pr">'+priceFmt(i.price)+'</span></div>').join('');
+  let foot;
+  if(S.trfin){
+    const miss=trMissing();
+    foot='<div class="stickybar" id="tfoot"><div class="tconf"><b>'+n+' record'+(n===1?'':'s')+' will be the new list.</b>'+
+      (miss.length?'<span>'+miss.length+' record'+(miss.length===1?' on the current list wasn’t':'s on the current list weren’t')+' scanned and will come off it (kept in the sheet as Removed):</span><ul class="tmiss">'+miss.map(i=>'<li><b>'+esc(i.artist)+'</b> · '+esc(i.title||'')+'<em>'+esc(i.location||'No location')+(i.code?' · '+esc(i.code):'')+'</em></li>').join('')+'</ul>':'<span>Everything on the current list was scanned.</span>')+
+      '<div class="tcb"><button class="btn ghost" data-act="trrkeep"'+(S.trbusy?' disabled':'')+'>Keep scanning</button><button class="btn warn" data-act="trrapply"'+(S.trbusy?' disabled':'')+'>'+(S.trbusy?'Saving…':'Apply reset')+'</button></div></div></div>';
+  } else {
+    foot='<div class="stickybar" id="tfoot"><button class="btn go" data-act="trrfinish"'+(n?'':' disabled')+'>Finish reset ('+n+' scanned)</button></div>';
+  }
+  return top+'<div id="tpanel" class="tp"><div class="prog"><span class="pc">'+n+' scanned into the new list</span></div>'+
+    (last?'<div class="nextcard">'+covHTML(last)+'<div class="nx"><div class="lbl">Last scanned</div><b>'+esc(last.title)+'</b><span>'+esc(last.artist)+'</span><em>Shelf: '+esc(last.location||'?')+'</em></div></div>':'')+msg+'</div>'+
+    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="tchip" data-act="trrundo"'+(n?'':' disabled')+'>Undo last scan</button>'+
+    (S.trdisc?'<span class="hint" style="margin:0">Clear all '+n+' scanned and start over?</span><button class="tchip on" data-act="trrdiscyes">Yes, clear</button><button class="tchip" data-act="trrdiscno">Cancel</button>':'<button class="tchip" data-act="trrdisc">Clear and start over</button>')+'</div>'+
+    (recent?'<p class="hint" style="margin:10px 0 0">Most recent scans:</p><div id="tlist">'+recent+'</div>':'')+foot;
+}
 function vTBrowse(){
   const nf=(S.troveList||[]).length, nb=(C.DEMO_BACKFILL||[]).length, seg=(k,t)=>'<button class="tchip '+(S.tseg===k?'on':'')+'" data-act="tseg" data-v="'+k+'">'+t+'</button>';
   return topHTML('Trove Inventory','home',pqChip(),true)+tloadTop()+bannerHTML()+
   '<div class="tact"><button class="btn go" data-act="tcheck">'+bi('scan','Run a Trove check','Scan every record on the floor to see what\u2019s missing')+'</button>'+
-  '<button class="btn ghost" data-act="addtrove">'+bi('addrec','Add a Trove record','Log a new record and print its label')+'</button></div>'+
+  '<button class="btn ghost" data-act="addtrove">'+bi('addrec','Add a Trove record','Log a new record and print its label')+'</button>'+(isMgr()?'<button class="btn ghost" data-act="trreset">'+bi('scan','Inventory reset','Start a new list: scan every record')+'</button>':'')+'</div>'+
   ((LS.get('hd.discogs',null)||(C.DISCOGS_KEY&&C.DISCOGS_SECRET))?'':'<div class="dtok"><b>Get more album covers</b><span>Paste your Discogs token once. It stays on this iPad.</span><input id="dtk" placeholder="Discogs token" autocomplete="off"><button class="btn ghost" data-act="dtoksave">Save</button></div>')+
   '<div class="tbar"><input id="tbq" placeholder="Search or scan: artist, title, genre, shelf, barcode" autocomplete="off" value="'+esc(S.tbq||'')+'">'+seg('floor','On the floor ('+nf+')')+seg('back','Backfill ('+nb+')')+'</div>'+
   '<p class="hint" style="margin:10px 0 0">'+(S.tseg==='back'?'Backfill records. Not part of the shelf check.':'Tap a record to move it to another section. Drag \u2261 to reorder, or drop it in another section. The Trove check follows this order.')+'</p><div id="tblist">'+tbrowseListHTML()+'</div>'+troveMoveSheet();
@@ -2336,7 +2385,7 @@ function pausedHTML(){
 }
 function render(){
   if(S.paused){ document.getElementById('app').innerHTML=pausedHTML(); const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=''; return; }
-  const v = {login:vLogin,home:vHome,opening:vOpening,trove:vTrove,tbrowse:vTBrowse,request:vRequest,addrec:vAddRec,addused:vUsed,recvlist:vRecvList,owed:vOwed,supplies:vSupplies,drops:vDrops,reqlist:vReqList,credit:vCredit,kegs:vKegs,rkeg:vRKeg,rstock:vRStock,rcans:vRCans,labels:vLabels,recv:vRecv,find:vFind,note:vNote,issue:vIssue,cash:vCash,drop:vDrop}[S.view]();
+  const v = {login:vLogin,home:vHome,opening:vOpening,trove:vTrove,tbrowse:vTBrowse,trreset:vTReset,request:vRequest,addrec:vAddRec,addused:vUsed,recvlist:vRecvList,owed:vOwed,supplies:vSupplies,drops:vDrops,reqlist:vReqList,credit:vCredit,kegs:vKegs,rkeg:vRKeg,rstock:vRStock,rcans:vRCans,labels:vLabels,recv:vRecv,find:vFind,note:vNote,issue:vIssue,cash:vCash,drop:vDrop}[S.view]();
   document.getElementById('app').innerHTML = v + (S.notePop&&S.note&&S.view==='home' ? notePopHTML() : '') + (S.rq&&S.view==='recv' ? rqPopHTML() : '') + postSheetHTML(); { const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=featHTML(); } if(S.view==='recv'&&!S.rq&&!S.rpend&&!S.radd) setTimeout(focusScan,60);
   bindForms(); coverScan();
 }
@@ -2615,10 +2664,11 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Enter'&&ev.target&&ev.target.id==='rq'){ ev.preventDefault(); clearTimeout(_rtm); const q=(rs().q||'').trim(); if(q.length>=3){ rs().busy=true; rRefreshList(); rSearch(q); } return; }
   if(ev.key==='Enter'&&ev.target&&ev.target.id==='tdq'){ ev.preventDefault(); clearTimeout(_tdt); const q=(S.td.q||'').trim(); if(q.length>=3){ S.td.busy=true; tdRefreshList(); tdSearch(q); } return; }
   if(ev.key==='Enter'&&ev.target&&ev.target.id==='uq'){ ev.preventDefault(); clearTimeout(_utm); const q=(S.u.q||'').trim(); if(q.length>=3){ S.u.busy=true; uRefreshList(); uSearch(q); } return; }
-  if(S.view==='trove' && S.tscan){
+  if((S.view==='trove' && S.tscan)||(S.view==='trreset' && trs().on)){
     const tg=ev.target&&ev.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA') return;
-    if(ev.key==='Enter'){ ev.preventDefault(); clearTimeout(_tt); const c=_tb; _tb=''; troveScan(c); return; }
-    if(ev.key.length===1){ ev.preventDefault(); _tb+=ev.key; clearTimeout(_tt); _tt=setTimeout(()=>{ const c=_tb; _tb=''; if(c.length>=4) troveScan(c); },150); return; }
+    const go=c=>S.view==='trreset'?resetScan(c):troveScan(c);
+    if(ev.key==='Enter'){ ev.preventDefault(); clearTimeout(_tt); const c=_tb; _tb=''; go(c); return; }
+    if(ev.key.length===1){ ev.preventDefault(); _tb+=ev.key; clearTimeout(_tt); _tt=setTimeout(()=>{ const c=_tb; _tb=''; if(c.length>=4) go(c); },150); return; }
   }
   if(ev.key==='Enter'&&ev.target&&ev.target.id==='rscan'){ ev.preventDefault(); scanUPC(ev.target.value); return; }
   if(S.view!=='login') return;
@@ -2667,6 +2717,27 @@ document.addEventListener('click', async ev=>{
   else if(a==='trestart'){ S.trestart=true; render(); }
   else if(a==='trestartno'){ S.trestart=false; render(); }
   else if(a==='trestartyes'){ S.tlast=null; S.tfound={}; LS.set(KT(),{}); S.tbad={}; S.tmsg=null; S.tconfirm=false; S.trestart=false; render(); toast('Check restarted. Start scanning from the beginning.'); }
+  else if(a==='trreset'){ if(!isMgr()) return; S.tstand=true; S.tmsg=null; S.trfin=false; S.trdisc=false; S.trbusy=false; trs(); S.view='trreset'; S.tload=true; S.err=''; render();
+    try{ const j=await api('trove'); covMerge(j.covers); setTrove(j.items); }catch(e){ S.err='Can’t load the Trove list. Check the wifi and try again.'; }
+    S.tload=false; render(); }
+  else if(a==='trrstart'){ const st=trs(); st.on=true; st.codes=[]; trsSave(); S.tmsg=null; beep('ok'); render(); }
+  else if(a==='trrundo'){ const st=trs(); const c=st.codes.pop(); trsSave(); const it=c&&trFind(c); S.tmsg=it?{k:'dup',h:'Removed from the new list',t:it.artist+' · '+it.title}:null; render(); }
+  else if(a==='trrdisc'){ S.trdisc=true; render(); }
+  else if(a==='trrdiscno'){ S.trdisc=false; render(); }
+  else if(a==='trrdiscyes'){ S.trs={on:false,codes:[]}; trsSave(); S.trdisc=false; S.trfin=false; S.tmsg=null; render(); }
+  else if(a==='trrfinish'){ if(trs().codes.length){ S.trfin=true; render(); const f=document.getElementById('tfoot'); if(f) f.scrollIntoView({block:'center',behavior:'smooth'}); } }
+  else if(a==='trrkeep'){ S.trfin=false; render(); }
+  else if(a==='trrapply'){
+    if(S.trbusy||!isMgr()) return; const st=trs(); if(!st.codes.length) return;
+    S.trbusy=true; S.err=''; render();
+    try{
+      const j=await api('troveresetapply',{codes:st.codes.slice()});
+      S.trs={on:false,codes:[]}; trsSave(); S.trfin=false; S.tmsg=null; S.tfound={}; LS.set('hd.trove.s.'+today(),{}); LS.set('hd.trove.s.'+today()+'.skip',{});
+      const l=await api('trove'); covMerge(l.covers); setTrove(l.items);
+      S.view='tbrowse'; S.tseg='floor'; S.trbusy=false; render(); toast('Inventory reset done: '+j.kept+' on the new list'+(j.removed?', '+j.removed+' taken off':'')+'.'); return;
+    }catch(e){ if(/PIN/.test(e.message)){ S.trbusy=false; logout(); return; } S.err=/Unknown action/.test(e.message)?'The sheet script needs updating first (Code.gs). Your scans are saved here.':'Couldn’t save the reset: '+(e.message||e)+' Your scans are still here, try again.'; }
+    S.trbusy=false; render();
+  }
   else if(a==='tkeep'){ S.tconfirm=false; refreshTrove(); }
   else if(a==='ttest'){ beep('ok'); setTimeout(()=>beep('bad'),500); }
   else if(a==='tskip'){ const nx=troveNext(); if(nx){ S.tskip=S.tskip||{}; S.tskip[tkey(nx)]=true; LS.set(tskipKey(),S.tskip); S.tmsg={k:'dup',h:'Skipped',t:nx.artist+' \u00b7 '+nx.title+' will be reported as not found unless you scan it later.'}; } refreshTrove(); }
