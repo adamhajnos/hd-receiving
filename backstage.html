@@ -1127,7 +1127,7 @@ function troveEditSheet(){
     '<label>Artist<input id="teda" autocomplete="off" value="'+esc(it.artist)+'"></label><label>Title<input id="tedt" autocomplete="off" value="'+esc(it.title)+'"></label>'+
     '<div class="pair"><label>Price ($)<input id="tedp" inputmode="decimal" autocomplete="off" value="'+esc(it.price===''||it.price==null?'':it.price)+'"></label>'+
     '<label>Genre<select id="tedg"><option value="">No genre</option>'+C.GENRES.map(x=>'<option'+(x===g?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label></div>'+
-    '<p class="hint" style="margin:0">Changes the Backstage list only. The Square item is not changed.</p><p class="err" id="tederr"></p>'+
+    '<p class="hint" style="margin:0">The Square item name and price change too.</p><p class="err" id="tederr"></p>'+
     '<div class="krow"><button class="btn ghost" data-act="tedclose">Cancel</button><button class="btn" data-act="tedsave" data-code="'+esc(it.code)+'">Save</button></div></div></div>';
 }
 function rkeep(){ const sc=document.getElementById('scroll'), st=sc?sc.scrollTop:0; render(); const s2=document.getElementById('scroll'); if(s2) s2.scrollTop=st; }
@@ -2398,7 +2398,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r88';
+const BUILD='r89';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
@@ -2914,11 +2914,11 @@ document.addEventListener('click', async ev=>{
     if(!artist&&!title){ if(er) er.textContent='Needs an artist or a title.'; return; }
     if(pr&&!(Number(pr)>=0)){ if(er) er.textContent='Price should be a number.'; return; }
     S.tedbusy=true; b.disabled=true; b.textContent='Saving\u2026';
-    try{ await api('troveedit',{code,artist,title,price:pr===''?'':Number(pr),genre}); }
+    let sqn=''; try{ const r=await api('troveedit',{code,artist,title,price:pr===''?'':Number(pr),genre}); sqn=(r&&r.square)||''; }
     catch(e){ S.tedbusy=false; if(/PIN/.test(e.message)){ logout(); return; } b.disabled=false; b.textContent='Save'; if(er) er.textContent=/Unknown action/.test(e.message)?'The sheet script needs updating first.':'Couldn\u2019t save. Check the wifi and try again.'; return; }
     S.tedbusy=false; const was=tkey(it); it.artist=artist; it.title=title; it.price=pr===''?'':Number(pr); it.genre=genre;
     if(S.tfound&&S.tfound[was]){ delete S.tfound[was]; S.tfound[tkey(it)]=true; LS.set(KT(),S.tfound); }
-    S.ted=null; rkeep(); toast('Saved '+(title||artist)); }
+    S.ted=null; rkeep(); toast('Saved '+(title||artist)+(sqn?'. '+sqn:'')); }
   else if(a==='tmvclose'){ if(ev.target===b||b.tagName==='BUTTON'){ S.tmv=null; rkeep(); } }
   else if(a==='tmvto'){ const c=S.tmv; S.tmv=null; troveMove(c,b.dataset.v); }
   else if(a==='kclose'){ if(ev.target===b||b.tagName==='BUTTON'){ S.ks=null; render(); } }

@@ -77,7 +77,7 @@ function doPost(e) {
     else if (req.action === 'learnupc') out = { ok: true, saved: learnUpc_(req, who) };
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
     else if (req.action === 'trovedel') out = { ok: true, removed: deleteTrove_(req, who) };
-    else if (req.action === 'troveedit') out = { ok: true, edited: editTrove_(req, who) };
+    else if (req.action === 'troveedit') out = editTrove_(req, who);
     else if (req.action === 'trovemove') out = { ok: true, moved: moveTrove_(req, who) };
     else if (req.action === 'troveresetapply') { requireManager_(); out = troveResetApply_(req, who); }
     else throw new Error('Unknown action');
@@ -806,7 +806,7 @@ function moveTrove_(req, who) {
     lock.releaseLock();
   }
 }
-/** Edits a Trove record's artist, title, price and genre (found by its TT code). Changes the sheet only; Square is not touched. Logged in "Trove Edits". */
+/** Edits a Trove record's artist, title, price and genre (found by its TT code). Updates the sheet, then the record's Square item (name and price). Logged in "Trove Edits". */
 function editTrove_(req, who) {
   var code = String(req.code || '').trim();
   if (!code) throw new Error('Missing code');
@@ -818,10 +818,10 @@ function editTrove_(req, who) {
   lock.waitLock(10000);
   try {
     var ss = ss_(), sh = sheet_(ss, 'Trove');
-    if (sh.getLastRow() < 2) return 0;
+    if (sh.getLastRow() < 2) return { ok: true, edited: 0 };
     var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues(), idx = -1;
     for (var i = 0; i < rows.length; i++) if (String(rows[i][5]).trim() === code) { idx = i; break; }
-    if (idx < 0) return 0;
+    if (idx < 0) return { ok: true, edited: 0 };
     var r = rows[idx], before = [r[0], r[1], r[3], r[6]].join(' | ');
     sh.getRange(idx + 2, 1, 1, 2).setValues([[artist, title]]);
     sh.getRange(idx + 2, 4).setValue(pr);
@@ -829,10 +829,34 @@ function editTrove_(req, who) {
     var log = ss.getSheetByName('Trove Edits') || ss.insertSheet('Trove Edits');
     if (log.getLastRow() === 0) log.getRange(1, 1, 1, 5).setValues([['When', 'Who', 'Code', 'Before (artist | title | price | genre)', 'After']]).setFontWeight('bold');
     log.appendRow([new Date(), who, code, before, [artist, title, pr, genre].join(' | ')]);
-    return 1;
+    var sq;
+    try { sq = troveSquareUpdate_(code, artist, title, pr); } catch (err) { sq = 'Square NOT updated: ' + String(err.message || err).slice(0, 160); }
+    try { // keep the Square sync log in step
+      var ts = ss.getSheetByName('TroveSync');
+      if (ts && ts.getLastRow() > 1) {
+        var tc = ts.getRange(2, 1, ts.getLastRow() - 1, 1).getDisplayValues();
+        for (var k = 0; k < tc.length; k++) if (String(tc[k][0]).trim() === code) { ts.getRange(k + 2, 2, 1, 3).setValues([[artist, title, pr]]); break; }
+      }
+    } catch (err2) { /* the log is only a convenience */ }
+    return { ok: true, edited: 1, square: sq };
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Changes the name ("Artist: Title") and price of the Square item whose SKU is this TT code. Returns a short note for the app. */
+function troveSquareUpdate_(code, artist, title, price) {
+  if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return 'Square NOT updated: no Square token';
+  var res = sq_('post', '/v2/catalog/search', { object_types: ['ITEM_VARIATION'], query: { exact_query: { attribute_name: 'sku', attribute_value: code } } });
+  var v = (res.objects || [])[0];
+  if (!v) return 'Not in Square yet, so nothing to change there';
+  var item = sq_('get', '/v2/catalog/object/' + v.item_variation_data.item_id).object;
+  if (!item || item.is_deleted || (item.item_data && item.item_data.is_archived)) return 'Square item is archived, so it was not changed';
+  var d = item.item_data;
+  d.name = (artist && title) ? artist + ': ' + title : (artist || title);
+  if (price > 0) (d.variations || []).forEach(function (x) { if (x.item_variation_data && x.item_variation_data.sku === code) x.item_variation_data.price_money = { amount: Math.round(price * 100), currency: 'USD' }; });
+  sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-trove-edit-' + code + '-' + Date.now(), object: item });
+  return price > 0 ? 'Square updated to $' + price : 'Square name updated (price left as it was)';
 }
 
 function deleteTrove_(req, who) {
