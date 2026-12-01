@@ -1998,3 +1998,45 @@ function tidyTroveSections() {
     Logger.log('Kept ' + keep.length + ', archived ' + gone.length + '. Sections: ' + out.map(function (r) { return r[2]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' | '));
   } finally { lock.releaseLock(); }
 }
+
+/* ---------- Wake Co. Bev Tax cleanup ----------
+ * Square puts every tax on every item created by hand, and cannot default a tax by category.
+ * So: any item in a category listed in BEVTAX.strip that carries the Wake Co. Bev Tax has it removed (Sales Tax stays).
+ * Draft, hemp and wine/cider items are never touched, and neither are uncategorized items.
+ * Runs hourly (installBevTaxTrigger). Safe to re-run; run fixBevTax from the editor to do it right now and read the log.
+ */
+var BEVTAX = {
+  tax: 'FO6G3IYQWTUVI4U6X2PEGV67',
+  // Records (parent, Used, New, Treasure Trove, RSD), Merch, Clothing, Food & Snacks, NA cans, Soda/Water
+  strip: ['EDTVLXKHJTMPC5NCTYV2GEVR', 'KAGWWNRYA2ERK3ULPNFMCV2C', 'MC5G6VGYDMHIDS3QHHTIDZ76', 'RFY4M6FBLOC2W3ZJKAIN5AK7', 'XVQOM7LDZDI4GNSZD2YOA4WT',
+          'QQ6WDVOAFCE4V4YI2MVUR2WB', 'WSLDSHEL52VXSKZPROBLW5OB', 'IPBTD4KC5NKE2IPLRQL32G4J', 'VPF3H2PYDF33NOFLZ5OJYPDY', '6JHLFF2L3I2NG7YNK4EYCQZ5'],
+  // Draft, HEMP, Wine & Cider: keeps the tax even if an item is also in a strip category
+  keep: ['R75SXLU53C6FCS2WHWHD7LF3', '4OOGZS36CJWU4FYDCPWL6VJM', 'NXQXMWBYYP6OIXPTBNCWIRFP']
+};
+
+function fixBevTax() {
+  if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return { ok: false, note: 'Square is not connected yet.' };
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) return { ok: false, note: 'Another run is in progress.' };
+  try {
+    var ids = [], names = [], cursor;
+    do {
+      var res = sq_('post', '/v2/catalog/search-items', { category_ids: BEVTAX.strip, archived_state: 'ARCHIVED_STATE_NOT_ARCHIVED', limit: 100, cursor: cursor || undefined });
+      (res.items || []).forEach(function (it) {
+        var d = it.item_data || {};
+        if ((d.tax_ids || []).indexOf(BEVTAX.tax) < 0) return;
+        var cats = (d.categories || []).map(function (c) { return c.id; });
+        if (cats.some(function (c) { return BEVTAX.keep.indexOf(c) >= 0; })) return;
+        ids.push(it.id); names.push(d.name);
+      });
+      cursor = res.cursor;
+    } while (cursor);
+    for (var i = 0; i < ids.length; i += 500) sq_('post', '/v2/catalog/update-item-taxes', { item_ids: ids.slice(i, i + 500), taxes_to_disable: [BEVTAX.tax] });
+    if (ids.length) Logger.log('Wake Co. Bev Tax removed from ' + ids.length + ': ' + names.slice(0, 40).join(' | '));
+    return { ok: true, removed: ids.length, names: names.slice(0, 40) };
+  } finally { lock.releaseLock(); }
+}
+
+function installBevTaxTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'fixBevTax') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('fixBevTax').timeBased().everyHours(1).create();
+}
