@@ -1914,11 +1914,12 @@ function labelHTML(r){
   return '<div class="lbl"><img class="llogo" src="'+LOGOSRC+'" alt="Hunky Dory"><div class="lt"><div class="lh"><span>'+esc(r.genre||'')+'</span></div><div class="la">'+esc(r.artist)+'</div><div class="ll">'+esc(r.title)+'</div><div class="ln">'+esc(r.notes||'')+'</div></div>'+
     '<div class="lr"><div class="lp">'+esc(pr)+'</div>'+(r.code?barSVG(r.code)+'<div class="lc">'+esc(r.code)+'</div>':'')+'</div></div>';
 }
-const pcal=()=>Object.assign({s:100,x:0,y:0},LS.get('hd.pcal2',{}));
-function pageHTML(slots){ const c=pcal(); return '<div class="ppage" style="transform-origin:0 0;transform:translate('+c.x+'in,'+c.y+'in) scale('+(c.s/100)+')">'+slots.map(labelHTML).join('')+'</div>'; }
+const pcal=()=>Object.assign({s:100,x:0,y:0,r:0},LS.get('hd.pcal2',{}));
+function pageHTML(slots){ const c=pcal(); return '<div class="ppage" style="transform-origin:0 0;transform:'+(c.r?'translate(8.5in,11in) rotate(180deg) ':'')+'translate('+c.x+'in,'+c.y+'in) scale('+(c.s/100)+')">'+slots.map(labelHTML).join('')+'</div>'; }
 function pcalHTML(){ const c=pcal(), b=(k,d,t)=>'<button class="btn ghost" data-act="pcal" data-k="'+k+'" data-d="'+d+'" style="min-height:52px;min-width:64px">'+t+'</button>', row=(l,k,v,st)=>'<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><span style="flex:1;font-size:19px">'+l+'</span>'+b(k,-st,'\u2212')+'<b style="min-width:90px;text-align:center;font-size:20px">'+v+'</b>'+b(k,st,'+')+'</div>';
   return '<details class="howto" style="margin-top:14px"><summary>Printer alignment (if labels print too big or off the sticker)</summary><div style="padding-top:8px"><p class="hint" style="margin:0 0 6px">Print the test page on plain paper, hold it over a label sheet against a window, and adjust until the boxes sit on the labels.</p>'+
    row('Size','s',c.s+'%',1)+row('Move right','x',c.x.toFixed(2)+'\u2033',.02)+row('Move down','y',c.y.toFixed(2)+'\u2033',.02)+
+   '<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><span style="flex:1;font-size:19px">Sheet prints upside down? Rotate 180\u00b0</span><button class="btn '+(c.r?'go':'ghost')+'" data-act="prot" style="min-height:52px;min-width:90px">'+(c.r?'On':'Off')+'</button></div>'+
    '<div style="display:flex;gap:10px;margin-top:10px"><button class="btn go" data-act="pptest">Print alignment test</button><button class="btn ghost" data-act="pcalreset">Reset</button></div></div></details>'; }
 function sheetPages(){
   const q=pqGet(), start=Math.min(19,Math.max(0,LS.get(PS,0))); const slots=Array(start).fill(null).concat(q); const pages=[];
@@ -1937,7 +1938,7 @@ function fitTxt(t,font,size,maxW){ t=String(t||''); if(tw(t,font,size)<=maxW) re
 function wrap2(t,font,size,maxW){ t=String(t||''); if(tw(t,font,size)<=maxW) return [t]; const w=t.split(/\s+/); let l1=''; let i=0; for(;i<w.length;i++){ const n=l1?l1+' '+w[i]:w[i]; if(tw(n,font,size)>maxW) break; l1=n; } if(!l1){ return [fitTxt(t,font,size,maxW)]; } return [l1,fitTxt(w.slice(i).join(' '),font,size,maxW)]; }
 function pdfPageStream(slots,test,cal){
   const f=n=>(Math.round(n*100)/100).toString(); let o='';
-  o+='q -1 0 0 -1 612 792 cm\n'; /* top-tray: sheet loads bottom edge first, so print rotated 180 */ const sc=cal.s/100; o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(792*(1-sc)-cal.y*72)+' cm\n';
+  o+=cal.r?'q -1 0 0 -1 612 792 cm\n':'q\n'; /* cal.r = sheet loads the other way, print rotated 180 */ const sc=cal.s/100; o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(792*(1-sc)-cal.y*72)+' cm\n';
   const T=(x,y,font,size,str,Tc)=>{ o+='BT /'+font+' '+f(size)+' Tf '+(Tc?f(Tc)+' Tc ':'')+'1 0 0 1 '+f(x)+' '+f(y)+' Tm ('+pe(str)+') Tj ET\n'; };
   slots.forEach((r,k)=>{ if(!r) return; const row=Math.floor(k/2), col=k%2, bx=(0.15625+col*4.1875)*72, top=792-(0.5+row)*72;
     if(r.test){ o+='0.5 w '+f(bx)+' '+f(top-72)+' 288 72 re S\n'; const t=String(r.test), w=tw(t,'bold',16); T(bx+144-w/2,top-42,'F2',16,t); return; }
@@ -2398,7 +2399,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r89';
+const BUILD='r90';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
@@ -2955,7 +2956,8 @@ document.addEventListener('click', async ev=>{
   else if(a==='pprint'){ toast('Making the PDF\u2026'); const ok=await pdfOut(false); if(ok!==false) S.pprinted=true; render(); }
   else if(a==='pptest'){ toast('Making the test page\u2026'); await pdfOut(true); render(); const d=[...document.querySelectorAll('details.howto')].find(x=>/alignment/.test(x.textContent.slice(0,30))); if(d) d.open=true; }
   else if(a==='pcal'){ const c=pcal(), k=b.dataset.k, d=+b.dataset.d; c[k]=Math.round((c[k]+d)*100)/100; if(k==='s') c.s=Math.max(60,Math.min(120,Math.round(c.s))); LS.set('hd.pcal2',c); render(); const dt=document.querySelector('details.howto summary'); document.querySelectorAll('details.howto').forEach(x=>{ if(/alignment/.test(x.textContent.slice(0,30))) x.open=true; }); }
-  else if(a==='pcalreset'){ LS.set('hd.pcal2',{s:100,x:0,y:0}); render(); }
+  else if(a==='prot'){ const c=pcal(); c.r=c.r?0:1; LS.set('hd.pcal2',c); render(); const dt=document.querySelector('details.howto summary'); document.querySelectorAll('details.howto').forEach(x=>{ if(/alignment/.test(x.textContent.slice(0,30))) x.open=true; });  }
+  else if(a==='pcalreset'){ LS.set('hd.pcal2',{s:100,x:0,y:0,r:0}); render(); }
   else if(a==='pqwipe'){ LS.set(PQ,[]); S.pprinted=false; render(); toast('Queue cleared'); }
   else if(a==='pqclear'){ const n=pqGet().length, st=LS.get(PS,0); LS.set(PS,(st+n)%20); LS.set(PQ,[]); S.pprinted=false; render(); toast('Queue cleared'); }
   else if(a==='addback'){ S.adone=null; S.td=tdFresh(); S.atype=null; render(); }
