@@ -1742,7 +1742,7 @@ async function rSquarePrice(u){ if(DEMO||(S.rsq&&S.rsq[u]!==undefined)) return; 
 function rPriceDiffs(o){ return (o.lines||[]).filter(l=>{ const q=(S.rsq||{})[l.upc], np=msrpPrice(l.list); return (S.rscan[l.upc]||0)>0&&q&&q.price!=null&&np&&Math.abs(q.price-np)>0.005; }); }
 function rSave(){ LS.set(RK(),{scan:S.rscan,bad:S.rbad,last:S.rlast,nopack:S.rnopack,extra:S.rextra||[],hist:S.rhist||[],rpc:S.rpc||{},done:S.rdone||{}}); }
 function rStatus(l){ const g=S.rscan[l.upc]||0; return g===0?'':g<l.qty?'part':g===l.qty?'ok':'over'; }
-const rDk=s=>{ const m=String(s||'').match(/(\d+)\/(\d+)\/(\d+)/); if(!m) return 0; const y=+m[3]<100?2000+ +m[3]:+m[3]; return y*10000+ +m[1]*100+ +m[2]; };
+const rDk=s=>{ const t=String(s||''), i=t.match(/(\d{4})-(\d+)-(\d+)/); if(i) return +i[1]*10000+ +i[2]*100+ +i[3]; const m=t.match(/(\d+)\/(\d+)\/(\d+)/); if(!m) return 0; const y=+m[3]<100?2000+ +m[3]:+m[3]; return y*10000+ +m[1]*100+ +m[2]; };
 // What is expected, grouped by invoice then box. Each scanned barcode is spread over the boxes that list it, oldest invoice first, so a box can say how many of its records have turned up.
 function rBoxes(o){
   const src=DEMO?(o.lines||[]).map(l=>Object.assign({},l,{inv:l.oid})):(S.exp||[]);
