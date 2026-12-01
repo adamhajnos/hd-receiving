@@ -255,13 +255,13 @@ div.tile.done{cursor:default}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;border:2px solid var(--line);border-radius:10px;background:#fff}.pcell{min-height:34px;border-radius:7px;border:1.5px dashed var(--line);background:none;font-size:14px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px;padding:0 8px;overflow:hidden;white-space:nowrap;text-align:left}.pcell i{font-style:normal;opacity:.55;min-width:18px}.pcell span{overflow:hidden;text-overflow:ellipsis}.pedge{font-size:13px;font-weight:800;letter-spacing:.06em;text-align:center;padding:5px;border-radius:6px;background:#2a4a9a;color:#fff;margin:6px 0 0}.pedge.b{margin:0 0 6px}
 .pcell.used{opacity:.4;background:var(--line);border-style:solid}.pcell.used span{text-decoration:line-through}.pcell.will{background:var(--ok-bg);border-color:var(--ok);color:var(--fg)}
 #pprint{width:100%;margin-top:12px}
-.lbl{width:4in;height:1in;box-sizing:border-box;padding:.07in .1in;display:flex;gap:.1in;background:#fff;color:#111;font-family:Inter,Helvetica,Arial,sans-serif;overflow:hidden}
+.lbl{width:4in;height:1in;box-sizing:border-box;padding:.07in .1in;display:flex;gap:.075in;background:#fff;color:#111;font-family:Inter,Helvetica,Arial,sans-serif;overflow:hidden}
 .lbl.big{align-items:center;gap:.12in;padding:.05in .1in}.lbl.big .bt{flex:none;width:1.05in;font-weight:900;font-size:34pt;line-height:.95;text-transform:uppercase;letter-spacing:-.01em}.lbl.big .bt.sm{font-size:19pt;line-height:1}.lbl.big .bb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.lbl.big .bars{width:100%;height:.62in}.lbl.big .lc{font-size:8pt;letter-spacing:.12em;margin-top:.02in}
 .lbl.tst{align-items:center;justify-content:center;border:1px solid #000;font:700 16pt Inter,Helvetica,Arial,sans-serif}
 .lbl.blank{align-items:center;justify-content:center;color:#999;font-size:14px;border:1px dashed #ccc}
 .lbl .lt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}.lbl .lh{display:flex;justify-content:space-between;font-size:7pt;letter-spacing:.08em;font-weight:800}.lbl .lh span{font-weight:600;letter-spacing:0;text-transform:uppercase}
-.lbl .llogo{height:.62in;width:auto;flex:none;align-self:center}.lbl .lh{justify-content:flex-start}.lbl .lh span{font-weight:700;font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase}
-.lbl .la{font-size:13pt;font-weight:800;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbl .ll{font-size:10pt;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.lbl .ln{font-size:7.5pt;font-style:italic;color:#444;height:.13in;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbl .llogo{height:.56in;width:auto;flex:none;align-self:center}.lbl .lh{justify-content:flex-start}.lbl .lh span{font-weight:700;font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase}
+.lbl .la{font-size:10.5pt;font-weight:800;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}.lbl .ll{font-size:9pt;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.lbl .ln{font-size:7.5pt;font-style:italic;color:#444;height:.13in;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lbl .lr{flex:none;width:1.9in;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between}.lbl .lp{font-size:20pt;font-weight:800;line-height:1}.lbl .bars{width:1.85in;height:.42in;fill:#000;display:block}.lbl .lc{font-size:6.5pt;letter-spacing:.06em;align-self:center}
 #psheet{display:none}
 @media print{@page{size:letter;margin:0}html,body{background:#fff!important;height:auto!important}body>*:not(#psheet){display:none!important}#psheet{display:block!important}.ppage{width:8.5in;height:10.5in;overflow:hidden;box-sizing:border-box;padding:.5in .15625in 0;display:grid;grid-template-columns:4in 4in;column-gap:.1875in;grid-auto-rows:1in;break-after:page;page-break-after:always}.ppage:last-child{break-after:auto;page-break-after:auto}.lbl.blank{border:0}}
@@ -1951,12 +1951,12 @@ function pdfPageStream(slots,test,cal){
       o+='f\n'; const cw=tw(r.code,'',7); T(x0+BW2/2-cw/2,bt-BH2-9,'F1',7,r.code,.4);
       o+='Q\n'; return; }
     const LS_=.86, lcx=bx+144, lcy=top-36; o+='q '+f(LS_)+' 0 0 '+f(LS_)+' '+f(lcx*(1-LS_))+' '+f(lcy*(1-LS_))+' cm\n';
-    const BW=115.2, BH=29, iT=top-5.04, xe=bx+288-7.2, rl=xe-(BW+3.6), tx0=bx+7.2+42.79+7.2, maxW=rl-7.2-tx0;
-    if(_logo) o+='q 42.79 0 0 44.64 '+f(bx+7.2)+' '+f(top-58.32)+' cm /Im1 Do Q\n';
-    const genre=String(r.genre||'').toUpperCase(), tl=wrap2(r.title,'',10,maxW), hs=[9,13.65,tl.length*10.5,9], gap=(61.92-hs.reduce((a,b)=>a+b,0))/3; let y=iT; const tops=[]; hs.forEach(h=>{ tops.push(y); y-=h+gap; });
+    const BW=115.2, BH=29, iT=top-5.04, xe=bx+288-7.2, rl=xe-(BW+3.6), tx0=bx+7.2+38.5+5.4, maxW=rl-5.4-tx0;
+    if(_logo) o+='q 38.5 0 0 40.2 '+f(bx+7.2)+' '+f(top-56.1)+' cm /Im1 Do Q\n';
+    const genre=String(r.genre||'').toUpperCase(), afs=[12.5,11,10].find(z=>tw(r.artist,'bold',z)<=maxW), al=afs?[String(r.artist||'')]:wrap2(r.artist,'bold',10,maxW), tl=wrap2(r.title,'',9,maxW), hs=[9,al.length>1?22:13.65,tl.length*9.5,9], gap=(61.92-hs.reduce((a,b)=>a+b,0))/3; let y=iT; const tops=[]; hs.forEach(h=>{ tops.push(y); y-=h+gap; });
     if(genre) T(tx0,tops[0]-7.5*.85,'F2',7.5,genre,.45);
-    T(tx0,tops[1]-13*.85,'F2',13,fitTxt(r.artist,'bold',13,maxW));
-    tl.forEach((ln,i)=>T(tx0,tops[2]-10*.85-i*10.5,'F1',10,ln));
+    al.forEach((ln,i)=>T(tx0,tops[1]-(afs||10)*.85-i*11,'F2',afs||10,ln));
+    tl.forEach((ln,i)=>T(tx0,tops[2]-9*.85-i*9.5,'F1',9,ln));
     if(r.notes) T(tx0,tops[3]-7.5*.85,'F3',7.5,fitTxt(r.notes,'italic',7.5,maxW));
     const pr=(r.price===0||r.price)?'$'+Number(r.price).toLocaleString('en-US',{maximumFractionDigits:2}):'';
     if(pr) T(xe-tw(pr,'bold',20),iT-20*.85,'F2',20,pr);
@@ -2399,7 +2399,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r92';
+const BUILD='r93';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
