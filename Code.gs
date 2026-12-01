@@ -127,7 +127,7 @@ function kegSquare_(req) {
   try {
     var items = [], cursor = '';
     do {
-      var res = sq_('post', '/v2/catalog/search-items', { category_ids: [SQK.cat], archived_state: 'ARCHIVED_STATE_ALL', limit: 100, cursor: cursor || undefined });
+      var res = sq_('post', '/v2/catalog/search-catalog-items', { category_ids: [SQK.cat], archived_state: 'ARCHIVED_STATE_ALL', limit: 100, cursor: cursor || undefined });
       (res.items || []).forEach(function (o) { items.push(o); }); cursor = res.cursor || '';
     } while (cursor);
     var mine = null, old = [];
@@ -2020,7 +2020,7 @@ function fixBevTax() {
   try {
     var ids = [], names = [], cursor;
     do {
-      var res = sq_('post', '/v2/catalog/search-items', { category_ids: BEVTAX.strip, archived_state: 'ARCHIVED_STATE_NOT_ARCHIVED', limit: 100, cursor: cursor || undefined });
+      var res = sq_('post', '/v2/catalog/search-catalog-items', { category_ids: BEVTAX.strip, archived_state: 'ARCHIVED_STATE_NOT_ARCHIVED', limit: 100, cursor: cursor || undefined });
       (res.items || []).forEach(function (it) {
         var d = it.item_data || {};
         if ((d.tax_ids || []).indexOf(BEVTAX.tax) < 0) return;
