@@ -2404,9 +2404,7 @@ function vRStock(){
   return topHTML('Receive stock')+bannerHTML()+'<p class="hint" style="margin:0 0 6px">What came in?</p><div class="addpick">'+
     '<button class="btn ghost" data-act="rrec">'+bi('disc','Records','Scan what\u2019s in the box. It checks against the invoices')+'</button>'+
     '<button class="btn ghost" data-act="go:rkeg">'+bi('keg','Kegs','Photo of the invoice, then they go on deck')+'</button>'+
-    '<button class="btn ghost" data-act="go:rcans">'+bi('beer','Cans','Beer, HEMP, soda, water and more. Photo of the invoice first')+'</button>'+
-    '<button class="btn ghost" data-act="go:rsnacks">'+bi('bag','Snacks','Chips, candy and more. Photo of the invoice first')+'</button>'+
-    '<button class="btn ghost" data-act="go:rother">'+bi('bag','Other','Merch, hats, stickers and more. Photo of the invoice first')+'</button></div>';
+    '<button class="btn ghost" data-act="go:rcans">'+bi('beer','Cans','Beer, HEMP, soda, water and more. Photo of the invoice first')+'</button></div>';
 }
 async function cansAuto(){
   const mode=S.cmode==='snacks'?'snacks':'cans';
@@ -2435,7 +2433,7 @@ function vRCans(){
   const big=S.iphoto
     ? '<div class="kdone"><img class="iimg" alt="" src="'+S.iphoto+'"><div><b>Invoice photo ✓</b><div><button class="btn ghost" data-act="cphoto" style="margin-top:8px">Retake</button></div></div></div>'
     : '<button class="kbig" data-act="cphoto"><span class="kcam">○</span><span><b>Take a photo of the invoice</b><span>Do this first</span></span></button>';
-  return topHTML(OT?'Receive other':SN?'Receive snacks':'Receive cans','go:rstock')+bannerHTML()+'<div class="rtop">'+big+'<input id="cphotoin" type="file" accept="image/*" capture="environment" hidden></div>'+
+  return topHTML(OT?'Receive other':SN?'Receive snacks':'Receive cans',(OT||SN)?'go:addrecord':'go:rstock')+bannerHTML()+'<div class="rtop">'+big+'<input id="cphotoin" type="file" accept="image/*" capture="environment" hidden></div>'+
   '<div class="form kform">'+supField('c',sup,S.csup,S.cOther||OT)+
   L.map((x,i)=>'<div class="kcard" style="margin:0"><span class="kx" style="flex:1"><b>'+esc(x.prod)+'</b><span>'+esc(x.brand||'')+(x.brand?' · ':'')+esc(x.type)+'</span></span><span class="kp">'+x.qty+' '+esc(x.unit.toLowerCase())+'</span><button class="btn ghost" data-act="crm" data-n="'+i+'">Remove</button></div>').join('')+
   '<div class="pair"><label>Product<input id="cprod" autocomplete="off" placeholder="'+(OT?'Name of the item':SN?'Name of the snack':'Name of the drink')+'"></label><label>Brand<input id="cbrand" autocomplete="off"></label></div>'+
