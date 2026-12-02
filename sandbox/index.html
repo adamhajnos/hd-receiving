@@ -1922,7 +1922,7 @@ function dDetail(x){
   const ph=x.photoData||(S.dph||{})[x.id]; const photo=ph?'<button class="dphoto" data-act="dzoom" data-id="'+x.id+'" aria-label="Enlarge the drop-off photo"><img alt="Photo taken at drop-off" src="'+esc(ph)+'"><span class="dzh">Tap to enlarge</span></button>':(x.hasPhoto?'<span class="dphoto ld">Loading photo\u2026</span>':'<span class="dphoto none">No photo was taken</span>');
   const kv=[];
   if(mgr&&!x.legacy){ kv.push(['Phone',x.phone?'<a class="lnk" href="tel:'+esc(x.phone.replace(/\D/g,''))+'">'+esc(x.phone)+'</a>':'<span class="hint">None</span>']); kv.push(['Email',x.email?'<a class="lnk" href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a>':'<span class="hint">None</span>']); }
-  kv.push(['Dropped off',esc(dWhen(x.ts))+' by '+esc(x.who)]); kv.push(['Paid in',esc(tc(pay))]); kv.push(['Unwanted records',x.left==='Donate'?'Donate':'Return']);
+  kv.push(['Dropped off',esc(dWhen(x.ts))+' by '+esc(x.who)]); kv.push(['Requested payment',esc(tc(pay))]); kv.push(['Unwanted records',x.left==='Donate'?'Donate':'Return']);
   return '<div class="ddet"><div class="dtop">'+photo+'<dl class="dkv">'+kv.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl></div><div class="dact">'+act+undo+'</div></div>';
 }
 /* ---------- receive records ---------- */
