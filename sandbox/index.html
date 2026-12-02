@@ -1002,7 +1002,7 @@ function vHome(){
   return headerHTML(openTile+closeTile)+bannerHTML()+noteHTML()+'<button class="findbar" data-act="go:find">'+ic('search')+' Find a record</button><div class="cols">'+
     cat('Inventory',tile('go:addrecord','Add inventory','Records, CDs, merch and snacks','addrec')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
     cat('Beer/HEMP',tile('go:kegs','Beer menu','What is on tap, with prices. Kick a keg or put one on tap','bmenu')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','addrec')+tile('go:beerreq','Request a beer','Tell the managers what to order','request'))+
-    cat('Customers',tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'obox')+tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()))+
+    cat('Customers',tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'obox')+(isMgr()?tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()):''))+
     cat('Shop',tile('go:note','Note for next shift','Leave a heads-up for whoever opens','note')+tile('go:supplies','Supplies','Mark what is low or out','bag')+(isMgr()?tile('go:cash','Register count','History of open and close counts','cash'):'')+tile('go:issue','Report an issue','Flag a problem for the manager','issue')+tile('feat','Request a feature','Or report a bug in Backstage','bulb'))+'</div>';
 }
 function topHTML(t,act,right,nohome){ return '<div class="top"><button class="btn ghost" data-act="'+(act||'home')+'">\u2039 Back</button><h2>'+ic(TOPIC[t]||'')+'<span>'+t+'</span></h2>'+(right||'')+'</div>'; }
@@ -1885,7 +1885,7 @@ function vDrops(){
     {c:'#2E7D5B',t:'Accepted, not paid yet',m:x=>x.status==='Accepted'},
     {c:'#0F7C8A',t:'Paid, leftovers to handle',m:x=>x.status==='Paid'},
     {c:'#8A5A9E',t:'Declined, records go back',m:x=>x.status==='Declined'}];
-  const secs=G.map(g=>{ const r=L.filter(g.m); return r.length?'<section class="dsec" style="--c:'+g.c+'"><h3 class="dbar"><span>'+g.t+'</span><span class="dcnt">'+r.length+'</span></h3><div class="dlist">'+r.map(dRow).join('')+'</div></section>':''; }).join('');
+  const secs=G.map(g=>{ const r=L.filter(g.m); return '<section class="dsec" style="--c:'+g.c+'"><h3 class="dbar"><span>'+g.t+'</span><span class="dcnt">'+r.length+'</span></h3>'+(r.length?'<div class="dlist">'+r.map(dRow).join('')+'</div>':'<p class="dnone" style="margin:8px 4px 0">None right now.</p>')+'</section>'; }).join('');
   const done=L.filter(x=>x.status==='Done').reverse(), q=(S.dq||'').trim().toLowerCase(), dr=q?done.filter(x=>(x.name+' '+x.items+' '+x.phone).toLowerCase().indexOf(q)>=0):done;
   const arch='<section class="dsec g-arch"><button class="dtog" data-act="darch" aria-expanded="'+(!!S.darch)+'"><span>'+(S.darch?'▾':'▸')+' Archived</span> <span class="nb">'+done.length+'</span></button>'+
     (S.darch?'<input id="dq" class="dq" placeholder="Search" autocomplete="off" value="'+esc(S.dq||'')+'">'+(dr.length?'<div class="dlist">'+dr.map(dRow).join('')+'</div>':'<p class="dnone">Nothing found.</p>'):'')+'</section>';
