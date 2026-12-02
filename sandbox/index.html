@@ -53,6 +53,7 @@ function serve(req){
   if(a==='shortage') return {ok:true,sent:false,note:'Sandbox: no email was sent'};
   if(a==='scaninvoice'){
     if(req.mode==='order'){ const inv=(db.expected[0]||{}).inv||''; return {ok:true,result:{invoice:inv}}; }
+    if(req.mode==='beer') return {ok:true,result:{supplier:'Sandbox Distributing',invoice:'SBX-2',kegs:[{brewery:'Sandbox Brewing',beer:'Practice Pale Ale',size:'1/6 bbl',cost:98}],items:[{product:'Practice Lager',brand:'Sandbox Brewing',type:'Beer',qty:3,unit:'Cases'}]}};
     if(req.mode==='cans'||req.mode==='snacks') return {ok:true,result:{supplier:'Sandbox Distributing',invoice:'SBX-1',items:[{type:req.mode==='snacks'?'Chips':'Beer',name:'Sample item',qty:2,unit:req.mode==='snacks'?'Cases':'Cases',cost:24}]}};
     return {ok:true,result:{supplier:'Sandbox Distributing',invoice:'SBX-1',kegs:[{brewery:'Sandbox Brewing',beer:'Practice Pale Ale',size:'1/6 bbl',cost:98}]}};
   }
@@ -2375,7 +2376,7 @@ function vRKeg(){
   if(S.rkBusy) return topHTML('Receive keg','home','',false)+bannerHTML()+'<div class="kbig" style="margin-top:20px;min-height:260px"><span><b>Reading the invoice\u2026</b><span>This takes a few seconds</span></span></div>';
   if(S.rkDone){ const d=S.rkDone; return topHTML('Receive keg')+bannerHTML()+'<div class="kdone" style="margin-top:6px"><span class="kcam" style="font-size:56px;color:var(--ok)">\u2713</span><div><b>'+d.kegs.length+' keg'+(d.kegs.length===1?'':'s')+' on deck</b><div class="hint" style="margin:4px 0 0">From '+esc(d.supplier||'the invoice')+(d.invoice?' \u00b7 invoice '+esc(d.invoice):'')+'</div></div></div>'+
     d.kegs.map(k=>'<div class="kcard" style="margin-top:12px"><span class="kx" style="flex:1"><b>'+esc(k.beer)+'</b><span>'+esc(k.brewery)+' \u00b7 cost '+kfmt(k.cost)+'</span></span>'+(k.price?'<span class="kp">'+kfmt(k.price)+'</span>':'<em class="kp" style="color:var(--warn-fg)">Add price</em>')+'</div>').join('')+
-    '<div class="krow" style="margin-top:18px"><button class="btn ghost" data-act="kundoscan">Undo</button><button class="btn go" data-act="kscandone">Done</button></div>'; }
+    '<div class="krow" style="margin-top:18px"><button class="btn ghost" data-act="kundoscan">Undo</button>'+(d.more?'<button class="btn go" data-act="bnext">Next: check the cans</button>':'<button class="btn go" data-act="kscandone">Done</button>')+'</div>'; }
   const sup=['Hopfly','Artisan','DSSOLVR','Mad Mole','Sneaky Penguin','Proof','Advintage','Tryon','Flying Machine','Millennium','Casita','Vicious Fishes'];
   const L=S.rk||[], inp='<input id="kphotoin" type="file" accept="image/*" capture="environment" hidden>';
   const big=S.iphoto
@@ -2401,10 +2402,37 @@ function supField(p,list,cur,oth){
     (isO?'<label>Supplier name<input id="'+p+'sup" autocomplete="off" value="'+esc(known?'':cur||'')+'"></label>':'<input id="'+p+'sup" type="hidden" value="'+esc(cur||'')+'">');
 }
 function vRStock(){
-  return topHTML('Receive stock')+bannerHTML()+'<p class="hint" style="margin:0 0 6px">What came in?</p><div class="addpick">'+
-    '<button class="btn ghost" data-act="rrec">'+bi('disc','Records','Scan what\u2019s in the box. It checks against the invoices')+'</button>'+
-    '<button class="btn ghost" data-act="go:rkeg">'+bi('keg','Kegs','Photo of the invoice, then they go on deck')+'</button>'+
-    '<button class="btn ghost" data-act="go:rcans">'+bi('beer','Cans','Beer, HEMP, soda, water and more. Photo of the invoice first')+'</button></div>';
+  if(S.bbusy) return topHTML('Receive stock','home')+bannerHTML()+'<div class="kbig" style="margin-top:20px;min-height:260px"><span><b>Reading the invoice…</b><span>This takes a few seconds</span></span></div>';
+  return topHTML('Receive stock','home')+bannerHTML()+
+    '<div class="rtop"><button class="kbig" data-act="bphoto"><span class="kcam">○</span><span><b>Take a photo of the invoice</b><span>Kegs, cans or both. I will sort it out</span></span></button><input id="bphotoin" type="file" accept="image/*" capture="environment" hidden></div>'+
+    '<p class="hint" style="margin:14px 0 6px">No invoice, or the photo will not read?</p><div class="addpick">'+
+    '<button class="btn ghost" data-act="go:rkeg">'+bi('keg','Add kegs by hand','Beer, brewery and keg cost')+'</button>'+
+    '<button class="btn ghost" data-act="go:rcans">'+bi('beer','Add cans by hand','Beer, HEMP, soda, water and more')+'</button></div>';
+}
+// One photo for the beer invoice: kegs go on deck, cans go to the review list, a mix does both.
+async function beerAuto(){
+  S.bbusy=true; S.err=''; render();
+  try{
+    const known=kegs().map(k=>k.beer+' | '+k.brewery).join('\n');
+    const j=await Promise.race([api('scaninvoice',{image:S.iphoto,known,mode:'beer'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timed out')),30000))]);
+    const r=j.result; if(!r) throw new Error('bad');
+    const kegsIn=(r.kegs||[]).filter(k=>k&&k.beer&&k.cost>0), its=(r.items||[]).filter(x=>x&&x.product&&x.qty>0);
+    if(!kegsIn.length&&!its.length) throw new Error('none');
+    if(its.length){
+      const TY=['Beer','HEMP','Soda','Water','Other'], UN=['Cases','Packs'], pick=(v,list)=>list.find(x=>x.toLowerCase()===String(v||'').toLowerCase())||list[list.length-1];
+      S.cmode='cans'; S.cOther=false; S.cs={items:its.map(x=>({prod:String(x.product),brand:String(x.brand||''),type:pick(x.type,TY),qty:Math.round(x.qty),unit:pick(x.unit,UN)})),type:TY[0],unit:UN[0]}; S.csup=String(r.supplier||'').trim();
+    }
+    S.bbusy=false;
+    if(kegsIn.length){
+      const L=kegs(), id=Date.now(), out=[];
+      kegsIn.forEach(k=>{ const price=pourPrice(k.cost,k.size); L.push({key:k.beer+'|'+k.brewery,beer:k.beer,brewery:k.brewery,style:'',price,status:'deck',tap:null,days:0,lastTap:null,supplier:r.supplier||'',scanId:id}); out.push({beer:k.beer,brewery:k.brewery,cost:k.cost,price}); });
+      kegStore(L);
+      S.rkDone={id,kegs:out,supplier:r.supplier,invoice:r.invoice,more:its.length}; S.view='rkeg'; render();
+      api('log',{who:S.who,task:'kegrecv',summary:'Kegs received from '+(r.supplier||'invoice')+': '+out.map(k=>k.beer+(k.price?' ('+kfmt(k.price)+')':'')).join(', '),data:{supplier:r.supplier,invoice:r.invoice,kegs:out,photo:S.iphoto.split(',')[1],auto:true}}).then(refreshFeed).catch(()=>{});
+    } else { S.view='rcans'; render(); }
+  }catch(e){
+    S.bbusy=false; S.err = e.message==='timed out' ? 'That took too long. Retake the photo, or add it by hand below.' : e.message==='none' ? 'Couldn’t find any kegs or cans on that invoice. Retake the photo, or add it by hand below.' : /not set up/.test(e.message) ? 'Invoice reading isn’t set up yet. Add it by hand below.' : 'Couldn’t read that invoice ('+String(e.message||e).slice(0,80)+'). Retake the photo, or add it by hand below.'; render();
+  }
 }
 async function cansAuto(){
   const mode=S.cmode==='snacks'?'snacks':'cans';
@@ -2844,6 +2872,7 @@ function shrink(file,max){
 document.addEventListener('change',ev=>{ const t=ev.target; if(t&&(t.id==='csel'||t.id==='ksel')){ const c=t.id==='csel', o=t.value==='__o'; if(c){ S.cOther=o; S.csup=o?'':t.value; } else { S.kOther=o; S.ksup=o?'':t.value; } render(); } });
 document.addEventListener('change',async ev=>{
   if(ev.target&&ev.target.id==='cphotoin'&&ev.target.files[0]){ S.csup=(document.getElementById('csup')||{}).value||S.csup; try{ S.iphoto=await shrink(ev.target.files[0],1600); }catch(e){ S.err='Couldn\u2019t read that photo. Try again.'; render(); return; } if(S.cmode==='other'){ render(); return; } cansAuto(); return; }
+  if(ev.target&&ev.target.id==='bphotoin'&&ev.target.files[0]){ try{ S.iphoto=await shrink(ev.target.files[0],1600); }catch(e){ S.err='Couldn\u2019t read that photo. Try again.'; render(); return; } beerAuto(); return; }
   if(ev.target&&ev.target.id==='kphotoin'&&ev.target.files[0]){ try{ S.iphoto=await shrink(ev.target.files[0],1600); }catch(e){ S.err='Couldn\u2019t read that photo. Try again.'; render(); return; } kegAuto(); return; }
   if(!ev.target||ev.target.id!=='iphotoin'||!ev.target.files[0]) return;
   try{ S.iphoto=await shrink(ev.target.files[0],1280); }catch(e){ S.err='Couldn\u2019t read that photo. Try again.'; }
@@ -2987,6 +3016,7 @@ document.addEventListener('click', async ev=>{
     else{ if(t==='issue'){ S.itype=null; S.iphoto=null; } if(t==='dropoff'||t==='request') S.tagree=false; if(t==='dropoff'){ S.iphoto=null; S.dpay=null; S.dleft=null; } if(t==='request'){ S.rs=null; S.ritems=[]; S.rc={}; S.rfmt='Vinyl'; S.rpre=null; } if(t==='receive'){ await rqLoad(); if(DEMO||await rLoad()) rEnter(); return; }
     if(t==='trove'){ S.tbq=''; S.tseg='floor'; S.tmv=null; S.tload=!(S.troveList||[]).length; S.view='tbrowse'; render(); if(S.tload){ try{ const j=await api('trove'); covMerge(j.covers); setTrove(j.items); }catch(e){ S.err='Can\u2019t load the Trove list. Check the wifi and try again.'; } S.tload=false; render(); } return; }
     if(t==='kegs'){ S.kv='taps'; S.ks=null; }
+    if(t==='rstock'){ S.iphoto=null; S.bbusy=false; S.rkDone=null; }
     if(t==='beerreq'){ S.brk='A specific beer'; }
     if(t==='drops'){ S.dconf=null; dLoad().then(()=>{ if(S.view==='drops') render(); }); }
     if(t==='reqlist'){ S.rqsel=null; S.rqarch=false; S.rqcol=isMgr()?{quoted:1,ordered:1,wait:1,done:1}:{}; S.rqq=''; S.rqshop='All'; rqLoad().then(()=>{ if(S.view==='reqlist') render(); }); }
@@ -3319,6 +3349,8 @@ document.addEventListener('click', async ev=>{
   else if(a==='crm'){ S.csup=val('csup'); S.cs.items.splice(+b.dataset.n,1); render(); }
   else if(a==='savecans'){ const sup=val('csup'), it=S.cs.items;
     submit('stockrecv',(S.cmode==='other'?'Other stock':S.cmode==='snacks'?'Snacks':'Cans')+' received from '+sup+': '+it.map(x=>x.prod+' ('+x.qty+' '+x.unit.toLowerCase()+')').join(', '),{supplier:sup,items:it,photo:S.iphoto?S.iphoto.split(',')[1]:''},true).then(ok=>{ if(ok){ const n=it.length; S.cs=null; S.csup=''; S.iphoto=null; S.view='home'; render(); toast(n+' item'+(n===1?'':'s')+' logged ✓'); } }); }
+  else if(a==='bphoto'){ document.getElementById('bphotoin').click(); }
+  else if(a==='bnext'){ S.rkDone=null; S.view='rcans'; render(); }
   else if(a==='kphoto'){ S.ksup=val('ksup'); document.getElementById('kphotoin').click(); }
   else if(a==='kadd'){ const pr=parseFloat(val('kprice')); if(!(val('kbeer')&&val('kbrew')&&pr>0)) return; S.ksup=val('ksup'); (S.rk=S.rk||[]).push({beer:val('kbeer'),brewery:val('kbrew'),city:val('kcity'),price:pr}); if(val('kcity')){ const m=LS.get(BCK,{}); m[val('kbrew').toLowerCase()]=val('kcity'); LS.set(BCK,m); } render(); }
   else if(a==='krm'){ S.ksup=val('ksup'); S.rk.splice(+b.dataset.n,1); render(); }
