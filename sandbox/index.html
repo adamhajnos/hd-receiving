@@ -2652,8 +2652,10 @@ function render(){
 function fitTiles(){ const all=[...document.querySelectorAll('.tile')]; all.forEach(t=>t.classList.remove('stack'));
   const grp=new Map(); all.forEach(t=>{ const k=t.closest('.col')||document.body; if(!grp.has(k)) grp.set(k,[]); grp.get(k).push(t); });
   grp.forEach((ts,col)=>{ const added=[]; ts.forEach(t=>{ const s=t.querySelector('.tt .s'); if(!s) return; const lh=parseFloat(getComputedStyle(s).lineHeight)||s.offsetHeight; if(s.offsetHeight>lh*1.5){ t.classList.add('stack'); added.push(t); } });
+    // one tile stacks -> the whole column stacks, so it reads the same top to bottom
+    if(added.length&&col!==document.body) ts.forEach(t=>{ if(t.querySelector('.tt')) t.classList.add('stack'); });
     // only stack where the column has room
-    if(col!==document.body && (col.scrollHeight>col.clientHeight+1||ts.some(t=>t.scrollHeight>t.clientHeight+1))) added.forEach(t=>t.classList.remove('stack')); }); }
+    if(col!==document.body && (col.scrollHeight>col.clientHeight+1||ts.some(t=>t.scrollHeight>t.clientHeight+1))) ts.forEach(t=>t.classList.remove('stack')); }); }
 window.addEventListener('resize',()=>{ try{ fitTiles(); }catch(e){} });
 
 
