@@ -226,8 +226,9 @@ h2{margin:0;font:400 30px var(--big);letter-spacing:-.015em;display:flex;align-i
 .dots{display:flex;gap:18px;min-height:28px}
 .dots i{width:24px;height:24px;border-radius:50%;border:2px solid var(--muted)}
 .dots i.f{background:var(--fg);border-color:var(--fg)}
-.pad{display:grid;grid-template-columns:repeat(3,104px);gap:14px}
-.pad button{height:88px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font:500 34px var(--mono)}
+.pad{display:grid;grid-template-columns:repeat(3,96px);gap:16px}
+.perr{min-height:46px;display:flex;align-items:center;justify-content:center;font:500 18px var(--mono);color:var(--bad)}
+.pad button{width:96px;height:96px;aspect-ratio:1/1;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);font:500 34px var(--mono)}
 .pad button:active{background:var(--fg);color:var(--bg)}
 .pad .fn{font:700 18px var(--display);color:var(--muted);border-color:transparent;background:none}
 /* home tiles */
@@ -239,7 +240,7 @@ h2{margin:0;font:400 30px var(--big);letter-spacing:-.015em;display:flex;align-i
 .nbadge{position:absolute;top:-9px;right:-9px;min-width:30px;height:30px;padding:0 8px;box-sizing:border-box;border-radius:15px;background:#E5322D;color:#fff;font:800 16px/30px var(--mono,sans-serif);text-align:center;box-shadow:0 0 0 3px var(--bg,#f6f6f4),0 2px 6px rgba(0,0,0,.25);pointer-events:none}
 .tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:150px;padding:18px 20px;text-align:left;border-radius:16px;border:1px solid var(--line);background:var(--panel)}
 .tile .t{font-weight:800;font-size:28px;line-height:1.15;display:flex;align-items:center;gap:10px}.tile .t svg{flex:none;width:28px;height:28px;color:var(--accent)}.tile.done .t svg{color:var(--ok)}.tile.todo .t svg{color:var(--warn-fg)}.tile:not(.soon){box-shadow:0 1px 0 rgba(20,17,13,.04),0 8px 18px -12px rgba(20,17,13,.3)}
-.tile .s{font:500 18px var(--display);line-height:1.25;color:var(--muted)}
+.tile .s{font:500 18px var(--display);line-height:1.25;color:var(--muted)}.tile .tt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-width:0}.tile .tn{display:block}
 .tile.todo{border-color:var(--warn-fg);background:var(--warn-bg)}
 .tile.todo .s{color:var(--warn-fg)}
 .tile.done{border-color:var(--ok);background:var(--ok-bg)}
@@ -452,13 +453,13 @@ div.tile.done{cursor:default}
 .cols .col{background:var(--cb);border:1.5px solid var(--cc);border-radius:20px;padding:0 10px 10px;gap:8px;overflow:hidden}
 .cols .cat{margin:0 -10px 2px;padding:11px 16px;background:var(--cc);color:#fff;font:400 18px var(--big);letter-spacing:.06em}
 .cols .tile{min-height:0;padding:7px 14px;gap:3px;justify-content:flex-start}
-.cols .tile .t{flex-direction:row;align-items:center;gap:9px;font-size:21px;line-height:1.1}
+.cols .tile .t{flex-direction:row;align-items:center;gap:9px;font-size:19px;line-height:1.1}
 .cols .tile .t svg{width:26px;height:26px;color:var(--cc);box-sizing:content-box;padding:6px;border-radius:12px;background:var(--cb);flex:none}
 .cols .tile .s{font-size:16px}
 /* r83: keep the home screen on one iPad screen even with a shift note + banner */
-.findbar{min-height:52px;margin:0 0 8px;font-size:22px}.cols{gap:12px}.cols .col{gap:6px;padding:0 8px 8px}.cols .cat{margin:0 -8px 2px;padding:7px 14px;font-size:16px}.cols .tile{padding:5px 12px;gap:1px}.cols .tile .t{font-size:19px}.cols .tile .t svg{width:22px;height:22px;padding:5px}.cols .tile .s{font-size:14px;line-height:1.2}
+.findbar{min-height:52px;margin:0 0 8px;font-size:22px}.cols{gap:12px}.cols .col{gap:6px;padding:0 8px 8px}.cols .cat{margin:0 -8px 2px;padding:7px 14px;font-size:16px}.cols .tile{padding:5px 12px;gap:1px}.cols .tile .t{font-size:17px}.cols .tile .t svg{width:22px;height:22px;padding:5px}.cols .tile .s{font-size:14px;line-height:1.2}
 /* home fills the screen: columns stretch, tiles share the height, bigger type */
-.app:has(>.cols){height:100%}.cols{min-height:0}.cols .col{min-height:0}.findbar{min-height:64px;font-size:24px}.cols{flex:1;align-items:stretch;gap:14px}.cols .col{gap:10px;padding:0 10px 10px}.cols .cat{margin:0 -10px 2px;padding:10px 16px;font-size:19px}.cols .tile{flex:1 1 0;min-height:0;justify-content:center;gap:3px;padding:6px 14px}.cols .tile .t{font-size:24px;gap:10px;line-height:1.05}.cols .tile .t svg{width:30px;height:30px;padding:7px}.cols .tile .s{font-size:16px;line-height:1.2}
+.app:has(>.cols){height:100%}.cols{min-height:0}.cols .col{min-height:0}.findbar{min-height:64px;font-size:24px}.cols{flex:1;align-items:stretch;gap:14px}.cols .col{gap:10px;padding:0 10px 10px}.cols .cat{margin:0 -10px 2px;padding:10px 16px;font-size:19px}.cols .tile{flex:1 1 0;min-height:0;justify-content:center;gap:3px;padding:6px 14px}.cols .tile .t{font-size:21px;gap:10px;line-height:1.05}.cols .tile .t svg{width:30px;height:30px;padding:7px}.cols .tile .s{font-size:16px;line-height:1.2}
 .k-inventory{--cc:#FF6A1F;--cb:#FFF1E8}.k-beerhemp{--cc:#C98A0B;--cb:#FDF3DA}.k-customers{--cc:#2E7D5B;--cb:#E7F3EC}.k-shop{--cc:#2F6FDE;--cb:#E6EEFB}
 
 /* choice buttons with icons */
@@ -943,7 +944,7 @@ disc:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M
 scan:'<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6" stroke-width="1.5"/>'
 };
 const ic=n=>IC[n]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>':'';
-const TOPIC={'Add records':'addrec','Add a used record':'addrec','Add a CD':'addrec','Add a Trove record':'trove','Trove Inventory':'trove','Trove check':'trove','Print labels':'labels','Beer inventory':'beer','Beer menu':'beer','Receive keg':'keg','Receive records':'dropoff','Customer drop&#8209;off':'dropoff','Customer request':'request','Note for next shift':'note','Report an issue':'issue','Find a record':'search','Cash':'cash','Register count':'cash','Supplies':'bag','Receive stock':'keg','Receive cans':'keg','Receive snacks':'bag','Store credit':'bag','Request list':'list','Drop-off list':'list'};
+const TOPIC={'Add inventory':'addrec','Add records':'addrec','Add a used record':'addrec','Add a CD':'addrec','Add a Trove record':'trove','Trove Inventory':'trove','Trove check':'trove','Print labels':'labels','Beer inventory':'beer','Beer menu':'beer','Receive keg':'keg','Receive records':'dropoff','Customer drop&#8209;off':'dropoff','Customer request':'request','Note for next shift':'note','Report an issue':'issue','Find a record':'search','Cash':'cash','Register count':'cash','Supplies':'bag','Receive stock':'keg','Receive cans':'keg','Receive snacks':'bag','Store credit':'bag','Request list':'list','Drop-off list':'list'};
 function headerHTML(right){
   return '<header><div class="brand"><img class="hdlogo" src="'+LOGOSRC+'" alt="Hunky Dory" onerror="this.remove()"><h1><span data-act="home" style="cursor:pointer">HD Backstage</span><small>'+esc(S.who||'')+'</small></h1></div><div class="who">'+(right||'')+'<button class="signout" data-act="logout">Sign out</button></div></header>';
 }
@@ -953,8 +954,8 @@ function vLogin(){
   const dots=[0,1,2,3].map(i=>'<i class="'+(i<S.entry.length?'f':'')+'"></i>').join('');
   const keys=['1','2','3','4','5','6','7','8','9'].map(k=>'<button data-act="key" data-k="'+k+'" aria-label="'+k+'">'+k+'</button>').join('');
   const demo = DEMO ? '<p class="hint" style="font-size:14px;opacity:.7">Demo PINs: '+C.STAFF.map(s=>esc(s.name)+' '+esc(s.pin)).join(' \u00b7 ')+'</p>' : '';
-  return '<header><h1>HD Backstage</h1></header>'+bannerHTML()+
-  '<div class="login"><h2>Enter your PIN</h2><div class="dots" aria-hidden="true">'+dots+'</div>'+
+  return '<header><h1>HD Backstage</h1></header>'+
+  '<div class="login"><h2>Enter your PIN</h2><div class="dots" aria-hidden="true">'+dots+'</div><div class="perr" role="alert">'+(S.err?esc(S.err):'')+'</div>'+
   '<div class="pad">'+keys+'<button class="fn" data-act="clear">Clear</button><button data-act="key" data-k="0" aria-label="0">0</button><button class="fn" data-act="back" aria-label="Delete">\u232b</button></div>'+demo+'</div>';
 }
 function vFirstPin(){
@@ -985,7 +986,7 @@ function vHome(){
     const started = Object.keys(LS.get('hd.open.'+today(),{})).length;
     return headerHTML()+bannerHTML()+noteHTML()+'<button class="openbig" data-act="go:opening">'+(started?'Continue opening':'Open')+'</button>';
   }
-  const tile=(act,t,s,i,n)=>'<button class="tile" data-act="'+act+'">'+(n?'<span class="nbadge" aria-label="'+n+' need attention">'+n+'</span>':'')+'<span class="t">'+ic(i)+'<span>'+t+'</span></span><span class="s">'+(s||'\u00a0')+'</span></button>';
+  const tile=(act,t,s,i,n)=>'<button class="tile" data-act="'+act+'">'+(n?'<span class="nbadge" aria-label="'+n+' need attention">'+n+'</span>':'')+'<span class="t">'+ic(i)+'<span class="tt"><span class="tn">'+t+'</span><span class="s">'+(s||'\u00a0')+'</span></span></span></button>';
   const soon=(t,d)=>'<div class="tile soon" aria-disabled="true"><span class="t">'+t+'</span><span class="s">'+(d?d+' \u00b7 ':'')+'Soon</span></div>';
   const dr=S.feed.filter(e=>e.task==='dropoff').length, cl=latest('closing'), op=latest('opening')||{ts:new Date().toISOString()};
   const openTile='<div class="tile pill done" aria-label="Opening done"><span class="t">'+ic('sun')+'<span>Open</span></span><span class="s">Done \u00b7 '+fmtTime(op.ts)+'</span></div>';
@@ -994,7 +995,7 @@ function vHome(){
     : '<button class="tile pill todo" data-act="go:closing"><span class="t">'+ic('moon')+'<span>Close</span></span><span class="s">Not done</span></button>';
   const cat=(n,body)=>'<div class="col k-'+n.toLowerCase().replace(/[^a-z]/g,'')+'"><h3 class="cat">'+n+'</h3>'+body+'</div>';
   return headerHTML(openTile+closeTile)+bannerHTML()+noteHTML()+'<button class="findbar" data-act="go:find">'+ic('search')+' Find a record</button><div class="cols">'+
-    cat('Inventory',tile('go:addrecord','Add records','New, Trove or used','addrec')+tile('go:addcd','Add a CD','Search the UPC and set a price','disc')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
+    cat('Inventory',tile('go:addrecord','Add inventory','Records, CDs, merch and snacks','addrec')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
     cat('Beer/HEMP',tile('go:beermenu','Beer menu','What is on tap now, with prices','beer')+tile('go:kegs','Beer inventory','Kick a keg, change a price, put one on tap','beer')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','keg'))+
     cat('Customers',tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'dropoff')+tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()))+
     cat('Shop',tile('go:note','Note for next shift','Leave a heads-up for whoever opens','note')+tile('go:supplies','Supplies','Mark what is low or out','bag')+(isMgr()?tile('go:cash','Register count','History of open and close counts','cash'):'')+tile('go:issue','Report an issue','Flag a problem for the manager','issue')+tile('feat','Request a feature','Or report a bug in Backstage','bulb'))+'</div>';
@@ -1583,9 +1584,14 @@ function vAddRec(){
   const t=S.atype;
   if(!t){
     const c=(act,h,d,i)=>'<button class="btn ghost" data-act="'+act+'">'+bi(i,h,d)+'</button>';
-    return topHTML('Add records')+bannerHTML()+'<p class="hint" style="margin:0 0 6px">What are you adding?</p><div class="addpick">'+
-      c('atype" data-v="New','New','Add new records to inventory','box')+
-      c('goused','Used','Scan or search, set a price, label prints','disc')+
+    if(!S.arec) return topHTML('Add inventory')+bannerHTML()+'<p class="hint" style="margin:0 0 6px">What are you adding?</p><div class="addpick">'+
+      c('arec','Records','New, used or Trove','disc')+
+      c('go:addcd','CD','Search the UPC and set a price','disc')+
+      c('go:rother','Merch','Hats, stickers, shirts and more','bag')+
+      c('go:rsnacks','Snacks','Chips, candy and more','bag')+'</div>';
+    return topHTML('Add inventory','arecback')+bannerHTML()+'<p class="hint" style="margin:0 0 6px">What kind of record?</p><div class="addpick">'+
+      c('atype" data-v="New','New','Sealed records from Alliance or another wholesaler','box')+
+      c('goused','Used','Scan or search, set a price, print labels','disc')+
       c('atype" data-v="Trove','Trove','One special record. Gets a shelf spot and a label','trove')+'</div>';
   }
   const L=S.alast||{}, sel=(arr,cur,ph)=>(ph?'<option value="">'+ph+'</option>':'')+arr.map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join('');
@@ -1607,7 +1613,7 @@ function vAddRec(){
   }
   body+='<label><span>Notes <span class="o">(optional'+(t==='Used'||t==='CD'?', e.g. cracked case':', e.g. blue special original pressing')+')</span></span><input id="anotes" autocomplete="off"></label>'+
     '<div><button class="btn go" id="sub" data-act="saveaddrec" disabled>'+'Add to inventory'+'</button></div>'+(t==='New'?'<div style="margin-top:22px"><button class="btn ghost" data-act="go:receive">Add bulk inventory via invoice</button></div>':'')+'</div></div>';
-  return topHTML(t==='Used'?'Add a used record':t==='CD'?'Add a CD':t==='New'?'Add a new record':'Add a Trove record','addback')+bannerHTML()+'<div class="form tight" style="max-width:none">'+body+'</div>';
+  return topHTML(t==='Used'?'Add a used record':t==='CD'?'Add a CD':t==='New'?'Add a new record':'Add a Trove record',t==='CD'?'home':'addback')+bannerHTML()+'<div class="form tight" style="max-width:none">'+body+'</div>';
 }
 /* ---------- add a used record: scan or search, Discogs names, no duplicate items ---------- */
 const SQK='hd.sqitems3', USEQ='hd.useq';
@@ -2968,7 +2974,7 @@ document.addEventListener('click', async ev=>{
     if(t==='labels'){ S.pqs=''; S.pprinted=false; }
     if(t==='cash'&&isMgr()) S.rlog=null;
     if(t==='addcd'){ S.adone=null; S.td=tdFresh(); S.atype='CD'; S.alisted={}; S.aprint=true; S.acond=null; go('addrec'); setTimeout(()=>{ const e=document.getElementById('tdq'); if(e) e.focus(); },80); return; }
-    if(t==='addrecord'){ S.adone=null; S.atype=null; S.alisted={}; S.aprint=true; S.acond=null; } go({cash:'cash',dropoff:'drop',request:'request',addrecord:'addrec',kegs:'kegs',beermenu:'beermenu',rkeg:'rkeg',labels:'labels',note:'note',issue:'issue',find:'find',supplies:'supplies',drops:'drops',reqlist:'reqlist',credit:'credit',rstock:'rstock',rcans:'rcans',rsnacks:'rcans',rother:'rcans'}[t]); if(t==='cash'&&isMgr()) rlogLoad(); if(t==='supplies') supSync(); }
+    if(t==='addrecord'){ S.adone=null; S.atype=null; S.arec=false; S.alisted={}; S.aprint=true; S.acond=null; } go({cash:'cash',dropoff:'drop',request:'request',addrecord:'addrec',kegs:'kegs',beermenu:'beermenu',rkeg:'rkeg',labels:'labels',note:'note',issue:'issue',find:'find',supplies:'supplies',drops:'drops',reqlist:'reqlist',credit:'credit',rstock:'rstock',rcans:'rcans',rsnacks:'rcans',rother:'rcans'}[t]); if(t==='cash'&&isMgr()) rlogLoad(); if(t==='supplies') supSync(); }
   }
   else if(a==='go:trove'){}
   else if(a==='opage'){ S.opage=+b.dataset.v||0; render(); }
@@ -3201,6 +3207,8 @@ document.addEventListener('click', async ev=>{
   else if(a==='pcalreset'){ LS.set('hd.pcal2',{s:100,x:0,y:0,r:1}); render(); }
   else if(a==='pqwipe'){ LS.set(PQ,[]); S.pprinted=false; render(); toast('Queue cleared'); }
   else if(a==='pqclear'){ const n=pqGet().length, st=LS.get(PS,0); LS.set(PS,(st+n)%20); LS.set(PQ,[]); S.pprinted=false; render(); toast('Queue cleared'); }
+  else if(a==='arec'){ S.arec=true; render(); }
+  else if(a==='arecback'){ S.arec=false; render(); }
   else if(a==='addback'){ S.adone=null; S.td=tdFresh(); S.atype=null; render(); }
   else if(a==='addtrove'){ S.adone=null; S.td=tdFresh(); S.atype='Trove'; S.alisted={}; S.aprint=true; S.acond=null; go('addrec'); }
   else if(a==='acond'){ S.acond=S.acond===b.dataset.v?null:b.dataset.v; document.querySelectorAll('[data-act=acond]').forEach(x=>x.classList.toggle('on',x.dataset.v===S.acond)); }
