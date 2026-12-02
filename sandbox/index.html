@@ -526,6 +526,7 @@ div.tile.done{cursor:default}
 .drow.open{border:3px solid var(--accent)!important;border-left-width:3px!important;background:#FFF8F2;box-shadow:0 10px 28px rgba(0,0,0,.14)}.drow.open .dnm{font-size:30px}.drow.open .ddet{border-top:2px solid var(--accent)}
 #app:has(.drow.open) .drow:not(.open){opacity:.45}
 .ddet .dtop{display:flex;gap:22px;align-items:flex-start}.dphoto{flex:none;width:220px;height:220px;border-radius:14px;border:1px solid var(--line);background:#EDEDEB;overflow:hidden;position:relative;padding:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font:600 18px var(--display)}.dphoto img{width:100%;height:100%;object-fit:cover;display:block}.dphoto.none{border:2px dashed var(--line);background:none}.dzh{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font:600 14px var(--display);padding:4px 10px;border-radius:999px}
+.dsent{margin:0 0 14px;padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1.5px solid var(--ok);color:var(--ok);font:700 23px var(--display)}
 .dkv{flex:1;min-width:0;margin:0;display:grid;grid-template-columns:max-content 1fr;gap:0 24px;align-self:stretch;align-content:center}.dkv dt,.dkv dd{display:flex;align-items:center;min-height:54px;padding:6px 0;margin:0;box-sizing:border-box;border-bottom:1px solid var(--line)}.dkv dt{font:600 19px var(--display);color:var(--muted)}.dkv dd{font:700 23px var(--display)}.dkv dt:nth-last-of-type(1),.dkv dd:last-child{border-bottom:0}.dkv .lnk{font-size:23px}
 .dwho{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}.dwho .dfacts{grid-template-columns:repeat(2,auto);border-bottom:0;padding:0}.dwho .dct{border-bottom:0;padding:0}
 header .who{align-items:stretch}header .who .signout{min-height:0}
@@ -1857,12 +1858,12 @@ async function dAct(op,id,extra){
       if(op==='leftdone') x.leftDone=!x.leftDone;
       else if(op==='undo'){ if(!x.hist.length||x.hasCard) return false; x.status=x.hist.pop(); x.sts=now; if(x.status==='New'){ x.offer=null; x.sent=null; } x.leftDone=false; }
       else { if(op==='offer'){ x.offer=String(extra.amount); x.sent=now; } x.hist.push(x.status); x.status=DLBL[op]; x.sts=now; if(op==='credit'){ crAdd(x.name,x.phone,parseFloat(x.offer)); x.hasCard=true; } }
-      dSave(L); S.dconf=null; render();
+      dSave(L); S.dconf=null; if(op==='offer'){ S.dsel=null; S.dnote='Offer has been sent to '+x.name+'.'; } render();
       if(DLBL[op]) submit('dropstatus','Drop-off '+x.name+': '+DLBL[op]+(x.offer&&op!=='done'?' ($'+x.offer+')':''),{id:x.id,status:DLBL[op],offer:x.offer||''},true);
       return true;
     }
-    await api('dropupdate',Object.assign({id,op},extra||{})); await dLoad(); S.dconf=null; render();
-    if(op==='offer') toast('Offer emailed ✓'); else if(op==='credit') toast('Gift card issued and emailed ✓');
+    await api('dropupdate',Object.assign({id,op},extra||{})); const nm=(drops().find(y=>y.id===id)||{}).name||'the customer'; await dLoad(); S.dconf=null; if(op==='offer'){ S.dsel=null; S.dnote='Offer has been sent to '+nm+'.'; window.scrollTo&&window.scrollTo(0,0); const sc=document.getElementById('app'); if(sc) sc.scrollTop=0; } render();
+    if(op==='offer'){} else if(op==='credit') toast('Gift card issued and emailed ✓');
     return true;
   }catch(e){ toast(e.message||'Couldn’t save. Try again.'); await dLoad(); render(); return false; }
   finally{ S.dbusy=false; }
@@ -1902,7 +1903,7 @@ function vDrops(){
   const done=L.filter(x=>x.status==='Done').reverse(), q=(S.dq||'').trim().toLowerCase(), dr=q?done.filter(x=>(x.name+' '+x.items+' '+x.phone).toLowerCase().indexOf(q)>=0):done;
   const arch='<section class="dsec g-arch"><button class="dtog" data-act="darch" aria-expanded="'+(!!S.darch)+'"><span>'+(S.darch?'▾':'▸')+' Archived</span> <span class="nb">'+done.length+'</span></button>'+
     (S.darch?'<input id="dq" class="dq" placeholder="Search" autocomplete="off" value="'+esc(S.dq||'')+'">'+(dr.length?'<div class="dlist">'+dr.map(dRow).join('')+'</div>':'<p class="dnone">Nothing found.</p>'):'')+'</section>';
-  return topHTML('Drop-off list','home','<button class="btn ghost" data-act="go:credit" style="margin-left:auto">Store credit</button>')+bannerHTML()+(S.derr?'<p class="dnone">'+esc(S.derr)+'</p>':'')+(secs||'<p class="dnone" style="font-size:20px">All caught up.</p>')+arch;
+  return topHTML('Drop-off list','home','<button class="btn ghost" data-act="go:credit" style="margin-left:auto">Store credit</button>')+bannerHTML()+(S.dnote?'<p class="dsent">\u2713 '+esc(S.dnote)+'</p>':'')+(S.derr?'<p class="dnone">'+esc(S.derr)+'</p>':'')+(secs||'<p class="dnone" style="font-size:20px">All caught up.</p>')+arch;
 }
 function dDetail(x){
   const st=x.status, left=x.left==='Donate'?'donated':'returned', mgr=isMgr(), pay=String(x.pay||'').toLowerCase(), cf=S.dconf&&S.dconf.id===x.id?S.dconf:null;
@@ -3058,7 +3059,7 @@ document.addEventListener('click', async ev=>{
     if(t==='kegs'){ S.kv='taps'; S.ks=null; }
     if(t==='rstock'){ S.iphoto=null; S.bbusy=false; S.rkDone=null; }
     if(t==='beerreq'){ S.brk='A specific beer'; }
-    if(t==='drops'){ S.dconf=null; dLoad().then(()=>{ if(S.view==='drops') render(); }); }
+    if(t==='drops'){ S.dnote=''; S.dconf=null; dLoad().then(()=>{ if(S.view==='drops') render(); }); }
     if(t==='reqlist'){ S.rqsel=null; S.rqarch=false; S.rqcol=isMgr()?{quoted:1,ordered:1,wait:1,done:1}:{}; S.rqq=''; S.rqshop='All'; rqLoad().then(()=>{ if(S.view==='reqlist') render(); }); }
     if(t==='credit'){ S.crq=''; S.crsel=null; }
     if(t==='rcans'||t==='rsnacks'||t==='rother'){ S.cmode=t==='rsnacks'?'snacks':t==='rother'?'other':'cans'; S.cOther=false; S.cs=null; S.csup=''; S.iphoto=null; }
@@ -3189,7 +3190,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='rowed'){ S.view='owed'; render(); }
   else if(a==='rowedback'){ S.view='recv'; render(); focusScan(); }
   else if(a==='rnext'){ rqAside(rHeld()); S.rhold=[]; render(); focusScan(); }
-  else if(a==='dopen'){ S.dsel=S.dsel===b.dataset.id?null:b.dataset.id; render(); const x=S.dsel&&drops().find(y=>y.id===S.dsel); if(x&&x.hasPhoto&&!DEMO&&!(S.dph||{})[x.id]){ try{ const j=await apiRaw('dropphoto',{id:x.id}); S.dph=S.dph||{}; if(j.photo) S.dph[x.id]='data:image/jpeg;base64,'+j.photo; if(S.dsel===x.id) render(); }catch(e){} } }
+  else if(a==='dopen'){ S.dnote=''; S.dsel=S.dsel===b.dataset.id?null:b.dataset.id; render(); const x=S.dsel&&drops().find(y=>y.id===S.dsel); if(x&&x.hasPhoto&&!DEMO&&!(S.dph||{})[x.id]){ try{ const j=await apiRaw('dropphoto',{id:x.id}); S.dph=S.dph||{}; if(j.photo) S.dph[x.id]='data:image/jpeg;base64,'+j.photo; if(S.dsel===x.id) render(); }catch(e){} } }
   else if(a==='dzoom'){ const x=drops().find(y=>y.id===b.dataset.id), src=x&&(x.photoData||(S.dph||{})[x.id]); if(src){ const o=document.createElement('div'); o.className='dzoom'; o.innerHTML='<img alt="Drop-off photo" src="'+esc(src)+'">'; o.addEventListener('click',()=>o.remove()); document.getElementById('screen').appendChild(o); } }
   else if(a==='dleftdone'){ await dAct('leftdone',b.dataset.id); }
   else if(a==='dundo'){ await dAct('undo',b.dataset.id); }
