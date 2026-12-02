@@ -22,7 +22,7 @@ const wr=(k,v)=>realLS.setItem(NS+k,JSON.stringify(v));
 const DB=()=>rd('sbx.db',null), SAVE=d=>wr('sbx.db',d);
 const SNAP='sbx.snap';
 const PINS={'1234':{name:'Adam',role:'manager'},'4321':{name:'Practice Staff',role:'staff'}};
-const API=(window.HD_CONFIG&&window.HD_CONFIG.API_URL)||'';
+const API_=()=>(window.HD_CONFIG&&window.HD_CONFIG.API_URL)||'';
 const json=o=>new Response(JSON.stringify(o),{status:200,headers:{'Content-Type':'application/json'}});
 const now=()=>new Date().toISOString(), today=()=>new Date().toLocaleDateString('en-CA');
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -107,7 +107,7 @@ function serve(req){
 window.fetch=function(url,opts){
   const u=typeof url==='string'?url:(url&&url.url)||'';
   if(/(^|\/)status\.json/.test(u)) return Promise.resolve(json({paused:false,message:'',v:'sandbox'}));
-  if(API&&u===API){
+  if(API_()&&u===API_()){
     try{ const req=JSON.parse((opts&&opts.body)||'{}'); return Promise.resolve(json(serve(req))); }
     catch(e){ return Promise.resolve(json({ok:false,error:e.message||'Sandbox error'})); }
   }
@@ -121,7 +121,7 @@ async function copyLive(pin){
   const got={};
   for(const act of ['trove','kegload','expected']){
     if(!SEED_OK[act]) throw new Error('blocked');
-    const r=await realFetch(API,{method:'POST',body:JSON.stringify({pin,action:act})}); const j=await r.json();
+    const r=await realFetch(API_(),{method:'POST',body:JSON.stringify({pin,action:act})}); const j=await r.json();
     if(!j.ok) throw new Error(j.error||'The shop server said no');
     got[act]=j;
   }
