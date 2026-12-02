@@ -1693,7 +1693,7 @@ function uRow(a,t,sub,right,attrs,thumb){
 }
 function uListHTML(){
   const q=(S.u.q||'').trim();
-  if(q.length<3) return '<p class="hint">Scan the UPC on the sleeve, or type an artist and album.</p>';
+  if(q.length<3) return '';
   const words=q.toLowerCase().split(/\s+/).map(w=>w.replace(/[^a-z0-9]/g,'')).filter(Boolean);
   const mine=sqItems().filter(i=>{ const h=unorm(i.artist+i.title); return words.every(w=>h.indexOf(w)>=0); }).slice(0,4);
   let out='';
