@@ -371,7 +371,7 @@ div.tile.done{cursor:default}
 .nextcard em{display:inline-block;margin-top:10px;font:700 24px var(--mono);font-style:normal;padding:6px 16px;border-radius:999px;border:2px solid var(--fg)}
 .tmsg{padding:18px 24px;border-radius:16px;border:2px solid var(--line);background:var(--panel);display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .tmsg b{font-size:30px}.tmsg span{font-size:24px;opacity:.85;flex:1;min-width:0}
-.tmsg.ok{border-color:var(--ok);background:var(--ok-bg)}.tmsg.dup{border-color:var(--warn-fg);background:var(--warn-bg)}
+.tmsg.sm{padding:10px 16px;gap:12px}.tmsg.sm b{font-size:20px}.tmsg.sm span{font-size:15px}.tmsg.ok{border-color:var(--ok);background:var(--ok-bg)}.tmsg.dup{border-color:var(--warn-fg);background:var(--warn-bg)}
 .tmsg.bad{border-color:#ff5a4d;background:rgba(255,90,77,.2);animation:flash .5s 2}
 .tconf{display:flex;flex-direction:column;gap:8px;padding:18px 22px;border-radius:16px;border:2px solid var(--warn);background:#FFF4D6}.tconf b{font-size:28px}.tconf span{font-size:22px;opacity:.85}.tcb{display:flex;gap:14px;margin-top:8px}.tmiss{list-style:none;margin:0;padding:0;max-height:42vh;overflow:auto;background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,.15)}.tmiss li{padding:12px 16px;font-size:22px;border-bottom:1px solid rgba(0,0,0,.08);display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}.tmiss li:last-child{border:0}.tmiss b{font-weight:700}.tmiss em{margin-left:auto;font-style:normal;opacity:.6;font-size:19px}
 .stickybar>.btn{width:100%}.stickybar .btn{min-height:72px;font-size:25px}.stickybar{position:static;margin:24px 0 8px;padding:0}
@@ -1732,7 +1732,7 @@ function uCheck(){ const b=document.getElementById('urev'); if(b) b.disabled=!(/
 function vUsed(){
   const U=S.u, back=topHTML('Add a used record','uback');
   if(U.stage==='done'){ const d=U.done;
-    return back+bannerHTML()+'<div class="tmsg ok" style="margin-bottom:14px"><b>Added ✓</b><span>'+esc(d.line)+'</span></div>'+
+    return back+bannerHTML()+'<div class="tmsg ok sm" style="margin-bottom:14px"><b>Added ✓</b><span>'+esc(d.line)+'</span></div>'+
       '<div class="plh"><b>Label</b><span class="o">Waiting in Print labels</span></div><div class="pprev" style="max-width:460px">'+labelHTML(d.label)+'</div>'+
       '<div style="display:flex;gap:14px;margin-top:18px"><button class="btn go" data-act="unext">Add another</button><button class="btn ghost" data-act="go:labels">Print labels</button><button class="btn ghost" data-act="home">Done</button></div>'; }
   if(U.stage==='find'){
