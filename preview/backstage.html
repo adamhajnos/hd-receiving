@@ -1550,7 +1550,7 @@ async function uInfo(){
     else if(p.rid){ const r=await dget('releases/'+p.rid+'?curr_abbr=USD'); lowest=r.lowest_price; num=r.num_for_sale; gen=agenre(p.artist,r.genres); }
     const sug=null;
     if(S.u.pick!==p) return;
-    S.u.info={lowest,num,sug,link:p.mid?'https://www.discogs.com/master/'+p.mid:(p.rid?'https://www.discogs.com/release/'+p.rid:'')};
+    S.u.info={lowest,num,sug,hist:main,link:p.mid?'https://www.discogs.com/master/'+p.mid:(p.rid?'https://www.discogs.com/release/'+p.rid:'')};
     if(gen&&!S.u.genre){ S.u.genre=gen; const g=document.getElementById('ugenre'); if(g) g.value=gen; uCheck(); }
   }catch(e){ if(S.u.pick!==p) return; S.u.info={err:1}; }
   uRefreshChips();
@@ -1559,6 +1559,9 @@ function uRefreshChips(){ const l=document.getElementById('uchips'); if(l) l.inn
 function uChipsHTML(){
   const I=S.u.info, it=S.u.pick&&S.u.pick.sq&&sqItems().find(x=>x.id===S.u.pick.sq);
   let h=it&&it.last?'<div class="uchips"><button data-act="uchip" data-v="'+Number(it.last).toFixed(2)+'"><small>Last here</small><b>$'+Number(it.last).toFixed(2)+'</b></button></div>':'';
+  if(I&&I.busy) h+='<div class="s" style="margin-top:8px">Checking Discogs\u2026</div>';
+  if(I&&(I.num||I.lowest)) h+='<div style="margin-top:10px;font-size:15px"><b>'+(I.num?I.num+' for sale':'For sale')+(I.lowest?' from $'+Number(I.lowest).toFixed(2):'')+'</b> <span class="s">on Discogs</span></div>';
+  if(I&&I.hist) h+='<a class="reorder" href="https://www.discogs.com/sell/history/'+I.hist+'" target="_blank" rel="noopener">Sold history and median \u2197</a>';
   if(I&&I.link) h+='<a class="reorder" href="'+I.link+'" target="_blank" rel="noopener">Open this album on Discogs \u2197</a>';
   return h;
 }
