@@ -431,7 +431,8 @@ div.tile.done{cursor:default}
 .kboard{display:grid;grid-template-columns:1fr;gap:12px}.kt{display:flex;align-items:center;gap:14px;min-height:78px;padding:12px 20px;text-align:left;width:100%;border-radius:16px;border:1px solid var(--ok);background:var(--ok-bg)}
 .kt .kn{flex:none;width:46px;font:500 38px var(--mono);color:var(--ok)}.kt .kx b,.kcard .kx b{display:block;font-size:21px;line-height:1.15}.kt .kx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.kx span{display:block;color:var(--muted);font-size:17px;margin-top:3px}.kt .kx{min-width:0}.kt .kx em{color:var(--warn-fg);font-style:normal;font-weight:700}
 .kt .kn{width:40px;font-size:30px}.kt .kx{flex:1}.kt .kx b{display:block;-webkit-line-clamp:unset;font-size:20px}.kt .kx span{margin-top:5px;font-size:17px}.kp{flex:none;font:500 24px var(--mono);color:var(--fg)}.kp em{color:var(--warn-fg);font-style:normal;font:700 18px var(--display)}
-.kbig{width:100%;min-height:150px;border-radius:20px;border:2px dashed var(--warn);background:var(--warn-bg);display:flex;align-items:center;justify-content:center;gap:24px;text-align:left}.kbig b{display:block;font-size:34px}.kbig span span{font-size:20px;color:var(--muted)}.kbig .kcam{font-size:64px;line-height:1;color:var(--warn-fg);display:inline-flex}.kcam svg{width:64px;height:64px;display:block}.kdone{display:flex;gap:18px;align-items:center;min-height:150px;padding:14px 20px;border-radius:20px;border:1px solid var(--ok);background:var(--ok-bg)}.kdone b{font-size:26px}
+.kbig{width:100%;min-height:150px;border-radius:20px;border:2px dashed var(--warn);background:var(--warn-bg);display:flex;align-items:center;justify-content:center;gap:24px;text-align:left}.kbig b{display:block;font-size:34px}.kbig span span{font-size:20px;color:var(--muted)}.kbig .cacw{position:relative;font-weight:500}.csug{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.14);overflow:hidden}.csug button{display:block;width:100%;text-align:left;padding:0 18px;min-height:56px;font:600 22px var(--display);color:var(--fg);background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer}.csug button:last-child{border-bottom:0}.csug button:active{background:var(--accent-bg,#fde8dc)}.csugn{padding:14px 18px;color:var(--muted);font:500 19px var(--display)}
+.kcam{font-size:64px;line-height:1;color:var(--warn-fg);display:inline-flex}.kcam svg{width:64px;height:64px;display:block}.kdone{display:flex;gap:18px;align-items:center;min-height:150px;padding:14px 20px;border-radius:20px;border:1px solid var(--ok);background:var(--ok-bg)}.kdone b{font-size:26px}
 .keq{padding:0 2px;border:0;background:none;font-size:17px;line-height:1.4;color:var(--muted)}.keq b{color:var(--fg)}
 .kgrip{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:28px;color:var(--muted);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;margin-left:-8px}
 .kt,.kcard[data-key]{user-select:none;-webkit-user-select:none}.kdrag{opacity:.3}.kdrop{outline:3px solid var(--fg);outline-offset:2px}.kdrop-b{box-shadow:0 -6px 0 -1px var(--fg)}.kdrop-a{box-shadow:0 6px 0 -1px var(--fg)}
@@ -2366,6 +2367,24 @@ async function kegAuto(){
     S.rkBusy=false; S.err = e.message==='timed out' ? 'That took too long. Retake the photo, or add the kegs by hand below.' : e.message==='nosample' ? 'Invoice reading isn’t available here. Add the kegs by hand below.' : /not set up/.test(e.message) ? 'Invoice reading isn’t set up yet. Add the kegs by hand below.' : 'Couldn’t read that invoice ('+String(e.message||e).slice(0,80)+'). Add the kegs by hand below, or retake the photo.'; render();
   }
 }
+const STATES={Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY'};
+let _cityT=null, _cityN=0;
+function cityOk(){ const v=((document.getElementById('kcity')||{}).value||'').trim(); return !v||v===S.kcityPick; }
+// Type "ral" and pick "Raleigh, NC" from the list, so the city is always spelled and formatted the same way.
+function citySearch(raw){
+  const sug=document.getElementById('kcsug'); if(!sug) return;
+  const parts=raw.split(','), q=parts[0].trim(), st=(parts[1]||'').trim().toLowerCase();
+  if(q.length<2){ sug.hidden=true; sug.innerHTML=''; return; }
+  const n=++_cityN;
+  fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=20&countryCode=US&language=en&format=json').then(r=>r.json()).then(j=>{
+    if(n!==_cityN) return;
+    const seen={}, L=[];
+    (j.results||[]).forEach(x=>{ const ab=STATES[x.admin1]; if(!ab||x.name.toLowerCase().indexOf(q.toLowerCase())!==0) return; if(st&&ab.toLowerCase().indexOf(st)!==0&&String(x.admin1).toLowerCase().indexOf(st)!==0) return; const v=x.name+', '+ab; if(!seen[v]){ seen[v]=1; L.push(v); } });
+    const el=document.getElementById('kcsug'); if(!el) return;
+    el.innerHTML=L.length?L.slice(0,6).map(v=>'<button type="button" data-act="kcpick" data-v="'+esc(v)+'">'+esc(v)+'</button>').join(''):'<div class="csugn">No match. Try the city name.</div>';
+    el.hidden=false;
+  }).catch(()=>{ const el=document.getElementById('kcsug'); if(el){ el.innerHTML='<div class="csugn">Can\u2019t look up cities right now. Leave it blank for now.</div>'; el.hidden=false; } });
+}
 function keqHTML(cost){
   const f=SIZE[S.ksize||'1/6'], c=parseFloat(cost);
   if(!(c>0)) return '<b>How the pour price works</b><br>Keg cost ÷ '+(POUR.div*f)+' + $'+POUR.plus+', rounded to the nearest $'+POUR.step.toFixed(2)+'. Example: $100 sixtel = $6.00.';
@@ -2387,7 +2406,7 @@ function vRKeg(){
   supField('k',sup,S.ksup,S.kOther)+
   L.map((k,i)=>'<div class="kcard" style="margin:0"><span class="kx" style="flex:1"><b>'+esc(k.beer)+'</b><span>'+esc(k.brewery)+'</span></span><span class="kp">'+kfmt(k.price)+'</span><button class="btn ghost" data-act="krm" data-n="'+i+'">Remove</button></div>').join('')+
   '<div class="pair"><label>Beer<input id="kbeer" autocomplete="off"></label><label>Brewery<input id="kbrew" autocomplete="off"></label></div>'+
-  '<label class="half">Brewery city, state<input id="kcity" autocomplete="off" placeholder="Charleston, SC"></label>'+
+  '<label class="half">Brewery city, state<div class="cacw"><input id="kcity" autocomplete="off" placeholder="Start typing, like Ral" value="'+esc(S.kcityPick||'')+'"><div class="csug" id="kcsug" hidden></div></div></label>'+
   '<div><label>Keg size</label><div class="fmts" style="margin-top:7px">'+[['1/6','Sixtel (1/6)'],['1/2','Half barrel (1/2)']].map(z=>'<button data-act="ksize" data-v="'+z[0]+'" class="'+((S.ksize||'1/6')===z[0]?'on':'')+'">'+z[1]+'</button>').join('')+'</div></div>'+
   '<label class="half">Keg cost from the invoice<div class="pre"><b>$</b><input class="money" id="kcost" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></label>'+
   '<div class="keq" id="keq">'+keqHTML('')+'</div>'+
@@ -2750,7 +2769,7 @@ function bindForms(){
     if(S.view==='cash') ok = MONEY.test(val('drawer')) && (!val('deposit') || MONEY.test(val('deposit')));
     if(S.view==='note') ok = !!val('nt');
     if(S.view==='rcans'){ const q=parseInt(val('cqty'),10); const ca=document.getElementById('cadd'); if(ca) ca.disabled=!(val('cprod')&&q>0); ok=!!S.iphoto&&!!val('csup')&&((S.cs||{}).items||[]).length>0; }
-    if(S.view==='rkeg'){ const pr=parseFloat(val('kprice')); const ka=document.getElementById('kadd'); if(ka) ka.disabled=!(val('kbeer')&&val('kbrew')&&pr>0); ok=!!val('ksup')&&(S.rk||[]).length>0; }
+    if(S.view==='rkeg'){ const pr=parseFloat(val('kprice')); const ka=document.getElementById('kadd'); if(ka) ka.disabled=!(val('kbeer')&&val('kbrew')&&pr>0&&cityOk()); ok=!!val('ksup')&&(S.rk||[]).length>0; }
     if(S.view==='beerreq') ok = !!val('brw');
     if(S.view==='issue') ok = !!S.itype && (!!val('idet') || !!S.iphoto);
     if(S.view==='addrec'){
@@ -2830,6 +2849,7 @@ async function tryLogin(){
 }
 function logout(){ if(C.TEST_SKIP&&DEMO){ S.view='home'; render(); return; } S.who=null; S.pin=''; S.entry=''; S.feed=[]; LS.set('hd.shift',null); S.view='login'; render(); }
 document.addEventListener('input',ev=>{
+  if(ev.target&&ev.target.id==='kcity'){ const v=ev.target.value; if(v.trim()!==S.kcityPick) S.kcityPick=''; clearTimeout(_cityT); _cityT=setTimeout(()=>citySearch(v),250); if(S.recheck) S.recheck(); }
   if(ev.target&&ev.target.id==='rqq'){ S.rqq=ev.target.value; render(); const q=document.getElementById('rqq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } return; }
   if(ev.target&&ev.target.id==='crq'){ S.crq=ev.target.value; render(); const q=document.getElementById('crq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } return; }
   if(ev.target&&ev.target.id==='dq'){ S.dq=ev.target.value; render(); const q=document.getElementById('dq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } return; }
@@ -3023,7 +3043,7 @@ document.addEventListener('click', async ev=>{
     if(t==='reqlist'){ S.rqsel=null; S.rqarch=false; S.rqcol=isMgr()?{quoted:1,ordered:1,wait:1,done:1}:{}; S.rqq=''; S.rqshop='All'; rqLoad().then(()=>{ if(S.view==='reqlist') render(); }); }
     if(t==='credit'){ S.crq=''; S.crsel=null; }
     if(t==='rcans'||t==='rsnacks'||t==='rother'){ S.cmode=t==='rsnacks'?'snacks':t==='rother'?'other':'cans'; S.cOther=false; S.cs=null; S.csup=''; S.iphoto=null; }
-    if(t==='rkeg'){ S.kOther=false; S.ksize='1/6'; S.iphoto=null; S.rk=[]; S.ksup=''; S.rkBusy=false; S.rkDone=null; }
+    if(t==='rkeg'){ S.kcityPick=''; S.kOther=false; S.ksize='1/6'; S.iphoto=null; S.rk=[]; S.ksup=''; S.rkBusy=false; S.rkDone=null; }
     if(t==='labels'){ S.pqs=''; S.pprinted=false; }
     if(t==='cash'&&isMgr()) S.rlog=null;
     if(t==='addcd'){ S.adone=null; S.td=tdFresh(); S.atype='CD'; S.alisted={}; S.aprint=true; S.acond=null; go('addrec'); setTimeout(()=>{ const e=document.getElementById('tdq'); if(e) e.focus(); },80); return; }
@@ -3350,10 +3370,11 @@ document.addEventListener('click', async ev=>{
   else if(a==='crm'){ S.csup=val('csup'); S.cs.items.splice(+b.dataset.n,1); render(); }
   else if(a==='savecans'){ const sup=val('csup'), it=S.cs.items;
     submit('stockrecv',(S.cmode==='other'?'Other stock':S.cmode==='snacks'?'Snacks':'Cans')+' received from '+sup+': '+it.map(x=>x.prod+' ('+x.qty+' '+x.unit.toLowerCase()+')').join(', '),{supplier:sup,items:it,photo:S.iphoto?S.iphoto.split(',')[1]:''},true).then(ok=>{ if(ok){ const n=it.length; S.cs=null; S.csup=''; S.iphoto=null; S.view='home'; render(); toast(n+' item'+(n===1?'':'s')+' logged ✓'); } }); }
+  else if(a==='kcpick'){ S.kcityPick=b.dataset.v; const i=document.getElementById('kcity'); if(i) i.value=S.kcityPick; const sg=document.getElementById('kcsug'); if(sg){ sg.hidden=true; sg.innerHTML=''; } if(S.recheck) S.recheck(); }
   else if(a==='bphoto'){ document.getElementById('bphotoin').click(); }
   else if(a==='bnext'){ S.rkDone=null; S.view='rcans'; render(); }
   else if(a==='kphoto'){ S.ksup=val('ksup'); document.getElementById('kphotoin').click(); }
-  else if(a==='kadd'){ const pr=parseFloat(val('kprice')); if(!(val('kbeer')&&val('kbrew')&&pr>0)) return; S.ksup=val('ksup'); (S.rk=S.rk||[]).push({beer:val('kbeer'),brewery:val('kbrew'),city:val('kcity'),price:pr,size:S.ksize||'1/6',cost:parseFloat(val('kcost'))||0}); if(val('kcity')){ const m=LS.get(BCK,{}); m[val('kbrew').toLowerCase()]=val('kcity'); LS.set(BCK,m); } render(); }
+  else if(a==='kadd'){ const pr=parseFloat(val('kprice')); if(!(val('kbeer')&&val('kbrew')&&pr>0)) return; S.ksup=val('ksup'); S.kcityPick=''; (S.rk=S.rk||[]).push({beer:val('kbeer'),brewery:val('kbrew'),city:val('kcity'),price:pr,size:S.ksize||'1/6',cost:parseFloat(val('kcost'))||0}); if(val('kcity')){ const m=LS.get(BCK,{}); m[val('kbrew').toLowerCase()]=val('kcity'); LS.set(BCK,m); } render(); }
   else if(a==='krm'){ S.ksup=val('ksup'); S.rk.splice(+b.dataset.n,1); render(); }
   else if(a==='savekegrecv'){
     const L=kegs(), sup=val('ksup'), ks=S.rk||[];
