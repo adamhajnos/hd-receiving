@@ -2119,7 +2119,7 @@ function labelHTML(r){
   if(r.test) return '<div class="lbl tst">'+r.test+'</div>';
   if(r.big) return '<div class="lbl big"><div class="bt'+(r.big.length>3?' sm':'')+'">'+esc(r.big).replace(' ','<br>')+'</div><div class="bb">'+barSVG(r.code)+'<div class="lc">'+esc(r.code)+'</div></div></div>';
   const pr=(r.price===0||r.price)?'$'+Number(r.price).toLocaleString('en-US',{maximumFractionDigits:2}):'';
-  return '<div class="lbl"><img class="llogo" src="'+LOGOSRC+'" alt="Hunky Dory"><div class="lt"><div class="lh"><span>'+esc(r.genre||'')+'</span></div><div class="la">'+esc(r.artist)+'</div><div class="ll">'+esc(r.title)+'</div></div>'+
+  return '<div class="lbl"><div class="lt"><div class="lh"><span>'+esc(r.genre||'')+'</span></div><div class="la">'+esc(r.artist)+'</div><div class="ll">'+esc(r.title)+'</div></div>'+
     '<div class="lr"><div class="lm"><div class="ln">'+esc(r.notes||'')+'</div><div class="lp">'+esc(pr)+'</div></div>'+(r.code?barSVG(r.code)+'<div class="lc">'+esc(r.code)+'</div>':'')+'</div></div>';
 }
 const pcal=()=>Object.assign({s:100,x:0,y:0,r:1},LS.get('hd.pcal2',{}));
