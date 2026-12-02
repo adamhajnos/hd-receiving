@@ -1739,7 +1739,7 @@ function uPlan(){
   return {price,name,it,v};
 }
 function uCondText(U){ return [U.cond?'Media '+U.cond:'',U.cover?'Cover '+U.cover:''].filter(Boolean).join(' / '); }
-function uCheck(){ const b=document.getElementById('urev'); if(b) b.disabled=!(/^\d{1,5}(\.\d{1,2})?$/.test(S.u.price||'')&&parseFloat(S.u.price)>0&&S.u.genre); }
+function uCheck(){ const b=document.getElementById('urev'), pk=S.u.pick||{}; if(b) b.disabled=!(/^\d{1,5}(\.\d{1,2})?$/.test(S.u.price||'')&&parseFloat(S.u.price)>0&&S.u.genre&&(!pk.manual||(String(pk.artist||'').trim()&&String(pk.album||'').trim()))); }
 function vUsed(){
   const U=S.u, back=topHTML('Add a used record','uback');
   if(U.stage==='done'){ const d=U.done;
@@ -1747,9 +1747,9 @@ function vUsed(){
       '<div class="plh"><b>Label</b><span class="o">Waiting in Print labels</span></div><div class="pprev" style="max-width:460px">'+labelHTML(d.label)+'</div>'+
       '<div style="display:flex;gap:14px;margin-top:18px"><button class="btn go" data-act="unext">Add another</button><button class="btn ghost" data-act="go:labels">Print labels</button><button class="btn ghost" data-act="home">Done</button></div>'; }
   if(U.stage==='find'){
-    return back+bannerHTML()+'<div class="finder"><label>Find the album</label><input id="uq" class="pqs" placeholder="Scan the UPC, or type artist and album" autocomplete="off" autocapitalize="off" value="'+esc(U.q)+'"><div id="ulist">'+uListHTML()+'</div></div>'; }
+    return back+bannerHTML()+'<div class="finder"><label>Find the album</label><input id="uq" class="pqs" placeholder="Scan the UPC, or type artist and album" autocomplete="off" autocapitalize="off" value="'+esc(U.q)+'"><div id="ulist">'+uListHTML()+'</div></div><button class="btn ghost" data-act="umanual" style="margin-top:6px">Can\u2019t find it? Add it manually</button>'; }
   const p=U.pick, P=uPlan(), it=P.it;
-  const head='<div class="urow sel">'+(p.thumb?'<img class="cov" alt="" src="'+esc(p.thumb)+'">':'<div class="cov ph">'+esc((p.artist||'?')[0])+'</div>')+'<span class="tx"><b>'+esc(p.artist)+' – '+esc(p.album)+'</b><span class="s">'+(it?'In Square: '+esc(uStockText(it)):'New to your store. Adding it creates the item.')+'</span></span><button class="btn ghost" data-act="uchange">Change</button></div>';
+  const head=p.manual?'<div class="pair" style="margin-bottom:6px"><label>Artist<input id="umart" autocomplete="off" value="'+esc(p.artist)+'"></label><label>Album<input id="umalb" autocomplete="off" value="'+esc(p.album)+'"></label></div>':'<div class="urow sel">'+(p.thumb?'<img class="cov" alt="" src="'+esc(p.thumb)+'">':'<div class="cov ph">'+esc((p.artist||'?')[0])+'</div>')+'<span class="tx"><b>'+esc(p.artist)+' – '+esc(p.album)+'</b><span class="s">'+(it?'In Square: '+esc(uStockText(it)):'New to your store. Adding it creates the item.')+'</span></span><button class="btn ghost" data-act="uchange">Change</button></div>';
   if(U.stage==='confirm'){
     const lines=[]; const pr=umoney(P.price);
     if(!it) lines.push('<li>Create the item <b>'+esc(p.artist+' – '+p.album)+'</b> with the variation <b>'+esc(P.name)+'</b>, stock 1.</li>');
@@ -2791,6 +2791,7 @@ document.addEventListener('input',ev=>{
   if(ev.target&&ev.target.id==='uprice'){ let v=ev.target.value.replace(/[^\d.]/g,''); const i=v.indexOf('.'); if(i>=0) v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,'').slice(0,2); if(v!==ev.target.value) ev.target.value=v; S.u.price=v; uCheck(); return; }
   if(ev.target&&ev.target.id==='ugenre'){ S.u.genre=ev.target.value; uCheck(); return; }
   if(ev.target&&ev.target.id==='unotes'){ S.u.notes=ev.target.value; return; }
+  if(ev.target&&(ev.target.id==='umart'||ev.target.id==='umalb')){ if(S.u.pick){ S.u.pick[ev.target.id==='umart'?'artist':'album']=ev.target.value.trim(); } uCheck(); return; }
   if(ev.target&&ev.target.id==='kcost'){ const c=ev.target.value, p=pourPrice(parseFloat(c),S.ksize||'1/6'); const q=document.getElementById('keq'); if(q) q.innerHTML=keqHTML(c); const pr=document.getElementById('kprice'); if(pr&&p!=null){ pr.value=p.toFixed(2); } if(S.recheck) S.recheck(); return; }
   if(ev.target&&ev.target.id==='fq'){ S.fq=ev.target.value; fdSoon(); const l=document.getElementById('flist'); if(l) l.innerHTML=findHTML(); const x=document.getElementById('fx'); if(x) x.style.display=S.fq?'block':'none'; return; }
   if(ev.target&&ev.target.id==='pqs'){ S.pqs=ev.target.value; const l=document.getElementById('pqres'); if(l) l.innerHTML=pqResHTML(); return; }
@@ -3223,6 +3224,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='alisted'){ const k=b.dataset.v; S.alisted[k]=!S.alisted[k]; b.classList.toggle('on',!!S.alisted[k]); }
   else if(a==='agen'){ const e=document.getElementById('abar'); if(e){ e.value='HD'+String(Date.now()).slice(-9); e.dispatchEvent(new Event('input')); } }
   else if(a==='goused'){ S.u=uFresh(); S.view='addused'; S.err=''; render(); setTimeout(()=>{ const e=document.getElementById('uq'); if(e) e.focus(); },60); }
+  else if(a==='umanual'){ const U=S.u, n=(U.q||'').indexOf(' - ')>0?usplit(U.q):{artist:'',album:''}; U.pick={artist:n.artist,album:n.album,mid:0,rid:0,thumb:'',genre:'',manual:true}; U.stage='form'; U.price=''; U.cond=null; U.cover=null; U.notes=''; U.genre=''; U.info=null; render(); uCheck(); setTimeout(()=>{ const e=document.getElementById(n.artist?'uprice':'umart'); if(e) e.focus(); },60); }
   else if(a==='uback'){ const U=S.u; if(U.stage==='confirm'){ U.stage='form'; render(); } else if(U.stage==='form'){ U.stage='find'; render(); setTimeout(()=>{ const e=document.getElementById('uq'); if(e) e.focus(); },60); } else { S.atype=null; S.view='addrec'; render(); } }
   else if(a==='unext'){ S.u=uFresh(); render(); setTimeout(()=>{ const e=document.getElementById('uq'); if(e) e.focus(); },60); }
   else if(a==='uchange'){ S.u.stage='find'; S.u.pick=null; S.u.info=null; render(); setTimeout(()=>{ const e=document.getElementById('uq'); if(e) e.focus(); },60); }
@@ -3238,7 +3240,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='uchip'){ S.u.price=b.dataset.v; const e=document.getElementById('uprice'); if(e) e.value=S.u.price; uCheck(); }
   else if(a==='ucover'){ S.u.cover=S.u.cover===b.dataset.v?null:b.dataset.v; document.querySelectorAll('[data-act=ucover]').forEach(x=>x.classList.toggle('on',x.dataset.v===S.u.cover)); }
   else if(a==='ucond'){ S.u.cond=S.u.cond===b.dataset.v?null:b.dataset.v; document.querySelectorAll('[data-act=ucond]').forEach(x=>x.classList.toggle('on',x.dataset.v===S.u.cond)); }
-  else if(a==='ureview'){ S.u.stage='confirm'; render(); }
+  else if(a==='ureview'){ const pk=S.u.pick; if(pk&&pk.manual&&!pk.sq){ const m=sqItems().find(x=>ukey(x.artist,x.title)===ukey(pk.artist,pk.album)); if(m){ pk.sq=m.id; pk.genre=pk.genre||m.genre||''; } } S.u.stage='confirm'; render(); }
   else if(a==='uedit'){ S.u.stage='form'; render(); uCheck(); }
   else if(a==='uconfirm'){
     const U=S.u; if(U.sending) return; U.sending=true; const P=uPlan(), p=U.pick, items=sqItems(); let it=P.it, v=null, code, created=false;
