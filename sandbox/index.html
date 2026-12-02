@@ -2387,7 +2387,7 @@ function vRKeg(){
   supField('k',sup,S.ksup,S.kOther)+
   L.map((k,i)=>'<div class="kcard" style="margin:0"><span class="kx" style="flex:1"><b>'+esc(k.beer)+'</b><span>'+esc(k.brewery)+'</span></span><span class="kp">'+kfmt(k.price)+'</span><button class="btn ghost" data-act="krm" data-n="'+i+'">Remove</button></div>').join('')+
   '<div class="pair"><label>Beer<input id="kbeer" autocomplete="off"></label><label>Brewery<input id="kbrew" autocomplete="off"></label></div>'+
-  '<label class="half">Brewery city, state <span class="o">(for the Instagram post)</span><input id="kcity" autocomplete="off" placeholder="Charleston, SC"></label>'+
+  '<label class="half">Brewery city, state<input id="kcity" autocomplete="off" placeholder="Charleston, SC"></label>'+
   '<label class="half">Sixtel (1/6 barrel) cost from the invoice<div class="pre"><b>$</b><input class="money" id="kcost" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></label>'+
   '<div class="keq" id="keq">'+keqHTML('')+'</div>'+
   '<div style="display:flex;gap:12px;align-items:flex-end"><label style="flex:1">Price for a 12oz pour <span class="o">(filled in for you, you can change it)</span><div class="pre"><b>$</b><input class="money" id="kprice" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></label><button class="btn ghost" id="kadd" data-act="kadd" disabled>Add keg</button></div>'+
