@@ -431,7 +431,7 @@ div.tile.done{cursor:default}
 .kboard{display:grid;grid-template-columns:1fr;gap:12px}.kt{display:flex;align-items:center;gap:14px;min-height:78px;padding:12px 20px;text-align:left;width:100%;border-radius:16px;border:1px solid var(--ok);background:var(--ok-bg)}
 .kt .kn{flex:none;width:46px;font:500 38px var(--mono);color:var(--ok)}.kt .kx b,.kcard .kx b{display:block;font-size:21px;line-height:1.15}.kt .kx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.kx span{display:block;color:var(--muted);font-size:17px;margin-top:3px}.kt .kx{min-width:0}.kt .kx em{color:var(--warn-fg);font-style:normal;font-weight:700}
 .kt .kn{width:40px;font-size:30px}.kt .kx{flex:1}.kt .kx b{display:block;-webkit-line-clamp:unset;font-size:20px}.kt .kx span{margin-top:5px;font-size:17px}.kp{flex:none;font:500 24px var(--mono);color:var(--fg)}.kp em{color:var(--warn-fg);font-style:normal;font:700 18px var(--display)}
-.kbig{width:100%;min-height:150px;border-radius:20px;border:2px dashed var(--warn);background:var(--warn-bg);display:flex;align-items:center;justify-content:center;gap:24px;text-align:left}.kbig b{display:block;font-size:34px}.kbig span span{font-size:20px;color:var(--muted)}.kbig .kcam{font-size:64px;line-height:1;color:var(--warn-fg)}.kdone{display:flex;gap:18px;align-items:center;min-height:150px;padding:14px 20px;border-radius:20px;border:1px solid var(--ok);background:var(--ok-bg)}.kdone b{font-size:26px}
+.kbig{width:100%;min-height:150px;border-radius:20px;border:2px dashed var(--warn);background:var(--warn-bg);display:flex;align-items:center;justify-content:center;gap:24px;text-align:left}.kbig b{display:block;font-size:34px}.kbig span span{font-size:20px;color:var(--muted)}.kbig .kcam{font-size:64px;line-height:1;color:var(--warn-fg);display:inline-flex}.kcam svg{width:64px;height:64px;display:block}.kdone{display:flex;gap:18px;align-items:center;min-height:150px;padding:14px 20px;border-radius:20px;border:1px solid var(--ok);background:var(--ok-bg)}.kdone b{font-size:26px}
 .keq{padding:12px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:19px;line-height:1.4;color:var(--muted)}.keq b{color:var(--fg)}
 .kgrip{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:28px;color:var(--muted);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;margin-left:-8px}
 .kt,.kcard[data-key]{user-select:none;-webkit-user-select:none}.kdrag{opacity:.3}.kdrop{outline:3px solid var(--fg);outline-offset:2px}.kdrop-b{box-shadow:0 -6px 0 -1px var(--fg)}.kdrop-a{box-shadow:0 6px 0 -1px var(--fg)}
@@ -2381,7 +2381,7 @@ function vRKeg(){
   const L=S.rk||[], inp='<input id="kphotoin" type="file" accept="image/*" capture="environment" hidden>';
   const big=S.iphoto
     ? '<div class="kdone"><img class="iimg" alt="" src="'+S.iphoto+'"><div><b>Invoice photo ✓</b><div><button class="btn ghost" data-act="kphoto" style="margin-top:8px">Retake</button></div></div></div>'
-    : '<button class="kbig" data-act="kphoto"><span class="kcam">○</span><span><b>Take a photo of the invoice</b><span>Do this first</span></span></button>';
+    : '<button class="kbig" data-act="kphoto"><span class="kcam"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></span><span><b>Take a photo of the invoice</b><span>Do this first</span></span></button>';
   return topHTML('Receive keg','go:rstock')+bannerHTML()+'<div class="rtop">'+big+inp+'</div>'+
   '<div class="form kform"><div class="hint" style="margin:0"><b>Add the kegs by hand</b></div>'+
   supField('k',sup,S.ksup,S.kOther)+
@@ -2404,7 +2404,7 @@ function supField(p,list,cur,oth){
 function vRStock(){
   if(S.bbusy) return topHTML('Receive stock','home')+bannerHTML()+'<div class="kbig" style="margin-top:20px;min-height:260px"><span><b>Reading the invoice…</b><span>This takes a few seconds</span></span></div>';
   return topHTML('Receive stock','home')+bannerHTML()+
-    '<div class="rtop"><button class="kbig" data-act="bphoto"><span class="kcam">○</span><span><b>Take a photo of the invoice</b><span>Kegs, cans or both. I will sort it out</span></span></button><input id="bphotoin" type="file" accept="image/*" capture="environment" hidden></div>'+
+    '<div class="rtop"><button class="kbig" data-act="bphoto"><span class="kcam"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></span><span><b>Take a photo of the invoice</b><span>Kegs, cans or both. I will sort it out</span></span></button><input id="bphotoin" type="file" accept="image/*" capture="environment" hidden></div>'+
     '<p class="hint" style="margin:14px 0 6px">No invoice, or the photo will not read?</p><div class="addpick">'+
     '<button class="btn ghost" data-act="go:rkeg">'+bi('keg','Add kegs by hand','Beer, brewery and keg cost')+'</button>'+
     '<button class="btn ghost" data-act="go:rcans">'+bi('beer','Add cans by hand','Beer, HEMP, soda, water and more')+'</button></div>';
@@ -2460,7 +2460,7 @@ function vRCans(){
   const sup=OT?[]:SN?['Costco','Sam\u2019s Club','Amazon']:['Hopfly','Artisan','DSSOLVR','Mad Mole','Sneaky Penguin','Proof','Advintage','Tryon','Flying Machine','Millennium','Casita','Vicious Fishes'];
   const big=S.iphoto
     ? '<div class="kdone"><img class="iimg" alt="" src="'+S.iphoto+'"><div><b>Invoice photo ✓</b><div><button class="btn ghost" data-act="cphoto" style="margin-top:8px">Retake</button></div></div></div>'
-    : '<button class="kbig" data-act="cphoto"><span class="kcam">○</span><span><b>Take a photo of the invoice</b><span>Do this first</span></span></button>';
+    : '<button class="kbig" data-act="cphoto"><span class="kcam"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></span><span><b>Take a photo of the invoice</b><span>Do this first</span></span></button>';
   return topHTML(OT?'Receive other':SN?'Receive snacks':'Receive cans',(OT||SN)?'go:addrecord':'go:rstock')+bannerHTML()+'<div class="rtop">'+big+'<input id="cphotoin" type="file" accept="image/*" capture="environment" hidden></div>'+
   '<div class="form kform">'+supField('c',sup,S.csup,S.cOther||OT)+
   L.map((x,i)=>'<div class="kcard" style="margin:0"><span class="kx" style="flex:1"><b>'+esc(x.prod)+'</b><span>'+esc(x.brand||'')+(x.brand?' · ':'')+esc(x.type)+'</span></span><span class="kp">'+x.qty+' '+esc(x.unit.toLowerCase())+'</span><button class="btn ghost" data-act="crm" data-n="'+i+'">Remove</button></div>').join('')+
