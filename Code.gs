@@ -242,6 +242,7 @@ function scanInvoice_(req) {
     'Product text looks like "Brewery-Beer Name 1/6 bbl" and may be cut off at the edge of the photo. If a name is cut off or abbreviated, use the matching entry from this known list (its exact beer and brewery spelling) when one clearly matches; otherwise give what is visible. Known beers (beer | brewery):\n' +
     String(req.known || '').slice(0, 4000);
   if (req.mode === 'cans' || req.mode === 'snacks') prompt = itemsPrompt_(req.mode);
+  if (req.mode === 'order') prompt = 'This is a photo of an Alliance Entertainment invoice. Return ONLY JSON: {"invoice":string}. invoice is the invoice or order number printed near the top, usually PLS followed by digits. Return it exactly as printed.';
   var props = PropertiesService.getScriptProperties();
   var model = props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
   var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
