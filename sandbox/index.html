@@ -114,6 +114,9 @@ window.fetch=function(url,opts){
   return realFetch(url,opts);
 };
 
+/* resource load hiccups (a font or picture that did not load) are not real errors: keep them from popping a red toast */
+window.addEventListener('error',ev=>{ if(!ev.error&&!ev.message) ev.stopImmediatePropagation(); },true);
+
 /* 4. set up the sandbox data once; the page has to be reloaded after copying */
 const empty=()=>({trove:[],kegs:[],expected:[],drops:[],reqs:[],log:[],covers:{},upcmap:{},who:'Adam'});
 function useSnap(){ const s=rd(SNAP,null); if(!s) return false; const db=Object.assign(empty(),JSON.parse(JSON.stringify(s))); SAVE(db); return true; }
