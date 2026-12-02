@@ -1850,6 +1850,7 @@ function dDays(x){ return Math.floor((Date.now()-new Date(x.sent||x.sts||x.ts).g
 function dStale(x){ const h=dAge(x).h; return x.status==='New'?h>=24:x.status==='Offer made'?dDays(x)>=10:(x.status!=='Done'&&h>=DSTALE*24); }
 function dChip(x){ if(x.status==='Offer made'){ const d=dDays(x); return d>=TD.offer?'Past due, day '+d:d<1?'Sent today':'Day '+d+' of '+TD.offer; } return dAge(x).txt; }
 const DLBL={offer:'Offer made',accepted:'Accepted',declined:'Declined',paid:'Paid',credit:'Paid',done:'Done'};
+function dDoneMsg(op,name,status){ return op==='offer'?'Offer has been sent to '+name+'.':op==='credit'?'Gift card issued and emailed to '+name+'.':op==='undo'?name+' moved back to '+status+'.':name+' moved to '+status+'.'; }
 async function dAct(op,id,extra){
   if(S.dbusy) return false; S.dbusy=true;
   try{
@@ -1858,12 +1859,12 @@ async function dAct(op,id,extra){
       if(op==='leftdone') x.leftDone=!x.leftDone;
       else if(op==='undo'){ if(!x.hist.length||x.hasCard) return false; x.status=x.hist.pop(); x.sts=now; if(x.status==='New'){ x.offer=null; x.sent=null; } x.leftDone=false; }
       else { if(op==='offer'){ x.offer=String(extra.amount); x.sent=now; } x.hist.push(x.status); x.status=DLBL[op]; x.sts=now; if(op==='credit'){ crAdd(x.name,x.phone,parseFloat(x.offer)); x.hasCard=true; } }
-      dSave(L); S.dconf=null; if(op==='offer'){ S.dsel=null; S.dnote='Offer has been sent to '+x.name+'.'; } render();
+      dSave(L); S.dconf=null; if(op!=='leftdone'){ S.dsel=null; S.dnote=dDoneMsg(op,x.name,x.status); } render();
       if(DLBL[op]) submit('dropstatus','Drop-off '+x.name+': '+DLBL[op]+(x.offer&&op!=='done'?' ($'+x.offer+')':''),{id:x.id,status:DLBL[op],offer:x.offer||''},true);
       return true;
     }
-    await api('dropupdate',Object.assign({id,op},extra||{})); const nm=(drops().find(y=>y.id===id)||{}).name||'the customer'; await dLoad(); S.dconf=null; if(op==='offer'){ S.dsel=null; S.dnote='Offer has been sent to '+nm+'.'; window.scrollTo&&window.scrollTo(0,0); const sc=document.getElementById('app'); if(sc) sc.scrollTop=0; } render();
-    if(op==='offer'){} else if(op==='credit') toast('Gift card issued and emailed ✓');
+    await api('dropupdate',Object.assign({id,op},extra||{})); const nm=(drops().find(y=>y.id===id)||{}).name||'the customer'; await dLoad(); S.dconf=null; if(op!=='leftdone'){ S.dsel=null; S.dnote=dDoneMsg(op,nm,((drops().find(y=>y.id===id)||{}).status)||''); window.scrollTo&&window.scrollTo(0,0); const sc=document.getElementById('app'); if(sc) sc.scrollTop=0; } render();
+    
     return true;
   }catch(e){ toast(e.message||'Couldn’t save. Try again.'); await dLoad(); render(); return false; }
   finally{ S.dbusy=false; }
