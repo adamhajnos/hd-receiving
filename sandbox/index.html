@@ -1695,7 +1695,7 @@ function uListHTML(){
   const q=(S.u.q||'').trim();
   if(q.length<3) return '';
   const words=q.toLowerCase().split(/\s+/).map(w=>w.replace(/[^a-z0-9]/g,'')).filter(Boolean);
-  const mine=sqItems().filter(i=>{ const h=unorm(i.artist+i.title); return words.every(w=>h.indexOf(w)>=0); }).slice(0,4);
+  const mine=[];
   let out='';
   if(mine.length) out+='<div class="uh">Already in Square</div>'+mine.map(i=>uRow(i.artist,i.title,'',uStockText(i),'data-sq="'+i.id+'"','')).join('');
   const res=(S.u.res||[]).filter(r=>!mine.some(i=>ukey(i.artist,i.title)===ukey(r.artist,r.album)));
@@ -1735,7 +1735,7 @@ function uChipsHTML(){
   return h;
 }
 function uPlan(){
-  const p=S.u.pick, price=parseFloat(S.u.price), name='Used '+umoney(price), it=p.sq?sqItems().find(x=>x.id===p.sq):null, v=it?it.vars.find(x=>x.kind==='Used'&&x.price===price):null;
+  const p=S.u.pick, price=parseFloat(S.u.price), name='Used '+umoney(price), it=null, v=null;
   return {price,name,it,v};
 }
 function uCondText(U){ return [U.cond?'Media '+U.cond:'',U.cover?'Cover '+U.cover:''].filter(Boolean).join(' / '); }
@@ -1749,7 +1749,7 @@ function vUsed(){
   if(U.stage==='find'){
     return back+bannerHTML()+'<div class="finder"><label>Find the album</label><input id="uq" class="pqs" placeholder="Scan the UPC, or type artist and album" autocomplete="off" autocapitalize="off" value="'+esc(U.q)+'"><div id="ulist">'+uListHTML()+'</div></div><button class="btn ghost" data-act="umanual" style="margin-top:6px">Can\u2019t find it? Add it manually</button>'; }
   const p=U.pick, P=uPlan(), it=P.it;
-  const head=p.manual?'<div class="pair" style="margin-bottom:6px"><label>Artist<input id="umart" autocomplete="off" value="'+esc(p.artist)+'"></label><label>Album<input id="umalb" autocomplete="off" value="'+esc(p.album)+'"></label></div>':'<div class="urow sel">'+(p.thumb?'<img class="cov" alt="" src="'+esc(p.thumb)+'">':'<div class="cov ph">'+esc((p.artist||'?')[0])+'</div>')+'<span class="tx"><b>'+esc(p.artist)+' – '+esc(p.album)+'</b><span class="s">'+(it?'In Square: '+esc(uStockText(it)):'New to your store. Adding it creates the item.')+'</span></span><button class="btn ghost" data-act="uchange">Change</button></div>';
+  const head=p.manual?'<div class="pair" style="margin-bottom:6px"><label>Artist<input id="umart" autocomplete="off" value="'+esc(p.artist)+'"></label><label>Album<input id="umalb" autocomplete="off" value="'+esc(p.album)+'"></label></div>':'<div class="urow sel">'+(p.thumb?'<img class="cov" alt="" src="'+esc(p.thumb)+'">':'<div class="cov ph">'+esc((p.artist||'?')[0])+'</div>')+'<span class="tx"><b>'+esc(p.artist)+' – '+esc(p.album)+'</b><span class="s">'+'Each used record gets its own Square item.'+'</span></span><button class="btn ghost" data-act="uchange">Change</button></div>';
   if(U.stage==='confirm'){
     const lines=[]; const pr=umoney(P.price);
     if(!it) lines.push('<li>Create the item <b>'+esc(p.artist+' – '+p.album)+'</b> with the variation <b>'+esc(P.name)+'</b>, stock 1.</li>');
@@ -3230,17 +3230,15 @@ document.addEventListener('click', async ev=>{
   else if(a==='uchange'){ S.u.stage='find'; S.u.pick=null; S.u.info=null; render(); setTimeout(()=>{ const e=document.getElementById('uq'); if(e) e.focus(); },60); }
   else if(a==='upick'){
     const U=S.u; let pk=null;
-    if(b.dataset.sq){ const it=sqItems().find(x=>x.id===b.dataset.sq); if(it) pk={artist:it.artist,album:it.title,mid:it.mid||0,rid:0,thumb:'',genre:it.genre||'',sq:it.id}; }
-    else if(b.dataset.typed){ const n=usplit(U.q); pk={artist:n.artist,album:n.album,mid:0,rid:0,thumb:'',genre:''}; }
+    if(b.dataset.typed){ const n=usplit(U.q); pk={artist:n.artist,album:n.album,mid:0,rid:0,thumb:'',genre:''}; }
     else { const r=(U.shown||[])[+b.dataset.i]; if(r){ pk=Object.assign({},r); } }
     if(!pk) return;
-    if(!pk.sq){ const it=sqItems().find(x=>(pk.mid&&x.mid===pk.mid)||ukey(x.artist,x.title)===ukey(pk.artist,pk.album)); if(it){ pk.sq=it.id; pk.genre=pk.genre||it.genre||''; } }
     U.pick=pk; U.stage='form'; U.price=''; U.cond=null; U.cover=null; U.notes=''; U.genre=pk.genre||''; U.info=null; render(); uCheck(); uInfo();
     setTimeout(()=>{ const e=document.getElementById('uprice'); if(e) e.focus(); },60); }
   else if(a==='uchip'){ S.u.price=b.dataset.v; const e=document.getElementById('uprice'); if(e) e.value=S.u.price; uCheck(); }
   else if(a==='ucover'){ S.u.cover=S.u.cover===b.dataset.v?null:b.dataset.v; document.querySelectorAll('[data-act=ucover]').forEach(x=>x.classList.toggle('on',x.dataset.v===S.u.cover)); }
   else if(a==='ucond'){ S.u.cond=S.u.cond===b.dataset.v?null:b.dataset.v; document.querySelectorAll('[data-act=ucond]').forEach(x=>x.classList.toggle('on',x.dataset.v===S.u.cond)); }
-  else if(a==='ureview'){ const pk=S.u.pick; if(pk&&pk.manual&&!pk.sq){ const m=sqItems().find(x=>ukey(x.artist,x.title)===ukey(pk.artist,pk.album)); if(m){ pk.sq=m.id; pk.genre=pk.genre||m.genre||''; } } S.u.stage='confirm'; render(); }
+  else if(a==='ureview'){ S.u.stage='confirm'; render(); }
   else if(a==='uedit'){ S.u.stage='form'; render(); uCheck(); }
   else if(a==='uconfirm'){
     const U=S.u; if(U.sending) return; U.sending=true; const P=uPlan(), p=U.pick, items=sqItems(); let it=P.it, v=null, code, created=false;
