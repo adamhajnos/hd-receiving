@@ -274,7 +274,7 @@ input.money{font:500 34px var(--mono);min-height:72px}
 .rboxh{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:6px 8px;background:none;border:0;color:inherit;font:inherit;font-size:24px;text-align:left}.rboxh .o{flex:1}.rcaret{font-size:22px;opacity:.6}.rchg{font:600 20px var(--mono);color:var(--warn-fg)}.rshort ul{margin:6px 0 0}
 .row2{display:flex;align-items:center;gap:18px}.calc{font:600 28px var(--mono)}
 select{font:500 25px var(--display);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:0 16px;min-height:64px;width:100%}
-.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}.dform{max-width:none}.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:32px;align-items:start}.dcol{display:flex;flex-direction:column;gap:18px}.dl .pair{grid-template-columns:1fr}.dform .cbox{max-width:none}.rchip{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 18px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:21px}.rchip b{flex:1}.dform textarea{min-height:110px}.dform .fmts,.dcol .fmts{flex-wrap:nowrap}.dcol .fmts button{padding:0 18px}.dform .fmts button{padding:0 20px;white-space:nowrap}@media (max-width:860px){.dgrid{grid-template-columns:1fr}}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}.dform{max-width:none}.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}.dcol{display:flex;flex-direction:column;gap:18px}.dcol .pair{grid-template-columns:1fr}.dform .cbox{max-width:none}.rchip{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 18px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:21px}.rchip b{flex:1}.dform textarea{min-height:110px}.dform .fmts,.dcol .fmts{flex-wrap:nowrap}.dcol .fmts button{padding:0 18px}.dform .fmts button{padding:0 20px;white-space:nowrap}@media (max-width:860px){.dgrid{grid-template-columns:1fr}}
 /* opening gate */
 .openbig{width:100%;min-height:380px;border-radius:24px;border:1.5px solid var(--warn);background:var(--warn-bg);font:800 72px var(--display);color:var(--warn-fg)}
 .openbig:active{background:var(--warn);color:#1d1604}
@@ -1582,14 +1582,14 @@ function vAddRec(){
     const c=(act,h,d,i)=>'<button class="btn ghost" data-act="'+act+'">'+bi(i,h,d)+'</button>';
     return topHTML('Add records')+bannerHTML()+'<p class="hint" style="margin:0 0 6px">What are you adding?</p><div class="addpick">'+
       c('atype" data-v="New','New','Add new records to inventory','box')+
-      c('atype" data-v="Trove','Trove','One special record. Gets a shelf spot and a label','trove')+
-      c('goused','Used','Scan or search, set a price, label prints','disc')+'</div>';
+      c('goused','Used','Scan or search, set a price, label prints','disc')+
+      c('atype" data-v="Trove','Trove','One special record. Gets a shelf spot and a label','trove')+'</div>';
   }
   const L=S.alast||{}, sel=(arr,cur,ph)=>(ph?'<option value="">'+ph+'</option>':'')+arr.map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join('');
   const fmt='<label>Format<select id="aformat">'+(t==='CD'?sel(['CD'],'CD'):sel(['Vinyl','Tape','CD','45'],L.format))+'</select></label>';
   let body=((t==='Trove'||t==='CD'||t==='New')?'<div class="finder"><label>Find the album</label><input id="tdq" class="pqs" placeholder="Scan the UPC, or type artist and album" autocomplete="off" autocapitalize="off" value="'+esc((S.td||{}).q||'')+'"><div id="tdlist">'+tdListHTML()+'</div></div>':'')+'<div class="dgrid"><div class="dcol dl"><div class="pair"><label>Artist<input id="aartist" autocomplete="off" value="'+esc((S.td||{}).artist||'')+'"></label><label>Album<input id="aalbum" autocomplete="off" value="'+esc((S.td||{}).album||'')+'"></label></div>'+
-    '</div><div class="dcol">'+
-    '<div class="pair"><label>Genre<select id="agenre">'+sel(C.GENRES,(S.td&&S.td.genre)||L.genre,'Choose a genre')+'</select></label>'+fmt+'</div>';
+    '<div class="pair"><label>Genre<select id="agenre">'+sel(C.GENRES,(S.td&&S.td.genre)||L.genre,'Choose a genre')+'</select></label>'+fmt+'</div>'+
+    '</div><div class="dcol">';
   if(t==='Used'||t==='CD'||t==='New'){
     const CO=['M','NM','VG+','VG','G+','G','F','P'];
     body+=(t==='New'?'':'<div><label><span>Condition <span class="o">(optional)</span></span></label><div class="fmts" style="margin-top:7px">'+CO.map(x=>'<button data-act="acond" data-v="'+x+'" class="'+(S.acond===x?'on':'')+'">'+x+'</button>').join('')+'</div></div>')+
