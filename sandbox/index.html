@@ -929,6 +929,7 @@ labels:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><
 beer:'<path d="M5 6h11v13a2 2 0 01-2 2H7a2 2 0 01-2-2z"/><path d="M16 9h2.5a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5H16"/><path d="M8.5 10v7M12 10v7"/>',
 bmenu:'<path d="M6 3h12a1 1 0 011 1v16a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
 keg:'<path d="M7 3h10l1 4v10l-1 4H7l-1-4V7z"/><path d="M6 8h12M6 16h12"/>',
+obox:'<path d="M4 11v8a1 1 0 001 1h14a1 1 0 001-1v-8"/><path d="M4 11l3-6h4l-1 6M20 11l-3-6h-4l1 6"/><path d="M10 11h4"/>',
 dropoff:'<path d="M4 14v5h16v-5"/><path d="M12 3v11M8 10l4 4 4-4"/>',
 request:'<path d="M4 5h16v11H9l-5 4z"/><path d="M9 9.5h6M9 12.5h4"/>',
 note:'<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/><path d="M8.5 9h7M8.5 12.5h4"/>',
@@ -999,7 +1000,7 @@ function vHome(){
   return headerHTML(openTile+closeTile)+bannerHTML()+noteHTML()+'<button class="findbar" data-act="go:find">'+ic('search')+' Find a record</button><div class="cols">'+
     cat('Inventory',tile('go:addrecord','Add inventory','Records, CDs, merch and snacks','addrec')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
     cat('Beer/HEMP',tile('go:beermenu','Beer menu','What is on tap now, with prices','bmenu')+tile('go:kegs','Beer inventory','Kick a keg, change a price, put one on tap','keg')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','addrec'))+
-    cat('Customers',tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'dropoff')+tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()))+
+    cat('Customers',tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'obox')+tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()))+
     cat('Shop',tile('go:note','Note for next shift','Leave a heads-up for whoever opens','note')+tile('go:supplies','Supplies','Mark what is low or out','bag')+(isMgr()?tile('go:cash','Register count','History of open and close counts','cash'):'')+tile('go:issue','Report an issue','Flag a problem for the manager','issue')+tile('feat','Request a feature','Or report a bug in Backstage','bulb'))+'</div>';
 }
 function topHTML(t,act,right,nohome){ return '<div class="top"><button class="btn ghost" data-act="'+(act||'home')+'">\u2039 Back</button><h2>'+ic(TOPIC[t]||'')+'<span>'+t+'</span></h2>'+(right||'')+'</div>'; }
