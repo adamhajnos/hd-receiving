@@ -784,7 +784,7 @@ disc:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M
 scan:'<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6" stroke-width="1.5"/>'
 };
 const ic=n=>IC[n]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>':'';
-const TOPIC={'Add records':'addrec','Add a used record':'addrec','Add a CD':'addrec','Add a Trove record':'trove','Trove Inventory':'trove','Trove check':'trove','Print labels':'labels','Beer inventory':'beer','Receive keg':'keg','Receive records':'dropoff','Customer drop&#8209;off':'dropoff','Customer request':'request','Note for next shift':'note','Report an issue':'issue','Find a record':'search','Cash':'cash','Register count':'cash','Supplies':'bag','Receive stock':'keg','Receive cans':'keg','Receive snacks':'bag','Store credit':'bag','Request list':'list','Drop-off list':'list'};
+const TOPIC={'Add records':'addrec','Add a used record':'addrec','Add a CD':'addrec','Add a Trove record':'trove','Trove Inventory':'trove','Trove check':'trove','Print labels':'labels','Beer inventory':'beer','Beer menu':'beer','Receive keg':'keg','Receive records':'dropoff','Customer drop&#8209;off':'dropoff','Customer request':'request','Note for next shift':'note','Report an issue':'issue','Find a record':'search','Cash':'cash','Register count':'cash','Supplies':'bag','Receive stock':'keg','Receive cans':'keg','Receive snacks':'bag','Store credit':'bag','Request list':'list','Drop-off list':'list'};
 function headerHTML(right){
   return '<header><div class="brand"><img class="hdlogo" src="'+LOGOSRC+'" alt="Hunky Dory" onerror="this.remove()"><h1><span data-act="home" style="cursor:pointer">HD Backstage</span><small>'+esc(S.who||'')+'</small></h1></div><div class="who">'+(right||'')+'<button class="signout" data-act="logout">Sign out</button></div></header>';
 }
@@ -836,7 +836,7 @@ function vHome(){
   const cat=(n,body)=>'<div class="col k-'+n.toLowerCase().replace(/[^a-z]/g,'')+'"><h3 class="cat">'+n+'</h3>'+body+'</div>';
   return headerHTML(openTile+closeTile)+bannerHTML()+noteHTML()+'<button class="findbar" data-act="go:find">'+ic('search')+' Find a record</button><div class="cols">'+
     cat('Inventory',tile('go:addrecord','Add records','New, Trove or used','addrec')+tile('go:addcd','Add a CD','Search the UPC and set a price','disc')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
-    cat('Beer/HEMP',tile('go:kegs','Beer inventory','Kick a keg, change a price, put one on tap','beer')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','keg'))+
+    cat('Beer/HEMP',tile('go:beermenu','Beer menu','What is on tap now, with prices','beer')+tile('go:kegs','Beer inventory','Kick a keg, change a price, put one on tap','beer')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','keg'))+
     cat('Customers',tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'dropoff')+tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()))+
     cat('Shop',tile('go:note','Note for next shift','Leave a heads-up for whoever opens','note')+tile('go:supplies','Supplies','Mark what is low or out','bag')+(isMgr()?tile('go:cash','Register count','History of open and close counts','cash'):'')+tile('go:issue','Report an issue','Flag a problem for the manager','issue')+tile('feat','Request a feature','Or report a bug in Backstage','bulb'))+'</div>';
 }
@@ -2116,6 +2116,11 @@ function kegSheetHTML(L){
     return wrap([esc(k.beer),esc(k.brewery)+' · price for a 12oz pour'],'<input class="kmoney" id="kpr" inputmode="decimal" placeholder="$0.00" value="'+esc(k.price||'')+'"><div class="kchips">'+chips+'</div>',cancel+'<button class="btn go" data-act="ksaveprice" data-key="'+esc(k.key)+'" data-n="'+ks.n+'">'+(ks.n?'Save and put on tap '+ks.n:'Save price')+'</button>'); }
   return '';
 }
+function vBeerMenu(){
+  const L=kegs().filter(x=>x.status==='tap').sort((a,b)=>a.tap-b.tap), N=C.TAP_COUNT||12;
+  const rows=L.length?L.map(k=>'<div class="kcard"><span class="kn">'+k.tap+'</span><span class="kx" style="flex:1"><b>'+esc(k.beer)+'</b><span>'+esc(k.brewery)+(k.style?' \u00b7 '+esc(k.style):'')+(k.abv?' \u00b7 '+esc(k.abv)+'%':'')+'</span></span><span class="kp">'+(k.price?kfmt(k.price):'<em>No price</em>')+'</span></div>').join(''):'<p class="hint">Nothing on tap right now.</p>';
+  return topHTML('Beer menu','home','<span class="chip" style="margin-left:auto">'+L.length+' of '+N+' taps pouring</span>')+bannerHTML()+'<p class="hint" style="margin:0 0 10px">What is on tap now. Prices are for a 12oz pour.</p>'+rows;
+}
 function vKegs(){
   const L=kegs(), tab=S.kv||'taps', deck=L.filter(x=>x.status==='deck'), emp=L.filter(x=>x.status==='empty'), poured=L.filter(x=>x.status==='tap').length, N=C.TAP_COUNT||12;
   const tb=(id,t,n)=>'<button class="tchip '+(tab===id?'on':'')+'" data-act="kgtab" data-v="'+id+'">'+t+(n==null?'':' · '+n)+'</button>';
@@ -2451,7 +2456,7 @@ function pausedHTML(){
 }
 function render(){
   if(S.paused){ document.getElementById('app').innerHTML=pausedHTML(); const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=''; return; }
-  const v = {login:vLogin,firstpin:vFirstPin,home:vHome,opening:vOpening,trove:vTrove,tbrowse:vTBrowse,trreset:vTReset,request:vRequest,addrec:vAddRec,addused:vUsed,recvlist:vRecvList,owed:vOwed,supplies:vSupplies,drops:vDrops,reqlist:vReqList,credit:vCredit,kegs:vKegs,rkeg:vRKeg,rstock:vRStock,rcans:vRCans,labels:vLabels,recv:vRecv,find:vFind,note:vNote,issue:vIssue,cash:vCash,drop:vDrop}[S.view]();
+  const v = {login:vLogin,firstpin:vFirstPin,home:vHome,opening:vOpening,trove:vTrove,tbrowse:vTBrowse,trreset:vTReset,request:vRequest,addrec:vAddRec,addused:vUsed,recvlist:vRecvList,owed:vOwed,supplies:vSupplies,drops:vDrops,reqlist:vReqList,credit:vCredit,kegs:vKegs,beermenu:vBeerMenu,rkeg:vRKeg,rstock:vRStock,rcans:vRCans,labels:vLabels,recv:vRecv,find:vFind,note:vNote,issue:vIssue,cash:vCash,drop:vDrop}[S.view]();
   document.getElementById('app').innerHTML = v + (S.notePop&&S.note&&S.view==='home' ? notePopHTML() : '') + (S.rq&&S.view==='recv' ? rqPopHTML() : '') + postSheetHTML(); { const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=featHTML(); } if(S.view==='recv'&&!S.rq&&!S.rpend&&!S.radd) setTimeout(focusScan,60);
   bindForms(); coverScan();
 }
@@ -2783,7 +2788,7 @@ document.addEventListener('click', async ev=>{
     if(t==='labels'){ S.pqs=''; S.pprinted=false; }
     if(t==='cash'&&isMgr()) S.rlog=null;
     if(t==='addcd'){ S.adone=null; S.td=tdFresh(); S.atype='CD'; S.alisted={}; S.aprint=true; S.acond=null; go('addrec'); setTimeout(()=>{ const e=document.getElementById('tdq'); if(e) e.focus(); },80); return; }
-    if(t==='addrecord'){ S.adone=null; S.atype=null; S.alisted={}; S.aprint=true; S.acond=null; } go({cash:'cash',dropoff:'drop',request:'request',addrecord:'addrec',kegs:'kegs',rkeg:'rkeg',labels:'labels',note:'note',issue:'issue',find:'find',supplies:'supplies',drops:'drops',reqlist:'reqlist',credit:'credit',rstock:'rstock',rcans:'rcans',rsnacks:'rcans',rother:'rcans'}[t]); if(t==='cash'&&isMgr()) rlogLoad(); if(t==='supplies') supSync(); }
+    if(t==='addrecord'){ S.adone=null; S.atype=null; S.alisted={}; S.aprint=true; S.acond=null; } go({cash:'cash',dropoff:'drop',request:'request',addrecord:'addrec',kegs:'kegs',beermenu:'beermenu',rkeg:'rkeg',labels:'labels',note:'note',issue:'issue',find:'find',supplies:'supplies',drops:'drops',reqlist:'reqlist',credit:'credit',rstock:'rstock',rcans:'rcans',rsnacks:'rcans',rother:'rcans'}[t]); if(t==='cash'&&isMgr()) rlogLoad(); if(t==='supplies') supSync(); }
   }
   else if(a==='go:trove'){}
   else if(a==='opage'){ S.opage=+b.dataset.v||0; render(); }
