@@ -1470,7 +1470,9 @@ async function dfind(q,bar,extra){
   if(bar) return {j:await dget('database/search?type=release&per_page=6&barcode='+q+(extra||'')),rel:true};
   const j=await dget('database/search?type=master&per_page=40&q='+encodeURIComponent(q));
   if((j.results||[]).length) return {j,rel:false};
-  const r=await dget('database/search?type=release&per_page=20&q='+encodeURIComponent(q));
+  if(q.length<6) return {j,rel:false};
+  let r; try{ r=await dget('database/search?type=release&per_page=20&q='+encodeURIComponent(q)); }
+  catch(e){ if(String(e.message)==='429'){ await new Promise(x=>setTimeout(x,2200)); r=await dget('database/search?type=release&per_page=20&q='+encodeURIComponent(q)); } else throw e; }
   return {j:r,rel:true};
 }
 async function dget(path){ const r=await fetch('https://api.discogs.com/'+path+(path.indexOf('?')>=0?'&':'?')+dAuth()); if(!r.ok) throw new Error(r.status); return r.json(); }
