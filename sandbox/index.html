@@ -1129,7 +1129,8 @@ function troveListHTML(){
   L.forEach(i=>{
     if(i.location!==loc){ loc=i.location; out+='<div class="tloc"><span>'+esc(loc||'No location')+'</span></div>'; }
     const on=!!S.tfound[tkey(i)];
-    out+='<button class="trow '+(on?'on':'')+(S.tlast===tkey(i)?' last':'')+'" role="checkbox" aria-checked="'+on+'" data-act="tfound" data-k="'+esc(tkey(i))+'"><span class="box">'+(on?'\u2713':'')+'</span>'+covHTML(i)+'<span class="tx"><b>'+esc(i.title)+'</b><span>'+esc(i.artist)+'</span></span><span class="pr">'+priceFmt(i.price)+'</span></button>';
+    const dg=!q&&!S.tonly&&i.code;
+    out+='<button class="trow '+(on?'on':'')+(S.tlast===tkey(i)?' last':'')+(dg?' ro':'')+'" role="checkbox" aria-checked="'+on+'" data-act="tfound" data-k="'+esc(tkey(i))+'"'+(dg?' data-code="'+esc(i.code)+'" data-loc="'+esc(i.location||'')+'"':'')+'>'+(dg?'<span class="grip" aria-label="Drag to reorder">\u2261</span>':'')+'<span class="box">'+(on?'\u2713':'')+'</span>'+covHTML(i)+'<span class="tx"><b>'+esc(i.title)+'</b><span>'+esc(i.artist)+'</span></span><span class="pr">'+priceFmt(i.price)+'</span></button>';
   });
   return out;
 }
@@ -1157,7 +1158,7 @@ function tpanelHTML(){
 // Out-of-order / unknown-barcode alert: sticks to the top of the screen while the list scrolls under it.
 function tbadHTML(){
   const m=S.tmsg; if(!m||m.k!=='bad') return '<div id="tbad"></div>';
-  return '<div id="tbad" class="tmsg bad tstick"><b>'+esc(m.h)+'</b><span>'+esc(m.t)+'</span><button class="btn ghost" data-act="tdismiss">OK, got it</button></div>';
+  return '<div id="tbad" class="tmsg bad tstick"><b>'+esc(m.h)+'</b><span>'+esc(m.t)+'</span>'+(m.mv?'<span style="display:block;margin-top:6px;font-weight:700">Move this record so it counts as in order?</span><div style="display:flex;gap:12px;margin-top:8px"><button class="btn go" data-act="tmvfix">Yes, move it here</button><button class="btn ghost" data-act="tdismiss">No, leave it</button></div>':'<button class="btn ghost" data-act="tdismiss">OK, got it</button>')+'</div>';
 }
 function tstartHTML(){
   const first=troveSorted()[0];
@@ -1185,7 +1186,7 @@ function troveScan(code){
     if(S.tskip&&S.tskip[tkey(it)]){ delete S.tskip[tkey(it)]; LS.set(tskipKey(),S.tskip); }
     S.tfound[tkey(it)]=true; LS.set(KT(),S.tfound);
     if(inOrder){ S.tmsg={k:'ok',h:'\u2713 Checked',t:it.artist+' \u00b7 '+it.title}; beep('ok'); }
-    else{ S.tbad=S.tbad||{}; S.tbad[tkey(it)]=1; S.tmsg={k:'bad',h:'OUT OF ORDER',t:it.artist+' \u00b7 '+it.title+' is out of place. Expected: '+nx.artist+' \u00b7 '+nx.title}; beep('bad'); }
+    else{ S.tbad=S.tbad||{}; S.tbad[tkey(it)]=1; S.tmsg={k:'bad',h:'OUT OF ORDER',t:it.artist+' \u00b7 '+it.title+' is out of place. Expected: '+nx.artist+' \u00b7 '+nx.title,mv:{code:it.code,ref:nx.code,loc:nx.location||it.location||'',k:tkey(it)}}; beep('bad'); }
   }
   refreshTrove(); tcenter();
 }
@@ -2333,7 +2334,7 @@ async function kegScan(){
   if(!sm) throw new Error('nosample');
   const blob = await (await fetch(S.iphoto)).blob();
   const prompt='This is a photo of a beer distributor delivery invoice. Return ONLY JSON: {"supplier":string,"invoice":string,"kegs":[{"brewery":string,"beer":string,"size":string,"cost":number}]}. '+
-   'Include only kegs being delivered: lines with a product and a price that are NOT crossed out or struck through. Exclude lines starting "Empty" (returned kegs), key deposits, deposits, totals. cost is the PRICE column, not the deposit. size like "1/6 bbl". '+
+   'Include only kegs being delivered: lines with a product and a price that are NOT crossed out or struck through. Exclude lines starting "Empty" (returned kegs), key deposits, deposits, deposit credits, keg returns, adjustments, totals. cost is ONLY the keg price itself (the PRICE column). Ignore every deposit and credit in both directions: never add a deposit to the keg price and never subtract a credit from it. Example: a $100 keg with a $50 credit is cost 100, and a $100 keg plus a $50 deposit is still cost 100. size like "1/6 bbl". '+
    'Product text looks like "Brewery-Beer Name 1/6 bbl" and may be cut off at the edge of the photo. If a name is cut off or abbreviated, use the matching entry from this known list (its exact beer and brewery spelling) when one clearly matches; otherwise give what is visible. Known beers (beer | brewery):\n'+known;
   const r = await sm.json(prompt,{images:[blob],modelTier:'default',cache:false});
   if(!r||!Array.isArray(r.kegs)) throw new Error('bad');
@@ -2871,7 +2872,7 @@ function kdEnd(){
 }
 document.addEventListener('pointerup',kdEnd); document.addEventListener('pointercancel',kdEnd);
 let _drag=null;
-const tdClear=()=>document.querySelectorAll('#tblist .kdrop-b,#tblist .kdrop-a').forEach(x=>x.classList.remove('kdrop-b','kdrop-a'));
+const tdClear=()=>document.querySelectorAll('#tblist .kdrop-b,#tblist .kdrop-a,#tlist .kdrop-b,#tlist .kdrop-a').forEach(x=>x.classList.remove('kdrop-b','kdrop-a'));
 document.addEventListener('pointerdown',ev=>{
   const g=ev.target.closest&&ev.target.closest('.trow.ro .grip'); if(!g) return;
   ev.preventDefault(); _drag={row:g.closest('.trow'),x:ev.clientX,y:ev.clientY,on:false};
@@ -2885,7 +2886,7 @@ document.addEventListener('pointermove',ev=>{
   d.ghost.style.top=(ev.clientY-d.dy)+'px';
   const sc=document.getElementById('scroll'); if(sc){ const rr=sc.getBoundingClientRect(); if(ev.clientY<rr.top+110) sc.scrollTop-=14; else if(ev.clientY>rr.bottom-90) sc.scrollTop+=14; }
   tdClear(); d.tg=null;
-  const el=document.elementFromPoint(ev.clientX,ev.clientY), tg=el&&el.closest('#tblist .trow.ro');
+  const el=document.elementFromPoint(ev.clientX,ev.clientY), tg=el&&el.closest('#tblist .trow.ro, #tlist .trow.ro');
   if(tg&&tg!==d.row){ const b=tg.getBoundingClientRect(); d.after=ev.clientY>b.top+b.height/2; d.tg=tg; tg.classList.add(d.after?'kdrop-a':'kdrop-b'); }
 },{passive:false});
 function dragEnd(){
@@ -3015,6 +3016,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='tkeep'){ S.tconfirm=false; refreshTrove(); }
   else if(a==='ttest'){ beep('ok'); setTimeout(()=>beep('bad'),500); }
   else if(a==='tskip'){ const nx=troveNext(); if(nx){ S.tskip=S.tskip||{}; S.tskip[tkey(nx)]=true; LS.set(tskipKey(),S.tskip); S.tmsg={k:'dup',h:'Skipped',t:nx.artist+' \u00b7 '+nx.title+' will be reported as not found unless you scan it later.'}; } refreshTrove(); }
+  else if(a==='tmvfix'){ const m=S.tmsg&&S.tmsg.mv; if(m){ S.tmsg={k:'ok',h:'\u2713 Moved and checked',t:'Now in order on the shelf list.'}; if(S.tbad) delete S.tbad[m.k]; troveMove(m.code,m.loc,m.ref,false); } else { S.tmsg=null; } refreshTrove(); }
   else if(a==='tdismiss'){ S.tmsg=null; refreshTrove(); }
   else if(a==='oback'){ S.view=S.tstand?'tbrowse':'opening'; render(); }
   else if(a==='tsw'){ const row=b.closest('.trow'); document.querySelectorAll('#tblist .trow.sw').forEach(x=>{ if(x!==row) x.classList.remove('sw'); }); row.classList.toggle('sw'); }
@@ -3024,7 +3026,7 @@ document.addEventListener('click', async ev=>{
     const l=document.getElementById('tblist'); if(l) l.innerHTML=tbrowseListHTML(); toast('Deleted '+it.title); }
   else if(a==='tpqall'){ const L=tbrowseFiltered().filter(i=>!pqCount(i)); if(L.length){ L.forEach(i=>pqAdd(i)); S.pprinted=false; const l=document.getElementById('tblist'); if(l) l.innerHTML=tbrowseListHTML(); tqRefresh(); toast(L.length+' added to the print queue'); } }
   else if(a==='tpq'){ const src=(S.troveList||[]).concat(LS.get('hd.used',[])); const it=src.find(i=>(b.dataset.code&&i.code===b.dataset.code)||(!b.dataset.code&&i.artist===b.dataset.a&&i.title===b.dataset.t)); if(it){ pqAdd(it); S.pprinted=false; const n=pqCount(it); b.textContent=pqBtnLbl(n); b.classList.add('on'); if(S.view==='tbrowse') tqRefresh(); else { const tp=document.querySelector('.top'); if(tp){ const old=tp.querySelector('.pqchip'); if(old) old.remove(); tp.insertAdjacentHTML('beforeend',pqChip()); } } toast('Added to print queue'); } }
-  else if(a==='tfound'){ const k=b.dataset.k; S.tfound[k]=!S.tfound[k]; if(!S.tfound[k]) delete S.tfound[k]; LS.set(KT(),S.tfound); refreshTrove(); }
+  else if(a==='tfound'){ if(ev.target.closest&&ev.target.closest('.grip')) return; const k=b.dataset.k; S.tfound[k]=!S.tfound[k]; if(!S.tfound[k]) delete S.tfound[k]; LS.set(KT(),S.tfound); refreshTrove(); }
   else if(a==='tonly'){ S.tonly=!S.tonly; b.classList.toggle('on',S.tonly); refreshTrove(); }
   else if(a==='trovedone'&&!S.tconfirm&&troveCounts().nf>0){ S.tconfirm=true; refreshTrove(); const f=document.getElementById('tfoot'); if(f) f.scrollIntoView({block:'center',behavior:'smooth'}); }
   else if(a==='trovedone'&&S.tstand){ const miss=S.troveList.filter(i=>!S.tfound[tkey(i)]); S.tmsg=null; S.view='tbrowse'; S.err=miss.length?'Check finished. Not found: '+miss.slice(0,5).map(i=>i.artist+' - '+i.title).join('; ')+(miss.length>5?' +'+(miss.length-5)+' more':''):''; render(); }
