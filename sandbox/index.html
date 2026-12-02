@@ -1274,7 +1274,7 @@ function vTBrowse(){
   '<div class="tact"><button class="btn go" data-act="tcheck">'+bi('scan','Run a Trove check','Scan every record on the floor to see what\u2019s missing')+'</button>'+
   '<button class="btn ghost" data-act="addtrove">'+bi('addrec','Add a Trove record','Log a new record and print its label')+'</button>'+(isMgr()?'<button class="btn ghost" data-act="trreset">'+bi('scan','Inventory reset','Start a new list: scan every record')+'</button>':'')+'</div>'+
   ((LS.get('hd.discogs',null)||(C.DISCOGS_KEY&&C.DISCOGS_SECRET))?'':'<div class="dtok"><b>Get more album covers</b><span>Paste your Discogs token once. It stays on this iPad.</span><input id="dtk" placeholder="Discogs token" autocomplete="off"><button class="btn ghost" data-act="dtoksave">Save</button></div>')+
-  '<div class="tbar"><input id="tbq" placeholder="Search or scan: artist, title, genre, shelf, barcode" autocomplete="off" value="'+esc(S.tbq||'')+'">'+seg('floor','On the floor ('+nf+')')+seg('back','Backfill ('+nb+')')+'</div>'+
+  '<div class="tbar"><input id="tbq" placeholder="Search or scan: artist, title, genre, shelf, barcode" autocomplete="off" value="'+esc(S.tbq||'')+'"></div>'+
   (S.tseg==='back'?'<p class="hint" style="margin:10px 0 0">Backfill records. Not part of the shelf check.</p>':'')+'<div id="tblist">'+tbrowseListHTML()+'</div>'+troveMoveSheet()+troveEditSheet();
 }
 // The shop's real Trove sections, in shelf order. Pickers only offer these, so a typo can't create a new section.
