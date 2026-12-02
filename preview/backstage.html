@@ -835,7 +835,7 @@ function vHome(){
     : '<button class="tile pill todo" data-act="go:closing"><span class="t">'+ic('moon')+'<span>Close</span></span><span class="s">Not done</span></button>';
   const cat=(n,body)=>'<div class="col k-'+n.toLowerCase().replace(/[^a-z]/g,'')+'"><h3 class="cat">'+n+'</h3>'+body+'</div>';
   return headerHTML(openTile+closeTile)+bannerHTML()+noteHTML()+'<button class="findbar" data-act="go:find">'+ic('search')+' Find a record</button><div class="cols">'+
-    cat('Inventory',tile('go:addrecord','Add records','New, Trove or used','addrec')+tile('go:addcd','Add a CD','Type it in, print a label','disc')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
+    cat('Inventory',tile('go:addrecord','Add records','New, Trove or used','addrec')+tile('go:addcd','Add a CD','Search the UPC and set a price','disc')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
     cat('Beer/HEMP',tile('go:kegs','Beer inventory','Kick a keg, change a price, put one on tap','beer')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','keg'))+
     cat('Customers',tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'dropoff')+tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()))+
     cat('Shop',tile('go:note','Note for next shift','Leave a heads-up for whoever opens','note')+tile('go:supplies','Supplies','Mark what is low or out','bag')+(isMgr()?tile('go:cash','Register count','History of open and close counts','cash'):'')+tile('go:issue','Report an issue','Flag a problem for the manager','issue')+tile('feat','Request a feature','Or report a bug in Backstage','bulb'))+'</div>';
@@ -1415,8 +1415,8 @@ const bi=(i,h,d)=>'<span class="bi">'+ic(i)+'</span><span class="bt">'+h+'<small
 function vAddRec(){
   if(S.adone){ const D=S.adone, q=pqCount({code:D.rec.code,artist:D.rec.artist,title:D.rec.title});
     return topHTML('Record added')+bannerHTML()+'<div class="form tight" style="max-width:none"><div class="card" style="padding:16px"><b>'+esc(D.rec.artist)+' \u2013 '+esc(D.rec.title)+'</b><div class="hint" style="margin:4px 0 0">'+esc(D.type)+(D.rec.code?' \u00b7 '+esc(D.rec.code):'')+' \u00b7 saved \u2713</div></div>'+
-      '<button class="btn '+(q?'ghost':'go')+'" data-act="adpq" '+(q?'disabled':'')+'>'+(q?'Added to print queue \u2713':'Add to print queue')+'</button>'+
-      '<button class="btn ghost" data-act="adagain">Add another</button>'+
+      '<button class="btn '+(q?'ghost':'go')+'" data-act="adpq" '+(q?'disabled':'')+'>'+(q?'Label added to print queue \u2713':'Add label to print queue')+'</button>'+
+      '<button class="btn ghost" data-act="adagain">Add another '+(D.type==='CD'?'CD':D.type==='Used'?'used record':'Trove record')+' to inventory</button>'+
       '<button class="btn ghost" data-act="adhome">Home</button></div>'; }
   const t=S.atype;
   if(!t){
@@ -1444,7 +1444,7 @@ function vAddRec(){
       '<div></div></div>';
   }
   body+='<label><span>Notes <span class="o">(optional'+(t==='Used'||t==='CD'?', e.g. cracked case':', e.g. blue special original pressing')+')</span></span><input id="anotes" autocomplete="off"></label>'+
-    '<div><button class="btn go" id="sub" data-act="saveaddrec" disabled>'+'Add record'+'</button></div></div></div>';
+    '<div><button class="btn go" id="sub" data-act="saveaddrec" disabled>'+'Add to inventory'+'</button></div></div></div>';
   return topHTML(t==='Used'?'Add a used record':t==='CD'?'Add a CD':'Add a Trove record','addback')+bannerHTML()+'<div class="form tight" style="max-width:none">'+body+'</div>';
 }
 /* ---------- add a used record: scan or search, Discogs names, no duplicate items ---------- */
@@ -1493,6 +1493,8 @@ async function tdSearch(q){
     S.td.res=out; S.td.err='';
   }catch(e){ if(my!==_tdid) return; S.td.res=[]; S.td.err='Can\u2019t reach Discogs. Check the wifi, or type the artist and album below.'; }
   S.td.busy=false; tdRefreshList();
+  // A CD barcode with exactly one match fills itself in, so staff only set the price.
+  if(bar&&S.atype==='CD'&&(S.td.res||[]).length===1&&!S.td.err){ const pb=document.querySelector('#tdlist [data-act="tdpick"]'); if(pb) pb.click(); }
 }
 function tdRefreshList(){ const l=document.getElementById('tdlist'); if(l) l.innerHTML=tdListHTML(); }
 function tdListHTML(){
