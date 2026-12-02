@@ -346,7 +346,7 @@ div.tile.done{cursor:default}
 .tmsg.bad.tstick{position:sticky;top:-20px;z-index:6;margin-top:14px;background:#FFE1DE;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .tpanel .btn{min-height:56px}
 .addpick{display:grid;grid-template-columns:1fr;gap:14px;margin-top:8px}.addpick .btn{min-height:96px!important}.rtop .kbig,.rtop .kdone{min-height:100px}.rtop{margin:0 0 14px}.kform{max-width:none;margin-top:0;display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;align-items:start}.kform>*{grid-column:1/-1}.kform>.half{grid-column:auto}@media (max-width:860px){.kform{grid-template-columns:1fr}.kform>.half{grid-column:1/-1}}.addpick .btn{min-height:124px;font-size:34px;font-weight:800;text-align:left;padding:14px 26px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}.addpick .btn small{font:400 20px var(--display);opacity:.72}
-.tact{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 12px}
+.tact{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;margin:14px 0 12px}.tqgrp{margin-left:auto;display:flex;gap:12px;align-items:center}.tqgrp .btn{width:auto;white-space:nowrap}.tqgrp .tqall[disabled]{opacity:.5}
 .tact .btn{min-height:104px;font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.25;text-align:left;padding:12px 22px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
 .tact .btn small{font:400 18px var(--display);opacity:.72;letter-spacing:0}
 .trow.ro{cursor:default}.trow.ro .gpill{flex:none;font:700 17px var(--mono);padding:5px 12px;border-radius:999px;border:1.5px solid var(--fg);text-transform:uppercase}
@@ -1206,7 +1206,7 @@ function tbrowseListHTML(){
   const cnt={}; L.forEach(i=>cnt[i.location]=(cnt[i.location]||0)+1);
   const canDrag=S.tseg!=='back'&&!q.length;
   const left=L.filter(i=>!pqCount(i)).length;
-  let out='<div class="pqall"><button class="btn ghost" data-act="tpqall"'+(left?'':' disabled')+'>'+(left?'Add all '+(q?'these ':'')+left+' to print queue':'\u2713 All in print queue')+'</button></div>', loc=null;
+  let out='', loc=null;
   L.forEach(i=>{
     if(i.location!==loc){ loc=i.location; out+='<div class="tloc"><span>'+esc(loc||'No location')+'</span><span class="n">'+cnt[loc]+' records</span></div>'; }
     out+='<div class="trow ro"'+(S.tseg!=='back'&&i.code?' data-act="tmvpick"':'')+' data-code="'+esc(i.code||'')+'" data-loc="'+esc(i.location||'')+'">'+(canDrag?'<span class="grip" aria-label="Drag to reorder">\u2261</span>':'')+covHTML(i)+'<span class="tx"><b>'+esc(i.title)+'</b><span>'+esc(i.artist)+'</span></span>'+(i.genre?'<span class="gpill">'+esc(i.genre)+'</span>':'')+'<span class="pr">'+priceFmt(i.price)+'</span>'+pqBtn(i)+(i.code?'<button class="tmore" data-act="tsw" aria-label="More">\u22ef</button>':'')+(i.code?'<button class="tedb" data-act="tedit" data-code="'+esc(i.code)+'">Edit</button><button class="tdelb" data-act="tdel" data-code="'+esc(i.code)+'">Delete</button>':'')+'</div>';
@@ -1216,7 +1216,10 @@ function tbrowseListHTML(){
 function pqCount(i){ return pqGet().filter(r=>i.code?r.code===i.code:(r.artist===i.artist&&r.title===(i.title||i.album))).length; }
 function pqBtnLbl(n){ return n?'\u2713 Queued'+(n>1?' \u00d7'+n:''):'Print label'; }
 function pqBtn(i){ const n=pqCount(i); return '<button class="pqb'+(n?' on':'')+'" data-act="tpq" data-code="'+esc(i.code||'')+'" data-a="'+esc(i.artist)+'" data-t="'+esc(i.title)+'">'+pqBtnLbl(n)+'</button>'; }
-function pqChip(){ const n=pqGet().length; return n?'<button class="btn ghost pqchip" data-act="go:labels" style="margin-left:auto">Print queue ('+n+') \u203a</button>':''; }
+function tqAllBtn(){ if(S.view!=='tbrowse') return ''; const L=tbrowseFiltered(), q=(S.tbq||'').trim(), left=L.filter(i=>!pqCount(i)).length; if(!L.length) return ''; return '<button class="btn ghost tqall" data-act="tpqall"'+(left?'':' disabled')+'>'+(left?'Add all '+(q?'these ':'')+left+' to print queue':'\u2713 All in print queue')+'</button>'; }
+function tqGroup(){ return '<div class="tqgrp">'+tqAllBtn()+pqChip()+'</div>'; }
+function tqRefresh(){ const tp=document.querySelector('.top'); if(!tp) return; const old=tp.querySelector('.tqgrp'); if(old) old.remove(); tp.insertAdjacentHTML('beforeend',tqGroup()); }
+function pqChip(){ const n=pqGet().length; return n?'<button class="btn ghost pqchip" data-act="go:labels">Print queue ('+n+') \u203a</button>':''; }
 
 /* ---------- Inventory reset (managers): scan every Trove record; the scanned records become the new list ---------- */
 const TRKEY='hd.trove.reset';
@@ -1267,12 +1270,12 @@ function vTReset(){
 }
 function vTBrowse(){
   const nf=(S.troveList||[]).length, nb=(C.DEMO_BACKFILL||[]).length, seg=(k,t)=>'<button class="tchip '+(S.tseg===k?'on':'')+'" data-act="tseg" data-v="'+k+'">'+t+'</button>';
-  return topHTML('Trove Inventory','home',pqChip(),true)+tloadTop()+bannerHTML()+
+  return topHTML('Trove Inventory','home',tqGroup(),true)+tloadTop()+bannerHTML()+
   '<div class="tact"><button class="btn go" data-act="tcheck">'+bi('scan','Run a Trove check','Scan every record on the floor to see what\u2019s missing')+'</button>'+
   '<button class="btn ghost" data-act="addtrove">'+bi('addrec','Add a Trove record','Log a new record and print its label')+'</button>'+(isMgr()?'<button class="btn ghost" data-act="trreset">'+bi('scan','Inventory reset','Start a new list: scan every record')+'</button>':'')+'</div>'+
   ((LS.get('hd.discogs',null)||(C.DISCOGS_KEY&&C.DISCOGS_SECRET))?'':'<div class="dtok"><b>Get more album covers</b><span>Paste your Discogs token once. It stays on this iPad.</span><input id="dtk" placeholder="Discogs token" autocomplete="off"><button class="btn ghost" data-act="dtoksave">Save</button></div>')+
   '<div class="tbar"><input id="tbq" placeholder="Search or scan: artist, title, genre, shelf, barcode" autocomplete="off" value="'+esc(S.tbq||'')+'">'+seg('floor','On the floor ('+nf+')')+seg('back','Backfill ('+nb+')')+'</div>'+
-  '<p class="hint" style="margin:10px 0 0">'+(S.tseg==='back'?'Backfill records. Not part of the shelf check.':'Tap a record to move it to another section. Drag \u2261 to reorder, or drop it in another section. The Trove check follows this order.')+'</p><div id="tblist">'+tbrowseListHTML()+'</div>'+troveMoveSheet()+troveEditSheet();
+  (S.tseg==='back'?'<p class="hint" style="margin:10px 0 0">Backfill records. Not part of the shelf check.</p>':'')+'<div id="tblist">'+tbrowseListHTML()+'</div>'+troveMoveSheet()+troveEditSheet();
 }
 // The shop's real Trove sections, in shelf order. Pickers only offer these, so a typo can't create a new section.
 const TROVE_SECTIONS=['Bar wall','Bar cubbies','Wall trove','Trove bin: Freshest','Trove bin: Rock','Trove bin: Indie Pop','Trove bin: Hard Rock/Punk/Metal','Trove bin: HipHop','Trove bin: Electronic','Trove bin: Soul/R&B/Funk/Disco','Trove bin: Jazz','Trove bin: Country/Folk','Trove bin: World/Latin/Reggae','Trove bin: Misc','Backfill cubbie'];
@@ -2784,7 +2787,7 @@ document.addEventListener('input',ev=>{
   if(ev.target&&ev.target.id==='kcost'){ const c=ev.target.value, p=pourPrice(parseFloat(c),S.ksize||'1/6'); const q=document.getElementById('keq'); if(q) q.innerHTML=keqHTML(c); const pr=document.getElementById('kprice'); if(pr&&p!=null){ pr.value=p.toFixed(2); } if(S.recheck) S.recheck(); return; }
   if(ev.target&&ev.target.id==='fq'){ S.fq=ev.target.value; fdSoon(); const l=document.getElementById('flist'); if(l) l.innerHTML=findHTML(); const x=document.getElementById('fx'); if(x) x.style.display=S.fq?'block':'none'; return; }
   if(ev.target&&ev.target.id==='pqs'){ S.pqs=ev.target.value; const l=document.getElementById('pqres'); if(l) l.innerHTML=pqResHTML(); return; }
-  if(ev.target&&ev.target.id==='tbq'){ S.tbq=ev.target.value; const l=document.getElementById('tblist'); if(l) l.innerHTML=tbrowseListHTML(); coverScan(); return; }
+  if(ev.target&&ev.target.id==='tbq'){ S.tbq=ev.target.value; const l=document.getElementById('tblist'); if(l) l.innerHTML=tbrowseListHTML(); tqRefresh(); coverScan(); return; }
   if(ev.target&&ev.target.id==='tq'){ S.tq=ev.target.value; refreshTrove(); return; }
   const e=ev.target.closest&&ev.target.closest('.oin'); if(!e) return;
   const i=+e.dataset.i; const st=S.open[i]||(S.open[i]={});
@@ -3013,8 +3016,8 @@ document.addEventListener('click', async ev=>{
     try{ await api('trovedel',{code,artist:it.artist,title:it.title}); }catch(e){ if(/PIN/.test(e.message)){ logout(); return; } toast(/Unknown action/.test(e.message)?'The sheet script needs updating first':'Couldn\u2019t delete. Check the wifi and try again.'); return; }
     S.troveList=S.troveList.filter(i=>i.code!==code); S.tfound&&delete S.tfound[tkey(it)]; LS.set(KT(),S.tfound||{}); LS.set(PQ,pqGet().filter(r=>r.code!==code));
     const l=document.getElementById('tblist'); if(l) l.innerHTML=tbrowseListHTML(); toast('Deleted '+it.title); }
-  else if(a==='tpqall'){ const L=tbrowseFiltered().filter(i=>!pqCount(i)); if(L.length){ L.forEach(i=>pqAdd(i)); S.pprinted=false; const l=document.getElementById('tblist'); if(l) l.innerHTML=tbrowseListHTML(); const tp=document.querySelector('.top'); if(tp){ const old=tp.querySelector('.pqchip'); if(old) old.remove(); tp.insertAdjacentHTML('beforeend',pqChip()); } toast(L.length+' added to the print queue'); } }
-  else if(a==='tpq'){ const src=(S.troveList||[]).concat(LS.get('hd.used',[])); const it=src.find(i=>(b.dataset.code&&i.code===b.dataset.code)||(!b.dataset.code&&i.artist===b.dataset.a&&i.title===b.dataset.t)); if(it){ pqAdd(it); S.pprinted=false; const n=pqCount(it); b.textContent=pqBtnLbl(n); b.classList.add('on'); const tp=document.querySelector('.top'); if(tp){ const old=tp.querySelector('.pqchip'); if(old) old.remove(); tp.insertAdjacentHTML('beforeend',pqChip()); } toast('Added to print queue'); } }
+  else if(a==='tpqall'){ const L=tbrowseFiltered().filter(i=>!pqCount(i)); if(L.length){ L.forEach(i=>pqAdd(i)); S.pprinted=false; const l=document.getElementById('tblist'); if(l) l.innerHTML=tbrowseListHTML(); tqRefresh(); toast(L.length+' added to the print queue'); } }
+  else if(a==='tpq'){ const src=(S.troveList||[]).concat(LS.get('hd.used',[])); const it=src.find(i=>(b.dataset.code&&i.code===b.dataset.code)||(!b.dataset.code&&i.artist===b.dataset.a&&i.title===b.dataset.t)); if(it){ pqAdd(it); S.pprinted=false; const n=pqCount(it); b.textContent=pqBtnLbl(n); b.classList.add('on'); if(S.view==='tbrowse') tqRefresh(); else { const tp=document.querySelector('.top'); if(tp){ const old=tp.querySelector('.pqchip'); if(old) old.remove(); tp.insertAdjacentHTML('beforeend',pqChip()); } } toast('Added to print queue'); } }
   else if(a==='tfound'){ const k=b.dataset.k; S.tfound[k]=!S.tfound[k]; if(!S.tfound[k]) delete S.tfound[k]; LS.set(KT(),S.tfound); refreshTrove(); }
   else if(a==='tonly'){ S.tonly=!S.tonly; b.classList.toggle('on',S.tonly); refreshTrove(); }
   else if(a==='trovedone'&&!S.tconfirm&&troveCounts().nf>0){ S.tconfirm=true; refreshTrove(); const f=document.getElementById('tfoot'); if(f) f.scrollIntoView({block:'center',behavior:'smooth'}); }
