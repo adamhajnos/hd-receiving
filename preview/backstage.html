@@ -1384,7 +1384,7 @@ function rSearchSoon(){ clearTimeout(_rtm); const q=(rs().q||'').trim(); _rid++;
 async function rSearch(q){
   const my=++_rid, bar=/^\d{8,14}$/.test(q);
   try{
-    const j=bar?await dget('database/search?type=release&per_page=6&barcode='+q):await dget('database/search?type=master&per_page=40&q='+encodeURIComponent(q));
+    const j=(await dfind(q,bar,'')).j;
     if(my!==_rid) return;
     const seen={}, out=[];
     (j.results||[]).forEach(x=>{ const n=usplit(x.title), r={artist:n.artist,album:n.album,year:x.year||'',thumb:(x.cover_image&&!/spacer/.test(x.cover_image))?x.cover_image:(x.thumb||'')}, k=ukey(r.artist,r.album); if(!n.artist||seen[k]) return; seen[k]=1; out.push(r); });
@@ -1465,6 +1465,14 @@ const AGEN={'the cure':'Rock','cure':'Rock'};
 const agenre=(artist,g)=>AGEN[String(artist||'').toLowerCase().trim()]||ugenre(g);
 const umoney=v=>'$'+(Number(v)%1?Number(v).toFixed(2):Number(v));
 function dAuth(){ const DT=LS.get('hd.discogs',null); return DT?'token='+encodeURIComponent(DT):'key='+encodeURIComponent(C.DISCOGS_KEY||'')+'&secret='+encodeURIComponent(C.DISCOGS_SECRET||''); }
+/* Text search looks at masters (one row per album). Masters carry no runout/matrix text, so if nothing comes back, look at releases too (that is where a deadwax string like "ROU 3082 A" lives). */
+async function dfind(q,bar,extra){
+  if(bar) return {j:await dget('database/search?type=release&per_page=6&barcode='+q+(extra||'')),rel:true};
+  const j=await dget('database/search?type=master&per_page=40&q='+encodeURIComponent(q));
+  if((j.results||[]).length) return {j,rel:false};
+  const r=await dget('database/search?type=release&per_page=20&q='+encodeURIComponent(q));
+  return {j:r,rel:true};
+}
 async function dget(path){ const r=await fetch('https://api.discogs.com/'+path+(path.indexOf('?')>=0?'&':'?')+dAuth()); if(!r.ok) throw new Error(r.status); return r.json(); }
 const uFresh=()=>({stage:'find',q:'',res:null,shown:[],busy:false,err:'',pick:null,info:null,price:'',cond:null,genre:'',notes:'',done:null,sending:false});
 let _utm=null,_uid=0;
@@ -1472,10 +1480,10 @@ function uSearchSoon(){ clearTimeout(_utm); const q=(S.u.q||'').trim(); _uid++; 
 async function uSearch(q){
   const my=++_uid, bar=/^\d{8,14}$/.test(q);
   try{
-    const j=bar?await dget('database/search?type=release&per_page=6&barcode='+q):await dget('database/search?type=master&per_page=40&q='+encodeURIComponent(q));
+    const f=await dfind(q,bar,''), j=f.j, rel=f.rel;
     if(my!==_uid) return;
     const seen={}, out=[];
-    (j.results||[]).forEach(x=>{ const n=usplit(x.title), r={mid:bar?(x.master_id||0):x.id,rid:bar?x.id:0,artist:n.artist,album:n.album,year:x.year||'',thumb:(x.cover_image&&!/spacer/.test(x.cover_image))?x.cover_image:(x.thumb||''),genre:agenre(n.artist,x.genre)}, k=ukey(r.artist,r.album); if(!n.artist||seen[k]) return; seen[k]=1; out.push(r); });
+    (j.results||[]).forEach(x=>{ const n=usplit(x.title), r={mid:rel?(x.master_id||0):x.id,rid:rel?x.id:0,artist:n.artist,album:n.album,year:x.year||'',thumb:(x.cover_image&&!/spacer/.test(x.cover_image))?x.cover_image:(x.thumb||''),genre:agenre(n.artist,x.genre)}, k=ukey(r.artist,r.album); if(!n.artist||seen[k]) return; seen[k]=1; out.push(r); });
     S.u.res=out; S.u.err='';
   }catch(e){ if(my!==_uid) return; S.u.res=[]; S.u.err='Can’t reach Discogs. Check the wifi, or type it as Artist - Album.'; }
   S.u.busy=false; uRefreshList();
@@ -1486,10 +1494,10 @@ function tdSearchSoon(){ clearTimeout(_tdt); const q=(S.td.q||'').trim(); _tdid+
 async function tdSearch(q){
   const my=++_tdid, bar=/^\d{8,14}$/.test(q);
   try{
-    const j=bar?await dget('database/search?type=release&per_page=6&barcode='+q+(S.atype==='CD'?'&format=CD':'')):await dget('database/search?type=master&per_page=40&q='+encodeURIComponent(q));
+    const f=await dfind(q,bar,S.atype==='CD'?'&format=CD':''), j=f.j, rel=f.rel;
     if(my!==_tdid) return;
     const seen={}, out=[];
-    (j.results||[]).forEach(x=>{ const n=usplit(x.title), r={mid:bar?(x.master_id||0):x.id,rid:bar?x.id:0,artist:n.artist,album:n.album,year:x.year||'',thumb:(x.cover_image&&!/spacer/.test(x.cover_image))?x.cover_image:(x.thumb||''),genre:agenre(n.artist,x.genre)}, k=ukey(r.artist,r.album); if(!n.artist||seen[k]) return; seen[k]=1; out.push(r); });
+    (j.results||[]).forEach(x=>{ const n=usplit(x.title), r={mid:rel?(x.master_id||0):x.id,rid:rel?x.id:0,artist:n.artist,album:n.album,year:x.year||'',thumb:(x.cover_image&&!/spacer/.test(x.cover_image))?x.cover_image:(x.thumb||''),genre:agenre(n.artist,x.genre)}, k=ukey(r.artist,r.album); if(!n.artist||seen[k]) return; seen[k]=1; out.push(r); });
     S.td.res=out; S.td.err='';
   }catch(e){ if(my!==_tdid) return; S.td.res=[]; S.td.err='Can\u2019t reach Discogs. Check the wifi, or type the artist and album below.'; }
   S.td.busy=false; tdRefreshList();
