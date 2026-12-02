@@ -432,7 +432,7 @@ div.tile.done{cursor:default}
 .kt,.kcard[data-key]{user-select:none;-webkit-user-select:none}.kdrag{opacity:.3}.kdrop{outline:3px solid var(--fg);outline-offset:2px}.kdrop-b{box-shadow:0 -6px 0 -1px var(--fg)}.kdrop-a{box-shadow:0 6px 0 -1px var(--fg)}
 .drp .iimg{width:72px;height:56px}.drp .btn{min-height:60px}.camt{font-size:22px;font-weight:600}.drp .camb{min-height:96px}.camb{width:110px;padding:0;display:flex;align-items:center;justify-content:center}
 .eerr{margin:0;color:var(--bad);font-size:17px;font-weight:400}
-.upr{display:flex;align-items:flex-end;gap:10px;flex-wrap:nowrap;position:relative;padding-bottom:28px}.upr label{margin:0}.upr .pre{width:130px;display:block}.upr .pre input{font-size:22px;min-height:48px;padding-left:34px}.upr .pre b{font-size:20px;left:12px}#uchips{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin-left:auto;justify-content:flex-end}#uchips .reorder{margin:0;padding:0 12px;min-height:48px;display:flex;align-items:center;font-size:15px;border-radius:12px;white-space:nowrap}#uchips .uchips button{min-height:48px}#uchips .uchips b{font-size:18px}.ufs{position:absolute;left:0;bottom:0;font-size:15px;white-space:nowrap}.reorder{display:block;margin-top:14px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);color:var(--fg);font-size:19px;font-weight:700;text-align:center;text-decoration:none}
+.ucr{display:flex;align-items:center;gap:14px}.ucr label{margin:0;min-width:120px}.ucr .fmts{margin:0}.upr{display:flex;align-items:flex-end;gap:10px;flex-wrap:nowrap;position:relative;padding-bottom:28px}.upr label{margin:0}.upr .pre{width:130px;display:block}.upr .pre input{font-size:22px;min-height:48px;padding-left:34px}.upr .pre b{font-size:20px;left:12px}#uchips{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin-left:auto;justify-content:flex-end}#uchips .reorder{margin:0;padding:0 12px;min-height:48px;display:flex;align-items:center;font-size:15px;border-radius:12px;white-space:nowrap}#uchips .uchips button{min-height:48px}#uchips .uchips b{font-size:18px}.ufs{position:absolute;left:0;bottom:0;font-size:15px;white-space:nowrap}.reorder{display:block;margin-top:14px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);color:var(--fg);font-size:19px;font-weight:700;text-align:center;text-decoration:none}
 .howto{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--panel)}.howto summary{font-size:19px;font-weight:700;cursor:pointer}.howto ol{margin:10px 0 0;padding-left:22px;font-size:17px;line-height:1.45;color:var(--muted)}.howto li{margin-bottom:6px}.howto b{color:var(--fg)}
 .kt.open{border:1.5px dashed var(--line);background:none}.kt.open .kn{color:var(--muted)}.kt.open b{color:var(--muted);font-weight:500;font-style:italic}
 .kcard{display:flex;align-items:center;gap:14px;padding:12px 16px;margin-bottom:10px;border-radius:16px;border:1px solid var(--line);background:var(--panel)}
@@ -1588,7 +1588,7 @@ function vAddRec(){
     '</div><div class="dcol">'+
     '<div class="pair"><label>Genre<select id="agenre">'+sel(C.GENRES,(S.td&&S.td.genre)||L.genre,'Choose a genre')+'</select></label>'+fmt+'</div>';
   if(t==='Used'||t==='CD'||t==='New'){
-    const CO=['Mint','NM','VG+','VG','G'];
+    const CO=['M','NM','VG+','VG','G+','G','F','P'];
     body+=(t==='New'?'':'<div><label><span>Condition <span class="o">(optional)</span></span></label><div class="fmts" style="margin-top:7px">'+CO.map(x=>'<button data-act="acond" data-v="'+x+'" class="'+(S.acond===x?'on':'')+'">'+x+'</button>').join('')+'</div></div>')+
       '<div class="pair"><label>Price<span class="pre"><b>$</b><input id="aprice" inputmode="decimal" autocomplete="off"></span></label>'+
       '<div></div></div>';
@@ -1725,6 +1725,7 @@ function uPlan(){
   const p=S.u.pick, price=parseFloat(S.u.price), name='Used '+umoney(price), it=p.sq?sqItems().find(x=>x.id===p.sq):null, v=it?it.vars.find(x=>x.kind==='Used'&&x.price===price):null;
   return {price,name,it,v};
 }
+function uCondText(U){ return [U.cond?'Media '+U.cond:'',U.cover?'Cover '+U.cover:''].filter(Boolean).join(' / '); }
 function uCheck(){ const b=document.getElementById('urev'); if(b) b.disabled=!(/^\d{1,5}(\.\d{1,2})?$/.test(S.u.price||'')&&parseFloat(S.u.price)>0&&S.u.genre); }
 function vUsed(){
   const U=S.u, back=topHTML('Add a used record','uback');
@@ -1741,13 +1742,14 @@ function vUsed(){
     if(!it) lines.push('<li>Create the item <b>'+esc(p.artist+' – '+p.album)+'</b> with the variation <b>'+esc(P.name)+'</b>, stock 1.</li>');
     else if(P.v) lines.push('<li>Add 1 to <b>'+esc(P.name)+'</b> on <b>'+esc(it.artist+' – '+it.title)+'</b>. Stock goes from '+P.v.stock+' to '+(P.v.stock+1)+'.</li>');
     else lines.push('<li>Add a new variation <b>'+esc(P.name)+'</b> (stock 1) to the existing item <b>'+esc(it.artist+' – '+it.title)+'</b>. Nothing else on it changes.</li>');
-    lines.push('<li>Queue 1 label: '+esc(p.artist)+', '+esc(p.album)+', '+pr+(U.cond||U.notes?', '+esc([U.cond,U.notes].filter(Boolean).join(' · ')):'')+'.</li>');
+    lines.push('<li>Queue 1 label: '+esc(p.artist)+', '+esc(p.album)+', '+pr+(uCondText(U)||U.notes?', '+esc([uCondText(U),U.notes].filter(Boolean).join(' · ')):'')+'.</li>');
     return back+bannerHTML()+head+'<div class="uconf"><h3>Check before it goes to Square</h3><ol>'+lines.join('')+'</ol>'+(DEMO_NOTE())+'<div style="display:flex;gap:14px"><button class="btn ghost" data-act="uedit">Back</button><button class="btn go" data-act="uconfirm"'+(U.sending?' disabled':'')+'>Confirm and add</button></div></div>'; }
   const CO=['Mint','NM','VG+','VG','G'];
   return back+bannerHTML()+head+'<div class="form tight" style="max-width:none">'+
     '<div><div class="upr"><label>Price<span class="pre"><b>$</b><input id="uprice" inputmode="decimal" autocomplete="off" value="'+esc(U.price)+'"></span></label><div id="uchips">'+uChipsHTML()+'</div></div></div>'+
-    '<div class="pair"><label>Genre<select id="ugenre"><option value="">Choose a genre</option>'+C.GENRES.map(x=>'<option'+(x===U.genre?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'+
-    '<div><label><span>Condition <span class="o">(optional)</span></span></label><div class="fmts" style="margin-top:7px">'+CO.map(x=>'<button data-act="ucond" data-v="'+x+'" class="'+(U.cond===x?'on':'')+'">'+x+'</button>').join('')+'</div></div></div>'+
+    '<div><label>Genre<select id="ugenre"><option value="">Choose a genre</option>'+C.GENRES.map(x=>'<option'+(x===U.genre?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label></div>'+
+    '<div class="ucr"><label><span>Media <span class="o">(optional)</span></span></label><div class="fmts">'+CO.map(x=>'<button data-act="ucond" data-v="'+x+'" class="'+(U.cond===x?'on':'')+'">'+x+'</button>').join('')+'</div></div>'+
+    '<div class="ucr"><label><span>Cover <span class="o">(optional)</span></span></label><div class="fmts">'+CO.map(x=>'<button data-act="ucover" data-v="'+x+'" class="'+(U.cover===x?'on':'')+'">'+x+'</button>').join('')+'</div></div>'+
     '<label><span>Notes <span class="o">(optional, e.g. water damage on sleeve)</span></span><input id="unotes" autocomplete="off" value="'+esc(U.notes)+'"></label>'+
     '<div><button class="btn go" id="urev" data-act="ureview" disabled>Review</button></div></div>';
 }
@@ -3215,9 +3217,10 @@ document.addEventListener('click', async ev=>{
     else { const r=(U.shown||[])[+b.dataset.i]; if(r){ pk=Object.assign({},r); } }
     if(!pk) return;
     if(!pk.sq){ const it=sqItems().find(x=>(pk.mid&&x.mid===pk.mid)||ukey(x.artist,x.title)===ukey(pk.artist,pk.album)); if(it){ pk.sq=it.id; pk.genre=pk.genre||it.genre||''; } }
-    U.pick=pk; U.stage='form'; U.price=''; U.cond=null; U.notes=''; U.genre=pk.genre||''; U.info=null; render(); uCheck(); uInfo();
+    U.pick=pk; U.stage='form'; U.price=''; U.cond=null; U.cover=null; U.notes=''; U.genre=pk.genre||''; U.info=null; render(); uCheck(); uInfo();
     setTimeout(()=>{ const e=document.getElementById('uprice'); if(e) e.focus(); },60); }
   else if(a==='uchip'){ S.u.price=b.dataset.v; const e=document.getElementById('uprice'); if(e) e.value=S.u.price; uCheck(); }
+  else if(a==='ucover'){ S.u.cover=S.u.cover===b.dataset.v?null:b.dataset.v; document.querySelectorAll('[data-act=ucover]').forEach(x=>x.classList.toggle('on',x.dataset.v===S.u.cover)); }
   else if(a==='ucond'){ S.u.cond=S.u.cond===b.dataset.v?null:b.dataset.v; document.querySelectorAll('[data-act=ucond]').forEach(x=>x.classList.toggle('on',x.dataset.v===S.u.cond)); }
   else if(a==='ureview'){ S.u.stage='confirm'; render(); }
   else if(a==='uedit'){ S.u.stage='form'; render(); uCheck(); }
@@ -3227,12 +3230,12 @@ document.addEventListener('click', async ev=>{
     if(!it){ it={id:'sq'+Date.now(),mid:p.mid||0,artist:p.artist,title:p.album,genre:U.genre,last:P.price,vars:[]}; items.push(it); created=true; }
     if(v){ v.stock++; code=v.code; } else { code=uNextCode(); it.vars.push({name:P.name,kind:'Used',price:P.price,stock:1,code}); }
     it.last=P.price; if(!it.mid&&p.mid) it.mid=p.mid; if(!it.genre) it.genre=U.genre;
-    const notes=[U.cond,U.notes].filter(Boolean).join(' \u00b7 '), rec={code,artist:it.artist,title:it.title,genre:U.genre,price:P.price,notes};
+    const notes=[uCondText(U),U.notes].filter(Boolean).join(' \u00b7 '), rec={code,artist:it.artist,title:it.title,genre:U.genre,price:P.price,notes};
     const line=created?'Created '+it.artist+' \u2013 '+it.title+' with '+P.name+', stock 1.':(v?'Added 1 to '+P.name+' on '+it.artist+' \u2013 '+it.title+'.':'Added the variation '+P.name+' to '+it.artist+' \u2013 '+it.title+'.');
-    const d={type:'Used',artist:it.artist,album:it.title,genre:U.genre,format:'Vinyl',price:P.price,condition:U.cond||'',notes:U.notes,code,variation:P.name,discogsMaster:p.mid||'',createdItem:created};
+    const d={type:'Used',artist:it.artist,album:it.title,genre:U.genre,format:'Vinyl',price:P.price,condition:uCondText(U),notes:U.notes,code,variation:P.name,discogsMaster:p.mid||'',createdItem:created};
     submit('record','Added Used: '+it.artist+' - '+it.title+' ('+umoney(P.price)+')',d,true).then(ok=>{
       U.sending=false; if(!ok){ render(); return; }
-      LS.set(SQK,items); const u=LS.get('hd.used',[]); u.push({code,artist:it.artist,title:it.title,genre:U.genre,format:'Vinyl',price:P.price,condition:U.cond||'',notes:U.notes}); LS.set('hd.used',u);
+      LS.set(SQK,items); const u=LS.get('hd.used',[]); u.push({code,artist:it.artist,title:it.title,genre:U.genre,format:'Vinyl',price:P.price,condition:uCondText(U),notes:U.notes}); LS.set('hd.used',u);
       pqAdd(rec); U.done={line,label:rec}; U.stage='done'; render(); });
   }
   else if(a==='saveaddrec'){
