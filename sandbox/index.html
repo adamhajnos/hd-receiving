@@ -2368,7 +2368,7 @@ async function kegAuto(){
 }
 function keqHTML(cost){
   const f=SIZE[S.ksize||'1/6'], c=parseFloat(cost);
-  if(!(c>0)) return '<b>How the pour price works</b><br>Keg cost ÷ '+(POUR.div*f)+' + $'+POUR.plus+', rounded to the nearest $'+POUR.step.toFixed(2)+'. Example: $100 sixtel = $6.00. Half barrels: type the price yourself.';
+  if(!(c>0)) return '<b>How the pour price works</b><br>Keg cost ÷ '+(POUR.div*f)+' + $'+POUR.plus+', rounded to the nearest $'+POUR.step.toFixed(2)+'. Example: $100 sixtel = $6.00.';
   const raw=c/(POUR.div*f)+POUR.plus;
   return '<b>$'+c.toFixed(2)+' ÷ '+(POUR.div*f)+' + $'+POUR.plus+' = $'+raw.toFixed(2)+'</b> → rounds to <b>$'+pourPrice(c,S.ksize||'1/6').toFixed(2)+'</b>';
 }
@@ -2388,9 +2388,10 @@ function vRKeg(){
   L.map((k,i)=>'<div class="kcard" style="margin:0"><span class="kx" style="flex:1"><b>'+esc(k.beer)+'</b><span>'+esc(k.brewery)+'</span></span><span class="kp">'+kfmt(k.price)+'</span><button class="btn ghost" data-act="krm" data-n="'+i+'">Remove</button></div>').join('')+
   '<div class="pair"><label>Beer<input id="kbeer" autocomplete="off"></label><label>Brewery<input id="kbrew" autocomplete="off"></label></div>'+
   '<label class="half">Brewery city, state<input id="kcity" autocomplete="off" placeholder="Charleston, SC"></label>'+
-  '<label class="half">Sixtel (1/6 barrel) cost from the invoice<div class="pre"><b>$</b><input class="money" id="kcost" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></label>'+
+  '<div><label>Keg size</label><div class="fmts" style="margin-top:7px">'+[['1/6','Sixtel (1/6)'],['1/2','Half barrel (1/2)']].map(z=>'<button data-act="ksize" data-v="'+z[0]+'" class="'+((S.ksize||'1/6')===z[0]?'on':'')+'">'+z[1]+'</button>').join('')+'</div></div>'+
+  '<label class="half">Keg cost from the invoice<div class="pre"><b>$</b><input class="money" id="kcost" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></label>'+
   '<div class="keq" id="keq">'+keqHTML('')+'</div>'+
-  '<div style="display:flex;gap:12px;align-items:flex-end"><label style="flex:1">Price for a 12oz pour <span class="o">(filled in for you, you can change it)</span><div class="pre"><b>$</b><input class="money" id="kprice" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></label><button class="btn ghost" id="kadd" data-act="kadd" disabled>Add keg</button></div>'+
+  '<div style="display:flex;gap:12px;align-items:flex-end"><label style="flex:1">12oz pour price <span class="o">(filled in from the keg cost, you can change it)</span><div class="pre"><b>$</b><input class="money" id="kprice" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></label><button class="btn ghost" id="kadd" data-act="kadd" disabled>Add keg</button></div>'+
   '<div><button class="btn go" id="sub" data-act="savekegrecv" disabled>Put '+L.length+' keg'+(L.length===1?'':'s')+' on deck</button></div></div>';
 }
 
@@ -3352,7 +3353,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='bphoto'){ document.getElementById('bphotoin').click(); }
   else if(a==='bnext'){ S.rkDone=null; S.view='rcans'; render(); }
   else if(a==='kphoto'){ S.ksup=val('ksup'); document.getElementById('kphotoin').click(); }
-  else if(a==='kadd'){ const pr=parseFloat(val('kprice')); if(!(val('kbeer')&&val('kbrew')&&pr>0)) return; S.ksup=val('ksup'); (S.rk=S.rk||[]).push({beer:val('kbeer'),brewery:val('kbrew'),city:val('kcity'),price:pr}); if(val('kcity')){ const m=LS.get(BCK,{}); m[val('kbrew').toLowerCase()]=val('kcity'); LS.set(BCK,m); } render(); }
+  else if(a==='kadd'){ const pr=parseFloat(val('kprice')); if(!(val('kbeer')&&val('kbrew')&&pr>0)) return; S.ksup=val('ksup'); (S.rk=S.rk||[]).push({beer:val('kbeer'),brewery:val('kbrew'),city:val('kcity'),price:pr,size:S.ksize||'1/6',cost:parseFloat(val('kcost'))||0}); if(val('kcity')){ const m=LS.get(BCK,{}); m[val('kbrew').toLowerCase()]=val('kcity'); LS.set(BCK,m); } render(); }
   else if(a==='krm'){ S.ksup=val('ksup'); S.rk.splice(+b.dataset.n,1); render(); }
   else if(a==='savekegrecv'){
     const L=kegs(), sup=val('ksup'), ks=S.rk||[];
