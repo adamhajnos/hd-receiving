@@ -2306,10 +2306,10 @@ function kegSheetHTML(L){
     return wrap(['Move '+esc(k.beer),'Now on tap '+ks.from+'. Taps with a beer swap places.'],g,cancel); }
   if(ks.t==='qadd'){
     const f=(id,lab,ph,m)=>'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">'+lab+'</span><input id="'+id+'" class="pqs" placeholder="'+ph+'" autocomplete="off" autocapitalize="words"'+(m?' inputmode="'+m+'"':'')+'></label>';
-    return wrap(['Add a beer to On deck','Type it the way it is on Untappd. Price can wait.'],f('qb','Beer','Green Wizard')+f('qr','Brewery','Widowmaker Brewing')+f('qc','City (optional)','Braintree, MA')+f('qp','Price for a 12oz pour (optional)','$0.00','decimal'),cancel+'<button class="btn go" data-act="qsave">Add to On deck</button>'); }
+    return wrap(['Add a beer to On deck','Type it the way it is on Untappd. Price can wait.'],f('qb','Beer','Green Wizard')+f('qr','Brewery','Widowmaker Brewing')+'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">City (optional)</span>'+cityIn('qc','Start typing, like Bra','','pqs')+'</label>'+f('qp','Price for a 12oz pour (optional)','$0.00','decimal'),cancel+'<button class="btn go" data-act="qsave">Add to On deck</button>'); }
   if(ks.t==='info'){ const k=kfind(L,ks.key);
     const f=(id,lab,ph,v,m)=>'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">'+lab+'</span><input id="'+id+'" class="pqs" placeholder="'+ph+'" value="'+esc(v||'')+'" autocomplete="off"'+(m?' inputmode="'+m+'"':' autocapitalize="words"')+'></label>';
-    return wrap([esc(k.beer),esc(k.brewery)+' \u00b7 beer details'],f('ist','Style','Fruited Sour',k.style)+f('ici','City','Asheville, NC',k.city)+'<div class="pair">'+f('iab','ABV %','6.0',k.abv,'decimal')+f('ibu','IBU','',k.ibu,'numeric')+'</div>',cancel+'<button class="btn go" data-act="ksaveinfo" data-key="'+esc(k.key)+'">Save details</button>'); }
+    return wrap([esc(k.beer),esc(k.brewery)+' \u00b7 beer details'],f('ist','Style','Fruited Sour',k.style)+'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">City</span>'+cityIn('ici','Start typing, like Ash',k.city,'pqs')+'</label>'+'<div class="pair">'+f('iab','ABV %','6.0',k.abv,'decimal')+f('ibu','IBU','',k.ibu,'numeric')+'</div>',cancel+'<button class="btn go" data-act="ksaveinfo" data-key="'+esc(k.key)+'">Save details</button>'); }
   if(ks.t==='price'){ const k=kfind(L,ks.key);
     const chips=[5,5.5,6,6.5,7,7.5,8,9].map(v=>'<button data-act="kchip" data-v="'+v.toFixed(2)+'">$'+v.toFixed(2)+'</button>').join('');
     return wrap([esc(k.beer),esc(k.brewery)+' · price for a 12oz pour'],'<input class="kmoney" id="kpr" inputmode="decimal" placeholder="$0.00" value="'+esc(k.price||'')+'"><div class="kchips">'+chips+'</div>',cancel+'<button class="btn go" data-act="ksaveprice" data-key="'+esc(k.key)+'" data-n="'+ks.n+'">'+(ks.n?'Save and put on tap '+ks.n:'Save price')+'</button>'); }
@@ -2368,21 +2368,23 @@ async function kegAuto(){
 }
 const STATES={Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY'};
 let _cityT=null, _cityN=0;
-function cityOk(){ const v=((document.getElementById('kcity')||{}).value||'').trim(); return !v||v===S.kcityPick; }
-// Type "ral" and pick "Raleigh, NC" from the list, so the city is always spelled and formatted the same way.
-function citySearch(raw){
-  const sug=document.getElementById('kcsug'); if(!sug) return;
-  const parts=raw.split(','), q=parts[0].trim(), st=(parts[1]||'').trim().toLowerCase();
+// A city field: type "ral", pick "Raleigh, NC". Saved cities that already look like "City, ST" are accepted as they are.
+function cityIn(id,ph,val,cls){ return '<div class="cacw"><input id="'+id+'" data-city="1" data-init="'+esc(val||'')+'"'+(cls?' class="'+cls+'"':'')+' placeholder="'+esc(ph||'Start typing, like Ral')+'" value="'+esc(val||'')+'" autocomplete="off" autocapitalize="words"><div class="csug" hidden></div></div>'; }
+function cityValid(el){ const v=(el.value||'').trim(); return !v||v===el.dataset.pick||v===el.dataset.init; }
+function cityOk(){ const e=document.getElementById('kcity'); return !e||cityValid(e); }
+function cityBad(id){ const e=document.getElementById(id); if(!e||cityValid(e)) return false; toast('Pick the city from the list, or clear it'); e.focus(); return true; }
+function citySearch(inp){
+  const sug=inp.parentNode.querySelector('.csug'); if(!sug) return;
+  const raw=inp.value, parts=raw.split(','), q=parts[0].trim(), st=(parts[1]||'').trim().toLowerCase();
   if(q.length<2){ sug.hidden=true; sug.innerHTML=''; return; }
   const n=++_cityN;
   fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=20&countryCode=US&language=en&format=json').then(r=>r.json()).then(j=>{
     if(n!==_cityN) return;
     const seen={}, L=[];
     (j.results||[]).forEach(x=>{ const ab=STATES[x.admin1]; if(!ab||x.name.toLowerCase().indexOf(q.toLowerCase())!==0) return; if(st&&ab.toLowerCase().indexOf(st)!==0&&String(x.admin1).toLowerCase().indexOf(st)!==0) return; const v=x.name+', '+ab; if(!seen[v]){ seen[v]=1; L.push(v); } });
-    const el=document.getElementById('kcsug'); if(!el) return;
-    el.innerHTML=L.length?L.slice(0,6).map(v=>'<button type="button" data-act="kcpick" data-v="'+esc(v)+'">'+esc(v)+'</button>').join(''):'<div class="csugn">No match. Try the city name.</div>';
-    el.hidden=false;
-  }).catch(()=>{ const el=document.getElementById('kcsug'); if(el){ el.innerHTML='<div class="csugn">Can\u2019t look up cities right now. Leave it blank for now.</div>'; el.hidden=false; } });
+    sug.innerHTML=L.length?L.slice(0,6).map(v=>'<button type="button" data-act="kcpick" data-v="'+esc(v)+'">'+esc(v)+'</button>').join(''):'<div class="csugn">No match. Try the city name.</div>';
+    sug.hidden=false;
+  }).catch(()=>{ sug.innerHTML='<div class="csugn">Can’t look up cities right now. Clear it and add it later.</div>'; sug.hidden=false; });
 }
 function keqHTML(cost){
   const f=SIZE[S.ksize||'1/6'], c=parseFloat(cost);
@@ -2405,7 +2407,7 @@ function vRKeg(){
   supField('k',sup,S.ksup,S.kOther)+
   L.map((k,i)=>'<div class="kcard" style="margin:0"><span class="kx" style="flex:1"><b>'+esc(k.beer)+'</b><span>'+esc(k.brewery)+'</span></span><span class="kp">'+kfmt(k.price)+'</span><button class="btn ghost" data-act="krm" data-n="'+i+'">Remove</button></div>').join('')+
   '<div class="pair"><label>Beer<input id="kbeer" autocomplete="off"></label><label>Brewery<input id="kbrew" autocomplete="off"></label></div>'+
-  '<label class="half">Brewery city, state<div class="cacw"><input id="kcity" autocomplete="off" placeholder="Start typing, like Ral" value="'+esc(S.kcityPick||'')+'"><div class="csug" id="kcsug" hidden></div></div></label>'+
+  '<label class="half">Brewery city, state'+cityIn('kcity','Start typing, like Ral',S.kcityPick||'')+'</label>'+
   '<div><label>Keg size</label><div class="fmts" style="margin-top:7px">'+[['1/6','Sixtel (1/6)'],['1/2','Half barrel (1/2)']].map(z=>'<button data-act="ksize" data-v="'+z[0]+'" class="'+((S.ksize||'1/6')===z[0]?'on':'')+'">'+z[1]+'</button>').join('')+'</div></div>'+
   '<label class="half">Keg cost from the invoice<div class="pre"><b>$</b><input class="money" id="kcost" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></label>'+
   '<div class="keq" id="keq">'+keqHTML('')+'</div>'+
@@ -2652,7 +2654,7 @@ function postSheetHTML(){
     if(p.fallback) return wrap('Save the picture','Press and hold it, tap Save to Photos, then add it to your Instagram Story.','<div style="display:flex;justify-content:center">'+img(p.urls[0],520)+'</div>','<button class="btn go" data-act="pclose">Done</button>');
     return wrap('Post to Instagram?','New on tap: '+esc(kfind(kegs(),p.key).beer),
       '<div style="display:flex;gap:18px;align-items:flex-start">'+img(p.urls[0],400).replace('<img ','<img id="pimg" ')+'<div class="form" style="flex:1;gap:12px">'+
-        inp('pcity','Brewery city, state',p.city,'Charleston, SC',1)+'<div class="pair">'+inp('pstyle','Style',p.style,'IPA',1)+inp('pabv','ABV %',p.abv,'6.5',1)+'</div>'+
+        '<label style="flex:1">Brewery city, state'+cityIn('pcity','Start typing, like Cha',p.city)+'</label>'+'<div class="pair">'+inp('pstyle','Style',p.style,'IPA',1)+inp('pabv','ABV %',p.abv,'6.5',1)+'</div>'+
         '<p class="hint" style="margin:0">Fill in what’s missing. It’s remembered for next time.</p></div></div>',
       no+'<button class="btn ghost" data-act="psave">Save to Photos</button><button class="btn go" data-act="pshare">Share to Instagram</button>');
   }
@@ -2848,7 +2850,7 @@ async function tryLogin(){
 }
 function logout(){ if(C.TEST_SKIP&&DEMO){ S.view='home'; render(); return; } S.who=null; S.pin=''; S.entry=''; S.feed=[]; LS.set('hd.shift',null); S.view='login'; render(); }
 document.addEventListener('input',ev=>{
-  if(ev.target&&ev.target.id==='kcity'){ const v=ev.target.value; if(v.trim()!==S.kcityPick) S.kcityPick=''; clearTimeout(_cityT); _cityT=setTimeout(()=>citySearch(v),250); if(S.recheck) S.recheck(); }
+  if(ev.target&&ev.target.dataset&&ev.target.dataset.city){ const el=ev.target; if(el.value.trim()!==el.dataset.pick) el.dataset.pick=''; if(el.id==='kcity') S.kcityPick=cityValid(el)?el.value.trim():''; clearTimeout(_cityT); _cityT=setTimeout(()=>citySearch(el),250); if(S.recheck) S.recheck(); }
   if(ev.target&&ev.target.id==='rqq'){ S.rqq=ev.target.value; render(); const q=document.getElementById('rqq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } return; }
   if(ev.target&&ev.target.id==='crq'){ S.crq=ev.target.value; render(); const q=document.getElementById('crq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } return; }
   if(ev.target&&ev.target.id==='dq'){ S.dq=ev.target.value; render(); const q=document.getElementById('dq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } return; }
@@ -3015,6 +3017,7 @@ window.addEventListener('unhandledrejection',ev=>{ try{ const r=ev.reason; toast
 document.addEventListener('click', async ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return;
   const a=b.dataset.act; window.__lastAct=a;
+  { const cg={qsave:'qc',ksaveinfo:'ici',pshare:'pcity',psave:'pcity'}; if(cg[a]&&cityBad(cg[a])) return; }
   if(a==='fpwho'){ S.first.name=b.dataset.n; S.first.stage='new'; S.first.a=''; S.first.b=''; S.err=''; render(); }
   else if(a==='fpcancel'){ S.first=null; S.err=''; S.view='login'; render(); }
   else if(a==='fpback'){ const F=S.first; S.err=''; if(F.stage==='confirm'){ F.stage='new'; F.a=''; F.b=''; } else { F.stage='who'; F.a=''; } render(); }
@@ -3369,7 +3372,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='crm'){ S.csup=val('csup'); S.cs.items.splice(+b.dataset.n,1); render(); }
   else if(a==='savecans'){ const sup=val('csup'), it=S.cs.items;
     submit('stockrecv',(S.cmode==='other'?'Other stock':S.cmode==='snacks'?'Snacks':'Cans')+' received from '+sup+': '+it.map(x=>x.prod+' ('+x.qty+' '+x.unit.toLowerCase()+')').join(', '),{supplier:sup,items:it,photo:S.iphoto?S.iphoto.split(',')[1]:''},true).then(ok=>{ if(ok){ const n=it.length; S.cs=null; S.csup=''; S.iphoto=null; S.view='home'; render(); toast(n+' item'+(n===1?'':'s')+' logged ✓'); } }); }
-  else if(a==='kcpick'){ S.kcityPick=b.dataset.v; const i=document.getElementById('kcity'); if(i) i.value=S.kcityPick; const sg=document.getElementById('kcsug'); if(sg){ sg.hidden=true; sg.innerHTML=''; } if(S.recheck) S.recheck(); }
+  else if(a==='kcpick'){ const w=b.closest('.cacw'), i=w&&w.querySelector('input'); if(i){ i.value=b.dataset.v; i.dataset.pick=b.dataset.v; if(i.id==='kcity') S.kcityPick=b.dataset.v; } const sg=w&&w.querySelector('.csug'); if(sg){ sg.hidden=true; sg.innerHTML=''; } if(S.recheck) S.recheck(); }
   else if(a==='bphoto'){ document.getElementById('bphotoin').click(); }
   else if(a==='bnext'){ S.rkDone=null; S.view='rcans'; render(); }
   else if(a==='kphoto'){ S.ksup=val('ksup'); document.getElementById('kphotoin').click(); }
