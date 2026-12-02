@@ -526,6 +526,7 @@ div.tile.done{cursor:default}
 .drow.open{border:3px solid var(--accent)!important;border-left-width:3px!important;background:#FFF8F2;box-shadow:0 10px 28px rgba(0,0,0,.14)}.drow.open .dnm{font-size:30px}.drow.open .ddet{border-top:2px solid var(--accent)}
 #app:has(.drow.open) .drow:not(.open){opacity:.45}
 .ddet .dtop{display:flex;gap:22px;align-items:flex-start}.dphoto{flex:none;width:220px;height:220px;border-radius:14px;border:1px solid var(--line);background:#EDEDEB;overflow:hidden;position:relative;padding:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font:600 18px var(--display)}.dphoto img{width:100%;height:100%;object-fit:cover;display:block}.dphoto.none{border:2px dashed var(--line);background:none}.dzh{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font:600 14px var(--display);padding:4px 10px;border-radius:999px}
+.dkv{flex:1;min-width:0;margin:0;display:grid;grid-template-columns:max-content 1fr;gap:0 24px;align-self:stretch;align-content:center}.dkv dt{font:600 19px var(--display);color:var(--muted);padding:13px 0;border-bottom:1px solid var(--line)}.dkv dd{margin:0;font:700 23px var(--display);padding:11px 0;border-bottom:1px solid var(--line);display:flex;align-items:center}.dkv dt:nth-last-of-type(1),.dkv dd:last-child{border-bottom:0}.dkv .lnk{font-size:23px}
 .dwho{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}.dwho .dfacts{grid-template-columns:repeat(2,auto);border-bottom:0;padding:0}.dwho .dct{border-bottom:0;padding:0}
 header .who{align-items:stretch}header .who .signout{min-height:0}
 </style>
@@ -1919,7 +1920,10 @@ function dDetail(x){
   else act='<span class="hint">Finished.</span>';
   const undo=(mgr&&!cf&&x.hist&&x.hist.length&&st!=='Done'&&!x.hasCard)?'<button class="lnk" data-act="dundo" data-id="'+x.id+'">Undo last step</button>':'';
   const ph=x.photoData||(S.dph||{})[x.id]; const photo=ph?'<button class="dphoto" data-act="dzoom" data-id="'+x.id+'" aria-label="Enlarge the drop-off photo"><img alt="Photo taken at drop-off" src="'+esc(ph)+'"><span class="dzh">Tap to enlarge</span></button>':(x.hasPhoto?'<span class="dphoto ld">Loading photo\u2026</span>':'<span class="dphoto none">No photo was taken</span>');
-  return '<div class="ddet"><div class="dtop">'+photo+'<div class="dwho">'+contact+'<dl class="dfacts"><div><dt>Dropped off</dt><dd>'+esc(dWhen(x.ts))+'</dd></div><div><dt>By</dt><dd>'+esc(x.who)+'</dd></div><div><dt>Paid in</dt><dd>'+esc(tc(pay))+'</dd></div><div><dt>Unwanted records</dt><dd>'+(x.left==='Donate'?'Donate':'Return')+'</dd></div></dl></div></div><div class="dact">'+act+undo+'</div></div>';
+  const kv=[];
+  if(mgr&&!x.legacy){ kv.push(['Phone',x.phone?'<a class="lnk" href="tel:'+esc(x.phone.replace(/\D/g,''))+'">'+esc(x.phone)+'</a>':'<span class="hint">None</span>']); kv.push(['Email',x.email?'<a class="lnk" href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a>':'<span class="hint">None</span>']); }
+  kv.push(['Dropped off',esc(dWhen(x.ts))+' by '+esc(x.who)]); kv.push(['Paid in',esc(tc(pay))]); kv.push(['Unwanted records',x.left==='Donate'?'Donate':'Return']);
+  return '<div class="ddet"><div class="dtop">'+photo+'<dl class="dkv">'+kv.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl></div><div class="dact">'+act+undo+'</div></div>';
 }
 /* ---------- receive records ---------- */
 const tc=x=>String(x||'').toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase());
