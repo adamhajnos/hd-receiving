@@ -1007,7 +1007,7 @@ function vHome(){
     const started = Object.keys(LS.get('hd.open.'+today(),{})).length;
     return headerHTML()+bannerHTML()+noteHTML()+'<button class="openbig" data-act="go:opening">'+(started?'Continue opening':'Open')+'</button>';
   }
-  const tile=(act,t,s,i,n)=>'<button class="tile" data-act="'+act+'">'+(n?'<span class="nbadge" aria-label="'+n+' need attention">'+n+'</span>':'')+'<span class="t">'+ic(i)+'<span class="tt"><span class="tn">'+t+'</span><span class="s">'+(s||'\u00a0')+'</span></span></span></button>';
+  const tile=(act,t,s,i,n)=>'<button class="tile" data-act="'+act+'">'+(n?'<span class="nbadge" aria-label="'+n+' need attention">'+n+'</span>':'')+'<span class="t">'+ic(i)+'<span class="tt"><span class="tn">'+t+'</span>'+(s===null?'':'<span class="s">'+(s||'\u00a0')+'</span>')+'</span></span></button>';
   const soon=(t,d)=>'<div class="tile soon" aria-disabled="true"><span class="t">'+t+'</span><span class="s">'+(d?d+' \u00b7 ':'')+'Soon</span></div>';
   const dr=S.feed.filter(e=>e.task==='dropoff').length, cl=latest('closing'), op=latest('opening')||{ts:new Date().toISOString()};
   const openTile='<div class="tile pill done" aria-label="Opening done"><span class="t">'+ic('sun')+'<span>Open</span></span><span class="s">Done \u00b7 '+fmtTime(op.ts)+'</span></div>';
@@ -1019,7 +1019,7 @@ function vHome(){
     cat('Inventory',tile('go:addrecord','Add inventory','Records, CDs, merch and snacks','addrec')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
     cat('Beer/HEMP',tile('go:kegs','Beer menu','What is on tap, with prices. Kick a keg or put one on tap','bmenu')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','addrec')+tile('go:beerreq','Request a beer','Tell the managers what to order','request'))+
     cat('Customers',tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'obox')+(isMgr()?tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()):''))+
-    cat('Shop',tile('go:note','Note for next shift','Leave a heads-up for whoever opens','note')+tile('go:supplies','Supplies','Mark what is low or out','bag')+(isMgr()?tile('go:cash','Register count','History of open and close counts','cash'):'')+tile('go:issue','Report an issue','Flag a problem for the manager','issue')+tile('feat','Request a feature','Or report a bug in Backstage','bulb'))+'</div>';
+    cat('Shop',tile('go:note','Note for next shift',null,'note')+tile('go:supplies','Supplies',null,'bag')+(isMgr()?tile('go:cash','Register count',null,'cash'):'')+tile('go:issue','Report an issue',null,'issue')+tile('feat','Request a feature',null,'bulb'))+'</div>';
 }
 function topHTML(t,act,right,nohome){ return '<div class="top"><button class="btn ghost" data-act="'+(act||'home')+'">\u2039 Back</button><h2>'+ic(TOPIC[t]||'')+'<span>'+t+'</span></h2>'+(right||'')+'</div>'; }
 
