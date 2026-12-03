@@ -608,12 +608,15 @@ window.HD_CONFIG = {
     { t: "Cash moved to the deposit (enter 0 if none)", amount: true },
     { t: "Scan the Trove", trove: true },
     { t: "Plug the beer taps" },
-    { t: "Sweep the floor" },
     { t: "Spot-clean the taps" },
+    { t: "Empty the sink waste" },
     { t: "Wipe the counter" },
-    { t: "Empty the trash and replace the bags" },
-    { t: "Tidy the bins (push records back to reset)" },
-    { t: "Turn off the lights" },
+    { t: "Sweep the floor" },
+    { t: "Put back the record that was playing" },
+    { t: "Turn off the turntable and receiver" },
+    { t: "Make sure the record bins are even and pushed back to their starting positions" },
+    { t: "Take the trash to the back door and replace with new bags" },
+    { t: "Turn off all lights except the overhead" },
     { t: "Pour your shifty" },
     { t: "Clock out with Square" }
   ],
@@ -1427,12 +1430,10 @@ function vOpening(){
         '<button class="ob c '+(st.s==='cant'?'on':'')+'" data-act="ocant" data-i="'+i+'">Can\u2019t</button>';
     return '<div class="orow '+cls+'"><div class="otop"><span class="otitle">'+esc(s.t)+'</span><div class="obtns">'+btns+'</div></div>'+extra+'</div>';
   });
-  const cl=S.flow==='closing', SPLIT=6, pg=cl?(S.opage||0):0;
-  const shown=cl?(pg===0?rows.slice(0,SPLIT):rows.slice(SPLIT)).join(''):rows.join('');
+  const cl=S.flow==='closing';
+  const shown=rows.join('');
   const fin='<button class="btn go" id="fin" data-act="finishopen" '+(left||S.busy?'disabled':'')+'>'+(left?left+' left':'Complete')+'</button><span class="hint" id="need">'+esc(neededText())+'</span>';
-  const foot=!cl?'<div style="display:flex;align-items:center;gap:18px">'+fin+'</div>'
-    : pg===0?'<div class="opg"><button class="btn go" data-act="opage" data-v="1">Next \u203a</button><span class="hint">'+left+' left</span><span class="pgn">Page 1 of 2</span></div>'
-    : '<div class="opg"><button class="btn ghost" data-act="opage" data-v="0">\u2039 Previous</button>'+fin+'<span class="pgn">Page 2 of 2</span></div>';
+  const foot='<div style="display:flex;align-items:center;gap:18px">'+fin+'</div>';
   return topHTML(cl?'Close':'Open')+bannerHTML()+'<div class="steps'+(cl?' cmp':'')+'" style="max-width:none">'+shown+'</div>'+foot;
 }
 
