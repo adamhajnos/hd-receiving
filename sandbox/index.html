@@ -1825,9 +1825,9 @@ function vSupplies(){
   const row=(x,i)=>{ const lo=supLow(x);
     const ctl=x.t==='c'
       ? '<span class="rbs"><button class="rb" data-act="scnt" data-i="'+i+'" data-d="-1" aria-label="One less">−</button><span class="snum1"><b>'+x.c+'</b> '+esc(x.u||'left')+'</span><button class="rb" data-act="scnt" data-i="'+i+'" data-d="1" aria-label="One more">+</button></span>'
-      : '<button class="btn '+(x.r?'go':'ghost')+'" data-act="sreq" data-i="'+i+'">'+(x.r?'Restock':'Request restock')+'</button>';
+      : '<button class="btn '+(x.r?'go':'ghost')+'" data-act="sreq" data-i="'+i+'">'+(x.r?'Receive stock':'Request restock')+'</button>';
     const pick=S.sden&&S.sden.i===i&&!x.r ? '<div class="sdn"><b>What do we need?</b><div class="fmts">'+supD(x).map(d=>'<button data-act="sden" data-v="'+d+'" class="'+(S.sden.sel.includes(d)?'on':'')+'">'+d+'</button>').join('')+'</div><button class="btn go" data-act="sdsend"'+(S.sden.sel.length?'':' disabled')+'>Send request</button><button class="lnk" data-act="sdcancel">Cancel</button></div>' : '';
-    return '<div class="sli'+(lo?' lo':'')+'"><span class="sn">'+esc(x.n)+'</span><span>'+(lo?'<span class="chip">'+(x.t==='c'?'Reorder':'Requested'+(x.rts?' '+dShort(x.rts):'')+(x.need&&x.need.length?': '+x.need.join(', '):''))+'</span>':'')+'</span>'+ctl+'</div>'+pick; };
+    return '<div class="sli'+(lo?' lo':'')+'"><span class="sn">'+esc(x.n)+'</span><span>'+(lo?'<span class="chip">'+(x.t==='c'?'Reorder':'Requested on '+dShort(x.rts||new Date().toISOString())+(x.need&&x.need.length?': '+x.need.join(', '):''))+'</span>':'')+'</span>'+ctl+'</div>'+pick; };
   let out='';
   SUPCATS.forEach(c=>{ const items=L.map((x,i)=>[x,i]).filter(p=>p[0].k===c&&(f==='all'||supLow(p[0])));
     if(items.length) out+='<div class="shead">'+c+'</div>'+items.map(p=>row(p[0],p[1])).join(''); });
@@ -3167,8 +3167,8 @@ document.addEventListener('click', async ev=>{
     if(!was&&supLow(x)){ submit('supplies','Low: '+x.n+' ('+x.c+' '+(x.u||'left')+'). Included in the evening supplies email.',{item:x.n,count:x.c,reorderAt:x.m},true); } }
   else if(a==='sden'){ const v=b.dataset.v, A=S.sden.sel, k=A.indexOf(v); if(k<0) A.push(v); else A.splice(k,1); const O=SUPOPT[sups()[S.sden.i].n]; A.sort((x,y)=>O.indexOf(x)-O.indexOf(y)); render(); }
   else if(a==='sdcancel'){ S.sden=null; render(); }
-  else if(a==='sdsend'){ const L=sups(), x=L[S.sden.i]; x.r=true; x.need=S.sden.sel.slice(); S.sden=null; supSave(L); render(); submit('supplies','Restock requested: '+x.n+' ('+x.need.join(', ')+'). Included in the evening supplies email.',{item:x.n,request:true,need:x.need},true); }
-  else if(a==='sreq'){ const L=sups(), x=L[+b.dataset.i]; if(supD(x)&&!x.r){ S.sden={i:+b.dataset.i,sel:[]}; render(); return; } x.r=!x.r; if(!x.r) x.need=null; supSave(L); render();
+  else if(a==='sdsend'){ const L=sups(), x=L[S.sden.i]; x.r=true; x.rts=new Date().toISOString(); x.need=S.sden.sel.slice(); S.sden=null; supSave(L); render(); submit('supplies','Restock requested: '+x.n+' ('+x.need.join(', ')+'). Included in the evening supplies email.',{item:x.n,request:true,need:x.need},true); }
+  else if(a==='sreq'){ const L=sups(), x=L[+b.dataset.i]; if(supD(x)&&!x.r){ S.sden={i:+b.dataset.i,sel:[]}; render(); return; } x.r=!x.r; x.rts=x.r?new Date().toISOString():''; if(!x.r) x.need=null; supSave(L); render();
     if(x.r) submit('supplies','Restock requested: '+x.n+'. Included in the evening supplies email.',{item:x.n,request:true},true); else submit('supplies','Restocked: '+x.n,{item:x.n,cancelled:true},true); }
   else if(a==='smin'){ const L=sups(), x=L[+b.dataset.i]; x.m=Math.max(0,x.m+(+b.dataset.d)); supSave(L); render(); }
   else if(a==='scat'){ S.scat=b.dataset.v; render(); }
