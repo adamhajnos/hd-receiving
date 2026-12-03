@@ -15,7 +15,7 @@ var SHEET_ID = '';
 function ss_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive(); }
 
 var TABS = {
-  Staff:    ['Name', 'PIN', 'Role'],
+  Staff:    ['Name', 'PIN', 'Role', 'Email'],
   Trove:    ['Artist', 'Title', 'Location', 'Price', 'Cover URL', 'Code', 'Genre', 'Status', 'Listed'],
   Log:      ['Timestamp', 'Date', 'Who', 'Task', 'Summary', 'Data (JSON)'],
   Opening:  ['Timestamp', 'Who', 'Amounts', 'Steps done', 'Could not do (step: reason)', 'Register note'],
@@ -64,6 +64,10 @@ function doPost(e) {
     else if (req.action === 'kegsquare') { try { out = kegSquare_(req); } catch (e) { out = { ok: false, note: String(e.message || e).slice(0, 200) }; } }
     else if (req.action === 'kegload') out = { ok: true, list: kegLoad_() };
     else if (req.action === 'droplist') out = { ok: true, drops: dropList_() };
+    else if (req.action === 'staffmailinfo') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, info: staffMailInfo_() }; }
+    else if (req.action === 'staffmail') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, sent: staffMail_(req, who) }; }
+    else if (req.action === 'creditlist') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, list: creditList_() }; }
+    else if (req.action === 'credithist') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, hist: creditHist_(req.ids) }; }
     else if (req.action === 'dropphoto') out = { ok: true, photo: dropPhoto_(req) };
     else if (req.action === 'dropupdate') out = { ok: true, drop: dropUpdate_(req, who) };
     else if (req.action === 'coverset') out = { ok: true, saved: coverSet_(req.entries) };
@@ -242,6 +246,11 @@ function scanInvoice_(req) {
     'Product text looks like "Brewery-Beer Name 1/6 bbl" and may be cut off at the edge of the photo. If a name is cut off or abbreviated, use the matching entry from this known list (its exact beer and brewery spelling) when one clearly matches; otherwise give what is visible. Known beers (beer | brewery):\n' +
     String(req.known || '').slice(0, 4000);
   if (req.mode === 'cans' || req.mode === 'snacks') prompt = itemsPrompt_(req.mode);
+  if (req.mode === 'beer') prompt = 'This is a photo of a beer distributor delivery invoice. It may list kegs, cans or packs, or both. Return ONLY JSON: ' +
+    '{"supplier":string,"invoice":string,"kegs":[{"brewery":string,"beer":string,"size":string,"cost":number}],"items":[{"product":string,"brand":string,"type":"Beer"|"HEMP"|"Soda"|"Water"|"Other","qty":number,"unit":"Cases"|"Packs"}]}. ' +
+    'kegs: only keg lines (1/6 bbl, 1/4 bbl, 1/2 bbl and similar) that are being delivered, with a price, NOT crossed out or struck through. Exclude lines starting "Empty" (returned kegs), key deposits, deposits, deposit credits, totals. cost is ONLY the keg price (the PRICE column), never a deposit or credit. size like "1/6 bbl". Product text looks like "Brewery-Beer Name 1/6 bbl". ' +
+    'items: every other product being delivered, such as cases or packs of cans or bottles, HEMP drinks, soda, water. qty is how many cases or packs shipped (the quantity column, not the price). product is the product name without the pack size. brand is the brewery or maker, else an empty string. unit is "Cases" for case lines and "Packs" for 4-pack, 6-pack or similar. Skip crossed out lines, deposits, fees, taxes, discounts, empties and totals. ' +
+    'Use an empty array for kegs or items when the invoice has none. If a keg name is cut off or abbreviated, use the matching entry from this known list (its exact beer and brewery spelling) when one clearly matches. Known beers (beer | brewery):\n' + String(req.known || '').slice(0, 4000);
   if (req.mode === 'order') prompt = 'This is a photo of an Alliance Entertainment invoice. Return ONLY JSON: {"invoice":string}. invoice is the invoice or order number printed near the top, usually PLS followed by digits. Return it exactly as printed.';
   var props = PropertiesService.getScriptProperties();
   var model = props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
@@ -408,7 +417,7 @@ function logEntry_(req, who) {
   var task = clean_(req.task), summary = clean_(req.summary);
   var d = req.data || {};
   if (['opening', 'closing', 'cash', 'dropoff', 'request', 'note', 'issue', 'record', 'receive',
-       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv'].indexOf(task) < 0) throw new Error('Unknown task');
+       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv', 'beerreq', 'noteclear'].indexOf(task) < 0) throw new Error('Unknown task');
   if (!who) throw new Error('Missing name');
 
   var lock = LockService.getScriptLock();
@@ -429,10 +438,15 @@ function logEntry_(req, who) {
       if ((d.cant || []).length) { try { skipEmail_(task, who, now, tz, d.cant); } catch (e) { /* an alert problem must never block open/close */ } }
     } else if (task === 'note') {
       if (!summary) throw new Error('Empty note');
+    } else if (task === 'noteclear') {
+      /* just a log line: latestNote_ stops at it */
     } else if (task === 'issue') {
       var url = d.photo ? saveIssuePhoto_(String(d.photo), now, tz) : '';
       sheet_(ss, 'Issues').appendRow([now, who, clean_(d.type), clean_(d.details), url, 'Open']);
       try { issueEmail_(who, now, tz, d, url); } catch (e) { /* an email problem must never block a report */ }
+    } else if (task === 'beerreq') {
+      if (!clean_(d.beer)) throw new Error('Missing beer');
+      try { beerReqEmail_(who, now, tz, d); } catch (e) { /* an email problem must never block the request */ }
     } else if (task === 'cash') {
       sheet_(ss, 'Cash').appendRow([now, who, money_(d.drawer), money_(d.deposit), clean_(d.note), 'Count', '']);
     } else if (task === 'request') {
@@ -495,6 +509,8 @@ function sendAutoEmail_(m, task, who) {
   var opts = { name: task === 'dropoff' ? 'HD ' + (m.shop || myShop_()) : 'Hunky Dory Records' };
   var reply = props.getProperty('SHOP_EMAIL') || String(m.replyTo || '').trim();
   if (reply && /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(reply)) opts.replyTo = reply;
+  var cc = String(m.cc || '').trim();
+  if (cc && /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(cc)) opts.cc = cc;
   MailApp.sendEmail(to, subject, body, opts);
 }
 
@@ -513,6 +529,20 @@ function issueEmail_(who, now, tz, d, url) {
     (url ? 'Photo: ' + url + '\n' : '') +
     '\nIt is also logged in the Issues tab of the HD Ops sheet.';
   MailApp.sendEmail(to, 'HD Backstage issue: ' + type + ' (' + who + ')', body, { name: 'HD Backstage' });
+}
+
+/**
+ * Emails managers when staff request a beer (a specific beer or a style) so they know what to order.
+ * Recipients: Script Property BEER_REQUEST_TO (comma separated), else REGISTER_ALERT_TO, else the script owner.
+ */
+function beerReqEmail_(who, now, tz, d) {
+  var props = PropertiesService.getScriptProperties();
+  var to = props.getProperty('BEER_REQUEST_TO') || props.getProperty('REGISTER_ALERT_TO') || Session.getEffectiveUser().getEmail();
+  if (!to) return;
+  var beer = clean_(d.beer), kind = clean_(d.kind) || 'A specific beer', note = clean_(d.note);
+  var body = who + ' requested a beer at ' + myShop_() + ', ' + Utilities.formatDate(now, tz, 'EEE MMM d, h:mm a') + '.\n\n' +
+    kind + ': ' + beer + '\n' + (note ? 'Notes: ' + note + '\n' : '') + '\nIt is also in the Log tab of the HD Ops sheet.';
+  MailApp.sendEmail(to, 'Beer request: ' + beer + ' (' + who + ')', body, { name: 'HD Backstage' });
 }
 
 /**
@@ -558,6 +588,7 @@ function latestNote_() {
   var from = Math.max(2, last - 199);
   var rows = sh.getRange(from, 1, last - from + 1, 5).getValues();
   for (var i = rows.length - 1; i >= 0; i--) {
+    if (rows[i][3] === 'noteclear') return null;
     if (rows[i][3] === 'note' && Date.now() - new Date(rows[i][0]).getTime() < 36 * 3600 * 1000) {
       return { ts: new Date(rows[i][0]).toISOString(), who: rows[i][2], text: String(rows[i][4]) };
     }
@@ -1909,7 +1940,101 @@ function dropIssueCard_(row, id) {
       activate_activity_details: { amount_money: { amount: cents, currency: 'USD' }, buyer_payment_instrument_ids: ['hd-dropoff-' + id], reference_id: id } } });
     row[DR.CARDOK] = new Date();
   }
+  try { dropLinkCustomer_(row, gid); } catch (e) { /* card is issued; linking only helps the Store credit page */ }
   return { gid: gid, gan: gan, amount: cents / 100 };
+}
+
+/** Staff sheet: Name, PIN, Role, Email. Returns people who have an email and the names that do not. */
+function staffMailInfo_() {
+  var sh = ss_().getSheetByName('Staff'), people = [], missing = [];
+  if (!sh || sh.getLastRow() < 2) return { count: 0, missing: [] };
+  sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (r) {
+    var nm = String(r[0] || '').trim(), em = String(r[3] || '').trim();
+    if (!nm) return;
+    if (/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(em)) people.push({ name: nm, email: em }); else missing.push(nm);
+  });
+  return { count: people.length, missing: missing, people: people };
+}
+
+/** Managers only. mode 'group' = one email to everyone (addresses hidden in Bcc); 'each' = a separate email per person. */
+function staffMail_(req, who) {
+  var subject = String(req.subject || '').trim().slice(0, 150), body = String(req.message || '').trim().slice(0, 5000), mode = req.mode === 'each' ? 'each' : 'group';
+  if (!subject || !body) throw new Error('Add a subject and a message');
+  var info = staffMailInfo_(), people = info.people || [];
+  if (!people.length) throw new Error('No staff emails on file yet');
+  if (MailApp.getRemainingDailyQuota() < (mode === 'each' ? people.length : 1)) throw new Error('Not enough email left for today');
+  var props = PropertiesService.getScriptProperties(), reply = props.getProperty('SHOP_EMAIL') || Session.getEffectiveUser().getEmail();
+  var opts = { name: 'Hunky Dory Records', replyTo: reply }, sign = '\n\n' + who + ', Hunky Dory';
+  if (mode === 'each') {
+    people.forEach(function (p) { MailApp.sendEmail(p.email, subject, 'Hi ' + firstName_(p.name) + ',\n\n' + body + sign, opts); });
+  } else {
+    opts.bcc = people.map(function (p) { return p.email; }).join(',');
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), subject, body + sign, opts);
+  }
+  sheet_(ss_(), 'Log').appendRow([new Date(), Utilities.formatDate(new Date(), ss_().getSpreadsheetTimeZone(), 'yyyy-MM-dd'), who, 'staffmail', 'Emailed all staff (' + mode + '): ' + subject, JSON.stringify({ count: people.length })]);
+  return people.length;
+}
+
+/** Store credit page: every active Square gift card, grouped by the customer it is linked to, plus loyalty points. Managers only. */
+function creditList_() {
+  var cards = [], cur = '', n = 0;
+  do {
+    var j = sq_('GET', '/v2/gift-cards?state=ACTIVE&limit=200' + (cur ? '&cursor=' + encodeURIComponent(cur) : ''));
+    cards = cards.concat(j.gift_cards || []); cur = j.cursor || ''; n++;
+  } while (cur && n < 10);
+  var ids = {};
+  cards.forEach(function (c) { (c.customer_ids || []).forEach(function (i) { ids[i] = 1; }); });
+  var cust = {}, idList = Object.keys(ids);
+  if (idList.length) {
+    for (var k = 0; k < idList.length; k += 100) {
+      var r = sq_('POST', '/v2/customers/bulk-retrieve', { customer_ids: idList.slice(k, k + 100) }).responses || {};
+      Object.keys(r).forEach(function (i) { if (r[i].customer) cust[i] = r[i].customer; });
+    }
+  }
+  var pts = {};
+  try {
+    var lc = '', m = 0;
+    do {
+      var lj = sq_('POST', '/v2/loyalty/accounts/search', { query: {}, limit: 200, cursor: lc || undefined });
+      (lj.loyalty_accounts || []).forEach(function (a) { if (a.customer_id) pts[a.customer_id] = a.balance || 0; });
+      lc = lj.cursor || ''; m++;
+    } while (lc && m < 10);
+  } catch (e) { /* loyalty may not be enabled; balances still show */ }
+  var out = {};
+  cards.forEach(function (c) {
+    var cid = (c.customer_ids || [])[0] || '', key = cid || ('card-' + c.id), u = cust[cid] || {};
+    if (!out[key]) {
+      var nm = ((u.given_name || '') + ' ' + (u.family_name || '')).trim();
+      out[key] = { id: key, name: nm || (cid ? (u.email_address || 'Square customer') : 'Card …' + String(c.gan || '').slice(-4)), phone: u.phone_number || '', email: u.email_address || '', bal: 0, pts: pts[cid] || 0, cards: [] };
+    }
+    out[key].bal += Number((c.balance_money || {}).amount || 0) / 100; out[key].cards.push(c.id);
+  });
+  return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return b.bal - a.bal; });
+}
+
+function creditHist_(cardIds) {
+  var out = [];
+  (cardIds || []).slice(0, 5).forEach(function (id) {
+    var j = sq_('GET', '/v2/gift-cards/activities?gift_card_id=' + encodeURIComponent(id) + '&limit=50');
+    (j.gift_card_activities || []).forEach(function (a) {
+      var d = a.activate_activity_details || a.load_activity_details || a.redeem_activity_details || a.adjust_increment_activity_details || a.adjust_decrement_activity_details || a.refund_activity_details || {};
+      var amt = Number((d.amount_money || {}).amount || 0) / 100, t = a.type, neg = t === 'REDEEM' || t === 'ADJUST_DECREMENT';
+      var label = { ACTIVATE: 'Store credit issued', LOAD: 'Store credit added', REDEEM: 'Used at the register', REFUND: 'Refunded to the card', ADJUST_INCREMENT: 'Adjusted up', ADJUST_DECREMENT: 'Adjusted down' }[t];
+      if (label) out.push({ ts: a.created_at, d: label, a: neg ? -amt : amt });
+    });
+  });
+  return out.sort(function (a, b) { return a.ts < b.ts ? -1 : 1; });
+}
+
+/** Links a new gift card to the Square customer (found by email, else created) so the Store credit page can find it. */
+function dropLinkCustomer_(row, gid) {
+  var email = String(row[DR.EMAIL] || '').trim(), cid = '';
+  if (email) { var f = sq_('POST', '/v2/customers/search', { query: { filter: { email_address: { exact: email } } } }).customers || []; if (f.length) cid = f[0].id; }
+  if (!cid) {
+    var nm = String(row[DR.NAME] || '').trim().split(/\s+/), ph = String(row[DR.PHONE] || '').replace(/\D/g, '');
+    cid = sq_('POST', '/v2/customers', { idempotency_key: 'hd-drop-cust-' + row[DR.ID], given_name: nm.shift() || '', family_name: nm.join(' '), email_address: email || undefined, phone_number: ph.length >= 10 ? '+1' + ph.slice(-10) : undefined, reference_id: String(row[DR.ID]) }).customer.id;
+  }
+  sq_('POST', '/v2/gift-cards/' + gid + '/link-customer', { customer_id: cid });
 }
 
 function dropMoney_(n) { return '$' + Number(n).toFixed(2); }
@@ -1928,7 +2053,7 @@ function sendDropCard_(row, card) {
   var gan = String(card.gan || '').replace(/(\d{4})(?=\d)/g, '$1 '), shop = row[DR.SHOP] || myShop_();
   sendAutoEmail_({ shop: shop, to: row[DR.EMAIL], subject: 'Your HD ' + shop + ' store credit: ' + dropMoney_(card.amount),
     body: 'Hi ' + firstName_(row[DR.NAME]) + ',\n\nYour store credit is ready: ' + dropMoney_(card.amount) + ' at HD ' + shop + '.\n\nGift card number: ' + gan +
-      '\n\nGive this number to us at the register and we will take it off your total. Keep this email; it is your gift card.\n\nHD ' + shop + '' }, 'dropoff', 'Backstage');
+      '\n\nGive this number to us at the register and we will take it off your total. Keep this email; it is your gift card.\n\nHD ' + shop + '', cc: PropertiesService.getScriptProperties().getProperty('DROPOFF_CARD_CC') || 'hunkydoryraleigh@gmail.com' }, 'dropoff', 'Backstage');
 }
 
 /** Shared album-cover links so every iPad looks a cover up once, ever. */

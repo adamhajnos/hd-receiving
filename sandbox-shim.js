@@ -32,7 +32,7 @@ function serve(req){
   if(a==='today'){
     const e=db.log.filter(x=>x.date===today()).map(x=>({ts:x.ts,who:x.who,task:x.task,summary:x.summary}));
     if(!e.some(x=>x.task==='opening')) e.unshift({ts:new Date(Date.now()-3*3600e3).toISOString(),who:'Adam',task:'opening',summary:'Opened (sandbox: opening skipped).'});
-    const notes=db.log.filter(x=>x.task==='note'), n=notes[notes.length-1];
+    const lc=db.log.filter(x=>x.task==='noteclear').pop(), notes=db.log.filter(x=>x.task==='note'&&(!lc||x.ts>lc.ts)), n=notes[notes.length-1];
     return {ok:true,entries:e,note:n?{ts:n.ts,who:n.who,text:n.summary}:null};
   }
   if(a==='trove') return {ok:true,items:db.trove,covers:db.covers||{}};
@@ -49,6 +49,7 @@ function serve(req){
   if(a==='shortage') return {ok:true,sent:false,note:'Sandbox: no email was sent'};
   if(a==='scaninvoice'){
     if(req.mode==='order'){ const inv=(db.expected[0]||{}).inv||''; return {ok:true,result:{invoice:inv}}; }
+    if(req.mode==='beer') return {ok:true,result:{supplier:'Sandbox Distributing',invoice:'SBX-2',kegs:[{brewery:'Sandbox Brewing',beer:'Practice Pale Ale',size:'1/6 bbl',cost:98}],items:[{product:'Practice Lager',brand:'Sandbox Brewing',type:'Beer',qty:3,unit:'Cases'}]}};
     if(req.mode==='cans'||req.mode==='snacks') return {ok:true,result:{supplier:'Sandbox Distributing',invoice:'SBX-1',items:[{type:req.mode==='snacks'?'Chips':'Beer',name:'Sample item',qty:2,unit:req.mode==='snacks'?'Cases':'Cases',cost:24}]}};
     return {ok:true,result:{supplier:'Sandbox Distributing',invoice:'SBX-1',kegs:[{brewery:'Sandbox Brewing',beer:'Practice Pale Ale',size:'1/6 bbl',cost:98}]}};
   }
@@ -56,8 +57,20 @@ function serve(req){
   if(a==='troveedit'){ const it=db.trove.find(i=>i.code===req.code); if(it){ ['artist','title','genre'].forEach(f=>{ if(req[f]!=null) it[f]=req[f]; }); if(req.price!=null) it.price=req.price; SAVE(db); } return {ok:true,square:''}; }
   if(a==='trovemove'){ const it=db.trove.find(i=>i.code===req.code); if(it){ it.location=req.location; SAVE(db); } return {ok:true,moved:1}; }
   if(a==='troveresetapply') return {ok:true,kept:(req.codes||[]).length,removed:0,unknown:0};
-  if(a==='droplist') return {ok:true,drops:mgr?db.drops:db.drops.map(d=>Object.assign({},d,{phone:'',email:'',offer:'',hist:[],photo:''}))};
-  if(a==='dropphoto') return {ok:true,photo:''};
+  if(a==='staffmailinfo') return {ok:true,info:{count:5,missing:['Forrest'],people:[]}};
+  if(a==='staffmail') return {ok:true,sent:req.mode==='each'?5:5};
+  if(a==='creditlist'){ return {ok:true,list:[{id:'k1',name:'Lena Ortiz',phone:'(919) 555-0155',email:'',bal:90,pts:140,cards:['g1']},{id:'k2',name:'Jamie Cole',phone:'(984) 555-0172',email:'',bal:25,pts:310,cards:['g2']},{id:'card-g3',name:'Card …4821',phone:'',email:'',bal:10,pts:0,cards:['g3']}]}; }
+  if(a==='credithist'){ const t=n=>new Date(Date.now()-n*864e5).toISOString(), id=(req.ids||[])[0], H={g1:[{ts:t(30),d:'Store credit issued',a:130},{ts:t(8),d:'Used at the register',a:-40}],g2:[{ts:t(20),d:'Store credit issued',a:65},{ts:t(9),d:'Used at the register',a:-40}],g3:[{ts:t(5),d:'Store credit issued',a:10}]}; return {ok:true,hist:H[id]||[]}; }
+  if(a==='droplist'){ if(!db.dropsSeeded2&&(!db.drops.length||db.dropsSeeded)){ const ago=n=>new Date(Date.now()-n*864e5).toISOString(), mk=(n,name,items,pay,left,status,days,more)=>Object.assign({id:'D'+(1000+n),ts:ago(days),who:'Sam',name,items,count:'',pay,left,status,sts:ago(Math.max(0,days-1)),leftDone:false,legacy:false,hasCard:false,hasPhoto:true,shop:'Raleigh',phone:'(919) 555-01'+(10+n),email:name.split(' ')[0].toLowerCase()+'@example.com',offer:'',sent:'',hist:[],photo:'',cardOk:false},more||{});
+    db.drops=[mk(1,'Jordan Ellis','About 40 records, mostly 70s rock and soul','Cash','Return','New',0),mk(2,'Priya Nair','2 crates of jazz, some Blue Note','Store credit','Donate','New',1),
+      mk(3,'Marcus Webb','Box of punk and hardcore 7 inches','Cash','Donate','Offer made',9,{offer:'85',sent:ago(9)}),mk(4,'Dana Lopez','30 records, hip hop and R&B','Store credit','Return','Offer made',3,{offer:'60',sent:ago(3)}),
+      mk(5,'Tom Reyes','Classical box, about 25 LPs','Store credit','Donate','Accepted',4,{offer:'45',sent:ago(5)}),
+      mk(6,'Alex Kim','Indie and shoegaze, 50 or so','Cash','Return','Paid',6,{offer:'120',sent:ago(7)}),
+      mk(7,'Chris Doyle','Country and folk, 20 records','Cash','Donate','Declined',8,{offer:'30',sent:ago(8)}),
+      mk(8,'Sam Patel','Reggae and dub, 15 records','Cash','Return','Done',20,{offer:'55',sent:ago(21),leftDone:true}),mk(9,'Lee Morgan','Mixed box, 35 records','Store credit','Donate','Done',25,{offer:'70',sent:ago(26),leftDone:true,hasCard:true,hasPhoto:false})]; db.dropsSeeded=1; db.dropsSeeded2=1; SAVE(db); }
+    return {ok:true,drops:mgr?db.drops:db.drops.map(d=>Object.assign({},d,{phone:'',email:'',offer:'',hist:[],photo:''}))}; }
+  if(false) return {ok:true,drops:mgr?db.drops:db.drops.map(d=>Object.assign({},d,{phone:'',email:'',offer:'',hist:[],photo:''}))};
+  if(a==='dropphoto'){ const c=document.createElement('canvas'); c.width=600; c.height=600; const x=c.getContext('2d'); x.fillStyle='#c9b08a'; x.fillRect(0,0,600,600); x.fillStyle='#8a6a43'; x.fillRect(40,320,520,240); const cols=['#d2332a','#2f6db5','#e8a317','#2e7d5b','#1d1512','#f1dfbc','#8a5a9e','#0f7c8a']; for(let i=0;i<8;i++){ x.fillStyle=cols[i]; x.fillRect(60+i*62,170+(i%3)*14,52,200); } x.fillStyle='rgba(0,0,0,.55)'; x.font='700 28px sans-serif'; x.fillText('SAMPLE PHOTO',170,120); return {ok:true,photo:c.toDataURL('image/jpeg',0.8).split(',')[1]}; }
   if(a==='dropupdate'){
     const d=db.drops.find(x=>x.id===req.id); if(!d) throw new Error('Drop-off not found');
     const T={offer:'Offer made',accepted:'Accepted',declined:'Declined',paid:'Paid',credit:'Paid'}, op=req.op;
