@@ -251,7 +251,7 @@ h2{margin:0;font:400 30px var(--big);letter-spacing:-.015em;display:flex;align-i
 .nbadge{position:absolute;top:-9px;right:-9px;min-width:30px;height:30px;padding:0 8px;box-sizing:border-box;border-radius:15px;background:#E5322D;color:#fff;font:800 16px/30px var(--mono,sans-serif);text-align:center;box-shadow:0 0 0 3px var(--bg,#f6f6f4),0 2px 6px rgba(0,0,0,.25);pointer-events:none}
 .tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:150px;padding:18px 20px;text-align:left;border-radius:16px;border:1px solid var(--line);background:var(--panel)}
 .tile .t{font-weight:800;font-size:28px;line-height:1.15;display:flex;align-items:center;gap:10px}.tile .t svg{flex:none;width:28px;height:28px;color:var(--accent)}.tile.done .t svg{color:var(--ok)}.tile.todo .t svg{color:var(--warn-fg)}.tile:not(.soon){box-shadow:0 1px 0 rgba(20,17,13,.04),0 8px 18px -12px rgba(20,17,13,.3)}
-.tile .s{font:500 18px var(--display);line-height:1.25;color:var(--muted)}.tile.stack .t{flex-direction:column;align-items:flex-start;gap:8px}.tile .tt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-width:0}.tile .tn{display:block}
+.tile .s{font:500 18px var(--display);line-height:1.25;color:var(--muted)}.tile.stack .t{flex-direction:column;align-items:flex-start;gap:8px}.tile .tt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-width:0}.tile .tn{display:block;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .tile.todo{border-color:var(--warn-fg);background:var(--warn-bg)}
 .tile.todo .s{color:var(--warn-fg)}
 .tile.done{border-color:var(--ok);background:var(--ok-bg)}
@@ -2724,7 +2724,7 @@ function render(){
   if(S.paused){ document.getElementById('app').innerHTML=pausedHTML(); const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=''; return; }
   const v = {login:vLogin,firstpin:vFirstPin,home:vHome,opening:vOpening,trove:vTrove,tbrowse:vTBrowse,trreset:vTReset,request:vRequest,beerreq:vBeerReq,addrec:vAddRec,addused:vUsed,recvlist:vRecvList,owed:vOwed,supplies:vSupplies,drops:vDrops,reqlist:vReqList,credit:vCredit,kegs:vKegs,beermenu:vBeerMenu,rkeg:vRKeg,rstock:vRStock,rcans:vRCans,labels:vLabels,recv:vRecv,find:vFind,note:vNote,issue:vIssue,cash:vCash,drop:vDrop}[S.view]();
   document.getElementById('app').innerHTML = v + (S.notePop&&S.note&&S.view==='home' ? notePopHTML() : '') + (S.rq&&S.view==='recv' ? rqPopHTML() : '') + postSheetHTML(); { const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=featHTML(); } if(S.view==='recv'&&!S.rq&&!S.rpend&&!S.radd) setTimeout(focusScan,60);
-  bindForms(); coverScan(); fitTiles();
+  bindForms(); coverScan(); fitTiles(); fitTitles();
 }
 // Tiles whose text runs 3 rows (title + subhead wrapping to 2 lines) put the icon on top.
 function fitTiles(){ const all=[...document.querySelectorAll('.tile')]; all.forEach(t=>t.classList.remove('stack'));
@@ -2734,7 +2734,11 @@ function fitTiles(){ const all=[...document.querySelectorAll('.tile')]; all.forE
     if(added.length&&col!==document.body) ts.forEach(t=>{ if(t.querySelector('.tt')) t.classList.add('stack'); });
     // only stack where the column has room
     if(col!==document.body && (col.scrollHeight>col.clientHeight+1||ts.some(t=>t.scrollHeight>t.clientHeight+1))) ts.forEach(t=>t.classList.remove('stack')); }); }
-window.addEventListener('resize',()=>{ try{ fitTiles(); }catch(e){} });
+function fitTitles(){ const tn=[...document.querySelectorAll('.tile .tt .tn')]; tn.forEach(e=>{ e.style.fontSize=''; });
+  const grp=new Map(); tn.forEach(e=>{ const k=e.closest('.col')||document.body; if(!grp.has(k)) grp.set(k,[]); grp.get(k).push(e); });
+  grp.forEach(es=>{ let px=parseFloat(getComputedStyle(es[0]).fontSize)||28; const wraps=()=>es.some(e=>e.scrollWidth>e.clientWidth+1||e.offsetHeight>(parseFloat(getComputedStyle(e).lineHeight)||px*1.15)*1.5);
+    while(px>16&&wraps()){ px-=1; es.forEach(e=>{ e.style.fontSize=px+'px'; }); } }); }
+window.addEventListener('resize',()=>{ try{ fitTiles(); fitTitles(); }catch(e){} });
 
 
 /* ---------- finish box: optional print queue ---------- */
