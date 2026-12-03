@@ -36,7 +36,7 @@ function serve(req){
   if(a==='today'){
     const e=db.log.filter(x=>x.date===today()).map(x=>({ts:x.ts,who:x.who,task:x.task,summary:x.summary}));
     if(!e.some(x=>x.task==='opening')) e.unshift({ts:new Date(Date.now()-3*3600e3).toISOString(),who:'Adam',task:'opening',summary:'Opened (sandbox: opening skipped).'});
-    const notes=db.log.filter(x=>x.task==='note'), n=notes[notes.length-1];
+    const lc=db.log.filter(x=>x.task==='noteclear').pop(), notes=db.log.filter(x=>x.task==='note'&&(!lc||x.ts>lc.ts)), n=notes[notes.length-1];
     return {ok:true,entries:e,note:n?{ts:n.ts,who:n.who,text:n.summary}:null};
   }
   if(a==='trove') return {ok:true,items:db.trove,covers:db.covers||{}};
@@ -311,6 +311,7 @@ select{font:500 25px var(--display);background:var(--panel);color:var(--fg);bord
 .fmts button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .npop{position:absolute;inset:0;background:rgba(20,17,13,.5);display:flex;align-items:center;justify-content:center;z-index:50}.npop .card{width:760px;max-width:92%;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:34px 38px;display:flex;flex-direction:column;gap:18px}.npop .nl{display:block;font:500 15px var(--mono);opacity:.7;margin-bottom:6px}.npop .tx{font-size:30px;font-weight:700;line-height:1.3;white-space:pre-wrap}
 .note{padding:14px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:24px;font-weight:700}
+.note{position:relative;padding-right:64px}.nclr{position:absolute;top:6px;right:8px;width:48px;height:48px;border:0;background:none;font-size:34px;line-height:1;color:var(--muted);cursor:pointer;border-radius:12px}.nclr:active{background:var(--line)}
 .note .nl{display:block;font:500 16px var(--mono);letter-spacing:.05em;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
 .iimg{width:160px;height:120px;object-fit:cover;border-radius:12px;display:block}
 .tile{min-height:130px}
@@ -915,7 +916,7 @@ async function apiRaw(action, payload){
       LS.set('hd.demo',log); return {ok:true};
     }
     if(action==='today'){
-      const notes=log.filter(e=>e.task==='note'&&Date.now()-new Date(e.ts)<36*3600*1000), n=notes[notes.length-1];
+      const lc=log.filter(e=>e.task==='noteclear').pop(), notes=log.filter(e=>e.task==='note'&&(!lc||e.ts>lc.ts)&&Date.now()-new Date(e.ts)<36*3600*1000), n=notes[notes.length-1];
       return {ok:true, entries:log.filter(e=>e.date===today()).map(({ts,who,task,summary})=>({ts,who,task,summary})), note:n?{ts:n.ts,who:n.who,text:n.summary}:null};
     }
     return {ok:true};
@@ -997,7 +998,7 @@ function notePopHTML(){
   return '<div class="npop" role="dialog" aria-modal="true" aria-label="Note from the last shift"><div class="card"><div><span class="nl">NOTE FROM '+esc(String(S.note.who).toUpperCase())+' \u00b7 '+fmtTime(S.note.ts)+'</span><div class="tx">'+esc(S.note.text)+'</div></div><div><button class="btn go" data-act="noteok">Got it</button></div></div></div>';
 }
 function noteHTML(){
-  return S.note ? '<div class="note"><span class="nl">Note from '+esc(S.note.who)+' \u00b7 '+fmtTime(S.note.ts)+'</span>'+esc(S.note.text)+'</div>' : '';
+  return S.note ? '<div class="note"><span class="nl">Note from '+esc(S.note.who)+' \u00b7 '+fmtTime(S.note.ts)+'</span>'+esc(S.note.text)+'<button class="nclr" data-act="noteclear" aria-label="Clear this note">\u00d7</button></div>' : '';
 }
 function vHome(){
   const opened = !!C.TEST_SKIP || S.feed.some(e=>e.task==='opening');
@@ -3152,6 +3153,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='itype'){ S.itype=b.dataset.v; document.querySelectorAll('.fmts button').forEach(x=>x.classList.toggle('on',x===b)); if(S.recheck) S.recheck(); }
   else if(a==='iphoto'){ document.getElementById('iphotoin').click(); }
   else if(a==='iphotorm'){ S.iphoto=null; const p=document.getElementById('iprev'); if(p) p.innerHTML=iprevHTML(); if(S.recheck) S.recheck(); }
+  else if(a==='noteclear'){ S.note=null; S.notePop=false; render(); submit('noteclear','Cleared the shift note',{},true); }
   else if(a==='noteok'){ const ack=LS.get('hd.noteack',{}); if(S.note) ack[S.who]=S.note.ts; LS.set('hd.noteack',ack); S.notePop=false; render(); try{ await api('log',{task:'noteack',summary:'Read the shift note from '+(S.note?S.note.who:''),data:{}}); }catch(e){} }
   else if(a==='savenote'){ const t=val('nt'); submit('note',t,{text:t}); }
   else if(a==='brk'){ S.brk=b.dataset.v; const w=val('brw'), n=val('brn'); render(); const e1=document.getElementById('brw'), e2=document.getElementById('brn'); if(e1) e1.value=w; if(e2) e2.value=n; if(S.recheck) S.recheck(); }
