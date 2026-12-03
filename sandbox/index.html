@@ -302,7 +302,7 @@ select{font:500 25px var(--display);background:var(--panel);color:var(--fg);bord
 .ob.c.on{background:var(--warn);color:#1d1604;border-color:var(--warn-fg)}
 .orow input{min-height:62px;font-size:24px}
 /* r83: Close checklist runs on two compact pages so it never scrolls on the iPad */
-.cmp{gap:6px!important}.steps.cmp{display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:repeat(9,auto);grid-auto-flow:column;column-gap:12px;align-items:start}.steps.cmp .orow{min-width:0}.cmp .otitle{line-height:1.2}.cmp .orow{padding:6px 12px;gap:6px;border-radius:12px}.cmp .otitle{font-size:20px}.cmp .ob{min-height:44px;min-width:104px;font-size:19px}.cmp .orow input{min-height:40px;font-size:19px}.cmp .orow .pre input{font-size:22px}.cmp .orow .pre b{font-size:20px}
+.cmp{gap:6px!important}.steps.cmp{display:block!important;column-count:2;column-gap:12px}.steps.cmp .orow{break-inside:avoid;margin-bottom:6px}.cmp .otitle{line-height:1.2}.cmp .orow{padding:6px 12px;gap:6px;border-radius:12px}.cmp .otitle{font-size:20px}.cmp .ob{min-height:44px;min-width:104px;font-size:19px}.cmp .orow input{min-height:40px;font-size:19px}.cmp .orow .pre input{font-size:22px}.cmp .orow .pre b{font-size:20px}
 .opg{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.opg .pgn{margin-left:auto;font:700 15px var(--display);color:var(--muted)}
 .orow .pre input{font:500 26px var(--mono);padding-left:40px}
 .orow .pre b{font-size:24px}
