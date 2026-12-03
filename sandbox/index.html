@@ -61,6 +61,8 @@ function serve(req){
   if(a==='troveedit'){ const it=db.trove.find(i=>i.code===req.code); if(it){ ['artist','title','genre'].forEach(f=>{ if(req[f]!=null) it[f]=req[f]; }); if(req.price!=null) it.price=req.price; SAVE(db); } return {ok:true,square:''}; }
   if(a==='trovemove'){ const it=db.trove.find(i=>i.code===req.code); if(it){ it.location=req.location; SAVE(db); } return {ok:true,moved:1}; }
   if(a==='troveresetapply') return {ok:true,kept:(req.codes||[]).length,removed:0,unknown:0};
+  if(a==='staffmailinfo') return {ok:true,info:{count:5,missing:['Forrest'],people:[]}};
+  if(a==='staffmail') return {ok:true,sent:req.mode==='each'?5:5};
   if(a==='creditlist'){ return {ok:true,list:[{id:'k1',name:'Lena Ortiz',phone:'(919) 555-0155',email:'',bal:90,pts:140,cards:['g1']},{id:'k2',name:'Jamie Cole',phone:'(984) 555-0172',email:'',bal:25,pts:310,cards:['g2']},{id:'card-g3',name:'Card …4821',phone:'',email:'',bal:10,pts:0,cards:['g3']}]}; }
   if(a==='credithist'){ const t=n=>new Date(Date.now()-n*864e5).toISOString(), id=(req.ids||[])[0], H={g1:[{ts:t(30),d:'Store credit issued',a:130},{ts:t(8),d:'Used at the register',a:-40}],g2:[{ts:t(20),d:'Store credit issued',a:65},{ts:t(9),d:'Used at the register',a:-40}],g3:[{ts:t(5),d:'Store credit issued',a:10}]}; return {ok:true,hist:H[id]||[]}; }
   if(a==='droplist'){ if(!db.dropsSeeded2&&(!db.drops.length||db.dropsSeeded)){ const ago=n=>new Date(Date.now()-n*864e5).toISOString(), mk=(n,name,items,pay,left,status,days,more)=>Object.assign({id:'D'+(1000+n),ts:ago(days),who:'Sam',name,items,count:'',pay,left,status,sts:ago(Math.max(0,days-1)),leftDone:false,legacy:false,hasCard:false,hasPhoto:true,shop:'Raleigh',phone:'(919) 555-01'+(10+n),email:name.split(' ')[0].toLowerCase()+'@example.com',offer:'',sent:'',hist:[],photo:'',cardOk:false},more||{});
@@ -302,7 +304,7 @@ select{font:500 25px var(--display);background:var(--panel);color:var(--fg);bord
 .ob.c.on{background:var(--warn);color:#1d1604;border-color:var(--warn-fg)}
 .orow input{min-height:62px;font-size:24px}
 /* r83: Close checklist runs on two compact pages so it never scrolls on the iPad */
-.cmp{gap:6px!important}.steps.cmp{display:block!important;column-count:2;column-gap:12px}.steps.cmp .orow{break-inside:avoid;margin-bottom:6px}.cmp .otitle{line-height:1.2}.cmp .orow{padding:6px 12px;gap:6px;border-radius:12px}.cmp .otitle{font-size:20px}.cmp .ob{min-height:44px;min-width:104px;font-size:19px}.cmp .orow input{min-height:40px;font-size:19px}.cmp .orow .pre input{font-size:22px}.cmp .orow .pre b{font-size:20px}
+.cmp{gap:6px!important}.cmp .otitle{line-height:1.2}.cmp .orow{padding:6px 12px;gap:6px;border-radius:12px}.cmp .otitle{font-size:20px}.cmp .ob{min-height:44px;min-width:104px;font-size:19px}.cmp .orow input{min-height:40px;font-size:19px}.cmp .orow .pre input{font-size:22px}.cmp .orow .pre b{font-size:20px}
 .opg{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.opg .pgn{margin-left:auto;font:700 15px var(--display);color:var(--muted)}
 .orow .pre input{font:500 26px var(--mono);padding-left:40px}
 .orow .pre b{font-size:24px}
@@ -955,6 +957,7 @@ obox:'<path d="M4 11v8a1 1 0 001 1h14a1 1 0 001-1v-8"/><path d="M4 11l3-6h4l-1 6
 dropoff:'<path d="M4 14v5h16v-5"/><path d="M12 3v11M8 10l4 4 4-4"/>',
 request:'<path d="M4 5h16v11H9l-5 4z"/><path d="M9 9.5h6M9 12.5h4"/>',
 note:'<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/><path d="M8.5 9h7M8.5 12.5h4"/>',
+mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
 bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>',
 issue:'<path d="M12 3l10 17H2z"/><path d="M12 10v4.5M12 17.5v.01"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
@@ -1023,7 +1026,7 @@ function vHome(){
     cat('Inventory',tile('go:addrecord','Add inventory','Records, CDs, merch and snacks','addrec')+tile('go:trove','Trove Inventory','List and shelf check','trove')+tile('go:labels','Print labels','Print the sticker sheet','labels'))+
     cat('Beer/HEMP',tile('go:kegs','Beer menu','What is on tap, with prices. Kick a keg or put one on tap','bmenu')+tile('go:rstock','Receive stock','Kegs or cans, with the invoice photo','addrec')+tile('go:beerreq','Request a beer','Tell the managers what to order','request'))+
     cat('Customers',tile('go:request','Customer request','Record what a customer is looking for','request')+tile('go:dropoff','Customer drop&#8209;off','Log records a customer left'+(dr?' \u00b7 '+dr+' today':''),'obox')+(isMgr()?tile('go:drops','Drop-off list','Offers and what happens next','list',dBadge()):''))+
-    cat('Shop',tile('go:note','Note for next shift',null,'note')+tile('go:supplies','Supplies',null,'bag')+(isMgr()?tile('go:cash','Register count',null,'cash'):'')+tile('go:issue','Report an issue',null,'issue')+tile('feat','Request a feature',null,'bulb'))+'</div>';
+    cat('Shop',tile('go:note','Note for next shift',null,'note')+tile('go:supplies','Supplies',null,'bag')+(isMgr()?tile('go:cash','Register count',null,'cash'):'')+(isMgr()?tile('go:notifyall','Notify all staff',null,'mail'):'')+tile('go:issue','Report an issue',null,'issue')+tile('feat','Request a feature',null,'bulb'))+'</div>';
 }
 function topHTML(t,act,right,nohome){ return '<div class="top"><button class="btn ghost" data-act="'+(act||'home')+'">\u2039 Back</button><h2>'+ic(TOPIC[t]||'')+'<span>'+t+'</span></h2>'+(right||'')+'</div>'; }
 
@@ -2083,6 +2086,17 @@ function vNote(){
   '<div class="form"><label>What should the next person know?<textarea id="nt" maxlength="200" placeholder=""></textarea></label>'+
   '<div><button class="btn go" id="sub" data-act="savenote" disabled>Save note</button></div></div>';
 }
+function vNotify(){
+  const i=S.ninfo, m=S.nmode||'group';
+  const who=!i?'<p class="hint">Checking staff emails\u2026</p>':i.count?'<p class="hint">Goes to <b>'+i.count+' staff</b>'+(i.missing&&i.missing.length?'. No email on file for '+esc(i.missing.join(', '))+', so they will not get it.':'.')+'</p>':'<p class="hint">No staff emails are on file yet. Add them in the Email column of the Staff tab.</p>';
+  if(S.nsent) return topHTML('Notify all staff','home')+bannerHTML()+'<div class="kdone"><span class="kcam" style="font-size:56px;color:var(--ok)">\u2713</span><div><b>Sent to '+S.nsent+' staff.</b></div></div><div><button class="btn go" data-act="go:home">Done</button></div>';
+  if(S.nconf) return topHTML('Notify all staff')+bannerHTML()+'<div class="form"><div class="card" style="padding:16px"><b>'+esc(S.nsub)+'</b><p style="white-space:pre-wrap;margin:8px 0 0">'+esc(S.nmsg)+'</p></div><p class="hint">'+(m==='each'?'Sends '+i.count+' separate emails, each starting with the person\u2019s name.':'Sends one email to all '+i.count+'. Nobody sees anyone else\u2019s address.')+' This can\u2019t be undone.</p><div style="display:flex;gap:14px"><button class="btn ghost" data-act="nedit">Edit</button><button class="btn go" data-act="nsend"'+(S.nbusy?' disabled':'')+'>'+(S.nbusy?'Sending\u2026':'Send now')+'</button></div></div>';
+  return topHTML('Notify all staff')+bannerHTML()+
+  '<div class="form">'+who+'<div class="fmts">'+[['group','One group email'],['each','Individual emails']].map(x=>'<button data-act="nmode" data-v="'+x[0]+'" class="'+(m===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'+
+  '<label>Subject<input id="nsub" maxlength="150" autocomplete="off" value="'+esc(S.nsub||'')+'"></label>'+
+  '<label>Message<textarea id="nmsg" maxlength="5000" style="min-height:180px">'+esc(S.nmsg||'')+'</textarea></label>'+
+  '<div><button class="btn go" id="sub" data-act="nreview" disabled>Review</button></div></div>';
+}
 function vBeerReq(){
   const k=['A specific beer','A style of beer'];
   return topHTML('Request a beer')+bannerHTML()+
@@ -2724,7 +2738,7 @@ function pausedHTML(){
 }
 function render(){
   if(S.paused){ document.getElementById('app').innerHTML=pausedHTML(); const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=''; return; }
-  const v = {login:vLogin,firstpin:vFirstPin,home:vHome,opening:vOpening,trove:vTrove,tbrowse:vTBrowse,trreset:vTReset,request:vRequest,beerreq:vBeerReq,addrec:vAddRec,addused:vUsed,recvlist:vRecvList,owed:vOwed,supplies:vSupplies,drops:vDrops,reqlist:vReqList,credit:vCredit,kegs:vKegs,beermenu:vBeerMenu,rkeg:vRKeg,rstock:vRStock,rcans:vRCans,labels:vLabels,recv:vRecv,find:vFind,note:vNote,issue:vIssue,cash:vCash,drop:vDrop}[S.view]();
+  const v = {login:vLogin,firstpin:vFirstPin,home:vHome,opening:vOpening,trove:vTrove,tbrowse:vTBrowse,trreset:vTReset,request:vRequest,beerreq:vBeerReq,notifyall:vNotify,addrec:vAddRec,addused:vUsed,recvlist:vRecvList,owed:vOwed,supplies:vSupplies,drops:vDrops,reqlist:vReqList,credit:vCredit,kegs:vKegs,beermenu:vBeerMenu,rkeg:vRKeg,rstock:vRStock,rcans:vRCans,labels:vLabels,recv:vRecv,find:vFind,note:vNote,issue:vIssue,cash:vCash,drop:vDrop}[S.view]();
   document.getElementById('app').innerHTML = v + (S.notePop&&S.note&&S.view==='home' ? notePopHTML() : '') + (S.rq&&S.view==='recv' ? rqPopHTML() : '') + postSheetHTML(); { const fs=document.getElementById('featslot'); if(fs) fs.innerHTML=featHTML(); } if(S.view==='recv'&&!S.rq&&!S.rpend&&!S.radd) setTimeout(focusScan,60);
   bindForms(); coverScan(); fitTiles(); fitTitles();
 }
@@ -2799,6 +2813,7 @@ function bindForms(){
     if(S.view==='rcans'){ const q=parseInt(val('cqty'),10); const ca=document.getElementById('cadd'); if(ca) ca.disabled=!(val('cprod')&&q>0); ok=!!S.iphoto&&!!val('csup')&&((S.cs||{}).items||[]).length>0; }
     if(S.view==='rkeg'){ const pr=parseFloat(val('kprice')); const ka=document.getElementById('kadd'); if(ka) ka.disabled=!(val('kbeer')&&val('kbrew')&&pr>0&&cityOk()); ok=!!val('ksup')&&(S.rk||[]).length>0; }
     if(S.view==='beerreq') ok = !!val('brw');
+    if(S.view==='notifyall'&&!S.nconf) ok = !!val('nsub')&&!!val('nmsg')&&!!(S.ninfo&&S.ninfo.count);
     if(S.view==='issue') ok = !!S.itype && (!!val('idet') || !!S.iphoto);
     if(S.view==='addrec'){
       const pr=v=>/^\d{1,5}(\.\d{1,2})?$/.test(v)&&parseFloat(v)>0;
@@ -3068,6 +3083,7 @@ document.addEventListener('click', async ev=>{
     if(t==='kegs'){ S.kv='taps'; S.ks=null; }
     if(t==='rstock'){ S.iphoto=null; S.bbusy=false; S.rkDone=null; }
     if(t==='beerreq'){ S.brk='A specific beer'; }
+    if(t==='notifyall'){ if(!isMgr()) return; S.nmode='group'; S.nsub=''; S.nmsg=''; S.nconf=false; S.nsent=0; S.nbusy=false; S.ninfo=null; (async()=>{ try{ const j=await apiRaw('staffmailinfo',{}); S.ninfo=j.info||{count:0,missing:[]}; }catch(e){ S.ninfo={count:0,missing:[]}; } if(S.view==='notifyall') render(); })(); }
     if(t==='drops'){ S.dnote=''; S.dconf=null; dLoad().then(()=>{ if(S.view==='drops') render(); }); }
     if(t==='reqlist'){ S.rqsel=null; S.rqarch=false; S.rqcol=isMgr()?{quoted:1,ordered:1,wait:1,done:1}:{}; S.rqq=''; S.rqshop='All'; rqLoad().then(()=>{ if(S.view==='reqlist') render(); }); }
     if(t==='credit'){ S.crq=''; S.crsel=null; if(!DEMO){ S.clist=null; S.chist={}; S.cerr=''; (async()=>{ try{ const j=await apiRaw('creditlist',{}); S.clist=j.list||[]; }catch(e){ S.clist=[]; S.cerr='Can’t reach Square right now. Try again in a minute.'; } render(); })(); } }
@@ -3076,7 +3092,7 @@ document.addEventListener('click', async ev=>{
     if(t==='labels'){ S.pqs=''; S.pprinted=false; }
     if(t==='cash'&&isMgr()) S.rlog=null;
     if(t==='addcd'){ S.adone=null; S.td=tdFresh(); S.atype='CD'; S.alisted={}; S.aprint=true; S.acond=null; go('addrec'); setTimeout(()=>{ const e=document.getElementById('tdq'); if(e) e.focus(); },80); return; }
-    if(t==='addrecord'){ S.adone=null; S.atype=null; S.arec=false; S.alisted={}; S.aprint=true; S.acond=null; } go({cash:'cash',dropoff:'drop',request:'request',addrecord:'addrec',kegs:'kegs',beermenu:'beermenu',beerreq:'beerreq',rkeg:'rkeg',labels:'labels',note:'note',issue:'issue',find:'find',supplies:'supplies',drops:'drops',reqlist:'reqlist',credit:'credit',rstock:'rstock',rcans:'rcans',rsnacks:'rcans',rother:'rcans'}[t]); if(t==='cash'&&isMgr()) rlogLoad(); if(t==='supplies') supSync(); }
+    if(t==='addrecord'){ S.adone=null; S.atype=null; S.arec=false; S.alisted={}; S.aprint=true; S.acond=null; } go({cash:'cash',dropoff:'drop',request:'request',addrecord:'addrec',kegs:'kegs',beermenu:'beermenu',beerreq:'beerreq',rkeg:'rkeg',labels:'labels',note:'note',issue:'issue',find:'find',supplies:'supplies',drops:'drops',reqlist:'reqlist',credit:'credit',rstock:'rstock',notifyall:'notifyall',rcans:'rcans',rsnacks:'rcans',rother:'rcans'}[t]); if(t==='cash'&&isMgr()) rlogLoad(); if(t==='supplies') supSync(); }
   }
   else if(a==='go:trove'){}
   else if(a==='opage'){ S.opage=+b.dataset.v||0; render(); }
@@ -3156,6 +3172,10 @@ document.addEventListener('click', async ev=>{
   else if(a==='iphotorm'){ S.iphoto=null; const p=document.getElementById('iprev'); if(p) p.innerHTML=iprevHTML(); if(S.recheck) S.recheck(); }
   else if(a==='noteclear'){ S.note=null; S.notePop=false; render(); submit('noteclear','Cleared the shift note',{},true); }
   else if(a==='noteok'){ const ack=LS.get('hd.noteack',{}); if(S.note) ack[S.who]=S.note.ts; LS.set('hd.noteack',ack); S.notePop=false; render(); try{ await api('log',{task:'noteack',summary:'Read the shift note from '+(S.note?S.note.who:''),data:{}}); }catch(e){} }
+  else if(a==='nmode'){ S.nsub=val('nsub'); S.nmsg=val('nmsg'); S.nmode=b.dataset.v; render(); }
+  else if(a==='nreview'){ S.nsub=val('nsub').trim(); S.nmsg=val('nmsg').trim(); S.nconf=true; render(); }
+  else if(a==='nedit'){ S.nconf=false; render(); }
+  else if(a==='nsend'){ if(S.nbusy) return; S.nbusy=true; render(); try{ const j=await apiRaw('staffmail',{subject:S.nsub,message:S.nmsg,mode:S.nmode}); S.nsent=j.sent||0; S.nconf=false; }catch(e){ toast(e.message||'Couldn\u2019t send. Try again.'); } S.nbusy=false; render(); }
   else if(a==='savenote'){ const t=val('nt'); submit('note',t,{text:t}); }
   else if(a==='brk'){ S.brk=b.dataset.v; const w=val('brw'), n=val('brn'); render(); const e1=document.getElementById('brw'), e2=document.getElementById('brn'); if(e1) e1.value=w; if(e2) e2.value=n; if(S.recheck) S.recheck(); }
   else if(a==='savebeerreq'){ const w=val('brw'), n=val('brn'); submit('beerreq','Beer request: '+w+(n?' - '+n:''),{kind:S.brk||'A specific beer',beer:w,note:n}); }
