@@ -2092,10 +2092,9 @@ function vNotify(){
   if(S.nsent) return topHTML('Notify all staff','home')+bannerHTML()+'<div class="kdone"><span class="kcam" style="font-size:56px;color:var(--ok)">\u2713</span><div><b>Sent to '+S.nsent+' staff.</b></div></div><div><button class="btn go" data-act="go:home">Done</button></div>';
   if(S.nconf) return topHTML('Notify all staff')+bannerHTML()+'<div class="form"><div class="card" style="padding:16px"><b>'+esc(S.nsub)+'</b><p style="white-space:pre-wrap;margin:8px 0 0">'+esc(S.nmsg)+'</p></div><p class="hint">'+(m==='each'?'Sends '+i.count+' separate emails, each starting with the person\u2019s name.':'Sends one email to all '+i.count+'. Nobody sees anyone else\u2019s address.')+' This can\u2019t be undone.</p><div style="display:flex;gap:14px"><button class="btn ghost" data-act="nedit">Edit</button><button class="btn go" data-act="nsend"'+(S.nbusy?' disabled':'')+'>'+(S.nbusy?'Sending\u2026':'Send now')+'</button></div></div>';
   return topHTML('Notify all staff')+bannerHTML()+
-  '<div class="form">'+who+'<div class="fmts">'+[['group','One group email'],['each','Individual emails']].map(x=>'<button data-act="nmode" data-v="'+x[0]+'" class="'+(m===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'+
-  '<label>Subject<input id="nsub" maxlength="150" autocomplete="off" value="'+esc(S.nsub||'')+'"></label>'+
+  '<div class="form">'+who+'<label>Subject<input id="nsub" maxlength="150" autocomplete="off" value="'+esc(S.nsub||'')+'"></label>'+
   '<label>Message<textarea id="nmsg" maxlength="5000" style="min-height:180px">'+esc(S.nmsg||'')+'</textarea></label>'+
-  '<div><button class="btn go" id="sub" data-act="nreview" disabled>Review</button></div></div>';
+  '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn go" id="sub" data-act="nreview" data-v="group" disabled>Send as group email</button><button class="btn ghost" id="sub2" data-act="nreview" data-v="each" disabled>Send individually</button></div></div>';
 }
 function vBeerReq(){
   const k=['A specific beer','A style of beer'];
@@ -2828,7 +2827,7 @@ function bindForms(){
       sub.textContent = 'Send'+((S.ritems.length+(cur?1:0))>1?' '+(S.ritems.length+(cur?1:0))+' requests':'');
     }
     if(S.view==='drop') ok = !!S.dpay && !!S.dleft && !!val('cname') && !!val('citems') && !!val('cemail') && eo && po && !!S.tagree && !!val('cphone2') && val('cphone2').toLowerCase()===val('cemail').toLowerCase() && !!(document.getElementById('cagree')||{}).checked;
-    sub.disabled = !ok || S.busy;
+    sub.disabled = !ok || S.busy; if(S.view==='notifyall'){ const o2=document.getElementById('sub2'); if(o2) o2.disabled=sub.disabled; }
   };
   document.querySelectorAll('input,textarea,select').forEach(e=>e.addEventListener('input',check));
   const q2=document.getElementById('cphone2'); if(q2) q2.addEventListener('blur',check);
@@ -3173,7 +3172,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='noteclear'){ S.note=null; S.notePop=false; render(); submit('noteclear','Cleared the shift note',{},true); }
   else if(a==='noteok'){ const ack=LS.get('hd.noteack',{}); if(S.note) ack[S.who]=S.note.ts; LS.set('hd.noteack',ack); S.notePop=false; render(); try{ await api('log',{task:'noteack',summary:'Read the shift note from '+(S.note?S.note.who:''),data:{}}); }catch(e){} }
   else if(a==='nmode'){ S.nsub=val('nsub'); S.nmsg=val('nmsg'); S.nmode=b.dataset.v; render(); }
-  else if(a==='nreview'){ S.nsub=val('nsub').trim(); S.nmsg=val('nmsg').trim(); S.nconf=true; render(); }
+  else if(a==='nreview'){ S.nsub=val('nsub').trim(); S.nmsg=val('nmsg').trim(); S.nmode=b.dataset.v||'group'; S.nconf=true; render(); }
   else if(a==='nedit'){ S.nconf=false; render(); }
   else if(a==='nsend'){ if(S.nbusy) return; S.nbusy=true; render(); try{ const j=await apiRaw('staffmail',{subject:S.nsub,message:S.nmsg,mode:S.nmode}); S.nsent=j.sent||0; S.nconf=false; }catch(e){ toast(e.message||'Couldn\u2019t send. Try again.'); } S.nbusy=false; render(); }
   else if(a==='savenote'){ const t=val('nt'); submit('note',t,{text:t}); }
