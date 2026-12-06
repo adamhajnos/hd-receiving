@@ -61,7 +61,8 @@ function doPost(e) {
     else if (req.action === 'requpdate') out = { ok: true, updated: reqUpdate_(req, who) };
     else if (req.action === 'trove') { try { troveSoldSync_(false); } catch (e) { /* list still loads; sold check retries next time */ } out = { ok: true, items: troveItems_(), covers: coversMap_() }; }
     else if (req.action === 'kegsave') out = { ok: true, saved: kegSave_(req.list, who) };
-    else if (req.action === 'kegsquare') { try { out = kegSquare_(req); } catch (e) { out = { ok: false, note: String(e.message || e).slice(0, 200) }; } }
+    else if (req.action === 'kegsquare') { try { out = kegSquare_(req); } catch (e) { out = { ok: false, note: String(e.message || e).slice(0, 200) }; }
+      if (out && out.ok) { try { out.discounts = syncBeerDiscounts_(); } catch (e2) { out.discounts = { ok: false, note: String(e2.message || e2).slice(0, 200) }; } } }
     else if (req.action === 'kegload') out = { ok: true, list: kegLoad_() };
     else if (req.action === 'droplist') out = { ok: true, drops: dropList_() };
     else if (req.action === 'staffmailinfo') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, info: staffMailInfo_() }; }
@@ -2165,4 +2166,55 @@ function fixBevTax() {
 function installBevTaxTrigger() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'fixBevTax') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('fixBevTax').timeBased().everyHours(1).create();
+}
+
+/* ---------- Beer discounts (Sunday "to $5" + Thursday $1 off) ----------
+ * Square's automatic discounts apply to fixed lists of item variations ("product sets"), one Sunday set per beer price plus one Thursday set for all tap beers.
+ * This keeps those lists in step with what is on tap: every active tap beer joins the Thursday set and the Sunday set that matches its CURRENT price,
+ * and leaves any other Sunday set (price changed) or any set at all (item archived). Variations that are not tap-beer items are never touched.
+ * Runs right after a keg goes on tap (kegsquare) and hourly (installBeerDiscountTrigger), so a price change in Square is picked up too.
+ * A price with no Sunday set (e.g. $7.50) is reported in `missing` so a new Sunday rule can be made in Square.
+ */
+var BEERDISC = {
+  thursday: 'UUDEMDCVSP22UPH4GSSICGXG',
+  sunday: { 550: 'NNOLRWZ2LVQTP55KVUEINUTN', 600: 'I45ALTDQRFAS6CFWFSJJYG6O', 650: 'TZ3VVOOU2QXOB5GS267MPHTL', 700: 'M4HGAIQ4ZYVYBCI35L3YW65A', 800: 'BC3DCUF5LUC6JEBQN2CMITIY' }
+};
+
+function syncBeerDiscounts_() {
+  if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return { ok: false, note: 'Square is not connected yet.' };
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) return { ok: false, note: 'Another run is in progress.' };
+  try {
+    var managed = {}, want = {}, missing = [], cursor = '';
+    var setIds = [BEERDISC.thursday]; Object.keys(BEERDISC.sunday).forEach(function (p) { setIds.push(BEERDISC.sunday[p]); });
+    setIds.forEach(function (id) { want[id] = {}; });
+    do {
+      var res = sq_('post', '/v2/catalog/search-catalog-items', { category_ids: [SQK.cat], archived_state: 'ARCHIVED_STATE_ALL', limit: 100, cursor: cursor || undefined });
+      (res.items || []).forEach(function (o) {
+        var d = o.item_data || {}, v = d.variations && d.variations[0];
+        if (!v || !/^\d\d$/.test(String(d.abbreviation || ''))) return;
+        managed[v.id] = true;
+        if (d.is_archived) return;
+        var cents = v.item_variation_data && v.item_variation_data.price_money && v.item_variation_data.price_money.amount;
+        want[BEERDISC.thursday][v.id] = true;
+        var sid = BEERDISC.sunday[cents];
+        if (sid) want[sid][v.id] = true; else missing.push(d.name + ' ($' + ((cents || 0) / 100).toFixed(2) + ')');
+      });
+      cursor = res.cursor || '';
+    } while (cursor);
+    var sets = sq_('post', '/v2/catalog/batch-retrieve', { object_ids: setIds }).objects || [], changed = [], moved = [];
+    sets.forEach(function (o) {
+      var cur = (o.product_set_data.product_ids_any || []), w = want[o.id] || {};
+      var next = cur.filter(function (id) { return !managed[id] || w[id]; });
+      Object.keys(w).forEach(function (id) { if (next.indexOf(id) < 0) next.push(id); });
+      if (next.length !== cur.length || next.some(function (id) { return cur.indexOf(id) < 0; })) { o.product_set_data.product_ids_any = next; changed.push(o); moved.push(o.product_set_data.name); }
+    });
+    if (changed.length) sq_('post', '/v2/catalog/batch-upsert', { idempotency_key: 'hd-beerdisc-' + Date.now(), batches: [{ objects: changed }] });
+    if (changed.length || missing.length) Logger.log('Beer discounts: updated ' + (moved.join(' | ') || 'nothing') + (missing.length ? ' | NO SUNDAY RULE FOR: ' + missing.join(', ') : ''));
+    return { ok: true, updated: moved, missing: missing };
+  } finally { lock.releaseLock(); }
+}
+function runBeerDiscounts() { return syncBeerDiscounts_(); }
+function installBeerDiscountTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'runBeerDiscounts') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('runBeerDiscounts').timeBased().everyHours(1).create();
 }
