@@ -2139,11 +2139,12 @@ async function kegPull(){
 setInterval(()=>{ if(S.who) kegPull(); },60000);
 /* keg goes on a tap -> Square: archive the old item on that tap, create (or reuse) this beer's item. Queued so a dropped connection retries. */
 let _sqbusy=false; const SQQ='hd.sqq';
-function kegSquare(k,n,pu){ if(DEMO||!S.pin||!k||!(k.price>0)) return; const q=LS.get(SQQ,[]); q.push({tap:n,beer:k.beer,brewery:k.brewery,price:k.price,at:Date.now(),pu:pu?1:0}); LS.set(SQQ,q); kegSquareRun(); }
+function kegSquare(k,n,pu){ if(DEMO||!S.pin||!k||!(k.price>0)) return; const q=LS.get(SQQ,[]); q.push({tap:n,beer:k.beer,brewery:k.brewery,key:k.key,size:k.size||'',sqid:k.sqid||'',price:k.price,at:Date.now(),pu:pu?1:0}); LS.set(SQQ,q); kegSquareRun(); }
 async function kegSquareRun(){ if(_sqbusy||DEMO||!S.pin) return; _sqbusy=true;
   try{ let q=LS.get(SQQ,[]);
     while(q.length){ const j=q[0]; let r; try{ r=await apiRaw('kegsquare',j); }catch(e){ break; }
       if(r&&r.ok){ q.shift(); LS.set(SQQ,q);
+        if(r.id&&j.key){ const L2=kegs(), k2=kfind(L2,j.key); if(k2&&k2.sqid!==r.id){ k2.sqid=r.id; kegStore(L2); } }
         const msg=j.pu?'Square price updated: '+r.name+' '+kfmt(j.price):'Square: '+(r.created?'new item ':'item ')+r.tap+' '+r.name+(r.archived&&r.archived.length?' (archived '+r.archived.join(', ')+')':'')+'. Add it to Favorites.';
         toast(msg); submit('keg',msg,{action:'square',tap:j.tap,beer:j.beer},true); }
       else { q.shift(); LS.set(SQQ,q); toast('Square did not update: '+((r&&r.note)||'unknown')+'. Tell Adam.'); submit('keg','Square did not update for tap '+j.tap+': '+((r&&r.note)||'unknown'),{action:'square-fail',tap:j.tap,beer:j.beer},true); } }
@@ -2228,7 +2229,7 @@ async function kegAuto(){
     const r=await kegScan(); const kegsIn=r.kegs.filter(k=>k&&k.beer&&k.cost>0);
     if(!kegsIn.length) throw new Error('none');
     const L=kegs(), id=Date.now(), out=[];
-    kegsIn.forEach(k=>{ const price=pourPrice(k.cost,k.size); const o={key:k.beer+'|'+k.brewery,beer:k.beer,brewery:k.brewery,style:'',price,status:'deck',tap:null,days:0,lastTap:null,supplier:r.supplier||'',scanId:id}; L.push(o); out.push({beer:k.beer,brewery:k.brewery,cost:k.cost,price}); });
+    kegsIn.forEach(k=>{ const price=pourPrice(k.cost,k.size); const o={key:k.beer+'|'+k.brewery,beer:k.beer,brewery:k.brewery,size:String(k.size||'').trim(),style:'',price,status:'deck',tap:null,days:0,lastTap:null,supplier:r.supplier||'',scanId:id}; L.push(o); out.push({beer:k.beer,brewery:k.brewery,cost:k.cost,price}); });
     kegStore(L);
     S.rkBusy=false; S.rkDone={id,kegs:out,supplier:r.supplier,invoice:r.invoice}; render();
     api('log',{who:S.who,task:'kegrecv',summary:'Kegs received from '+(r.supplier||'invoice')+': '+out.map(k=>k.beer+(k.price?' ('+kfmt(k.price)+')':'')).join(', '),data:{supplier:r.supplier,invoice:r.invoice,kegs:out,photo:S.iphoto.split(',')[1],auto:true}}).then(refreshFeed).catch(()=>{});
@@ -2316,7 +2317,7 @@ async function beerAuto(){
     S.bbusy=false;
     if(kegsIn.length){
       const L=kegs(), id=Date.now(), out=[];
-      kegsIn.forEach(k=>{ const price=pourPrice(k.cost,k.size); L.push({key:k.beer+'|'+k.brewery,beer:k.beer,brewery:k.brewery,style:'',price,status:'deck',tap:null,days:0,lastTap:null,supplier:r.supplier||'',scanId:id}); out.push({beer:k.beer,brewery:k.brewery,cost:k.cost,price}); });
+      kegsIn.forEach(k=>{ const price=pourPrice(k.cost,k.size); L.push({key:k.beer+'|'+k.brewery,beer:k.beer,brewery:k.brewery,size:String(k.size||'').trim(),style:'',price,status:'deck',tap:null,days:0,lastTap:null,supplier:r.supplier||'',scanId:id}); out.push({beer:k.beer,brewery:k.brewery,cost:k.cost,price}); });
       kegStore(L);
       S.rkDone={id,kegs:out,supplier:r.supplier,invoice:r.invoice,more:its.length}; S.view='rkeg'; render();
       api('log',{who:S.who,task:'kegrecv',summary:'Kegs received from '+(r.supplier||'invoice')+': '+out.map(k=>k.beer+(k.price?' ('+kfmt(k.price)+')':'')).join(', '),data:{supplier:r.supplier,invoice:r.invoice,kegs:out,photo:S.iphoto.split(',')[1],auto:true}}).then(refreshFeed).catch(()=>{});

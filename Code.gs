@@ -121,6 +121,10 @@ var SQK = { cat: 'R75SXLU53C6FCS2WHWHD7LF3', taxes: ['UIFR5UKZEUSS566Z644HZN6D',
 
 function sqKegName_(brewery, beer) { return (String(brewery || '').trim() + ' - ' + String(beer || '').trim()).replace(/\s+/g, ' '); }
 
+/** 12oz pours in a fresh keg (about 5% off the paper figure for foam and line loss). 1/6 bbl = 50, 1/4 = 80, 1/2 = 150. */
+var KEG_POURS = { '1/6': 50, '1/4': 80, '1/2': 150 };
+function kegPours_(size) { return KEG_POURS[String(size || '').replace(/\s*bbl.*/i, '').trim()] || 0; }
+
 function kegSquare_(req) {
   if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return { ok: false, note: 'Square is not connected yet.' };
   var tapN = Math.floor(Number(req.tap) || 0), beer = String(req.beer || '').trim(), brewery = String(req.brewery || '').trim();
@@ -136,40 +140,69 @@ function kegSquare_(req) {
       (res.items || []).forEach(function (o) { items.push(o); }); cursor = res.cursor || '';
     } while (cursor);
     var mine = null, old = [];
-    items.forEach(function (o) {
-      var d = o.item_data || {}, arch = !!d.is_archived, ab = String(d.abbreviation || '');
-      if (String(d.name || '').toLowerCase() === low) { if (!mine || (mine.item_data.is_archived && !arch)) mine = o; }
+    // 1) The Square item ID saved on the keg wins. 2) Otherwise match by exact name "Brewery - Beer".
+    var sqid = String(req.sqid || '').trim();
+    if (sqid) {
+      items.forEach(function (o) { if (o.id === sqid) mine = o; });
+      if (!mine) { try { var got = sq_('get', '/v2/catalog/object/' + sqid).object; if (got && got.type === 'ITEM' && !got.is_deleted) mine = got; } catch (e) { /* ID no longer valid: fall back to name */ } }
+    }
+    if (!mine) items.forEach(function (o) {
+      var d = o.item_data || {};
+      if (String(d.name || '').toLowerCase() === low) { if (!mine || (mine.item_data.is_archived && !d.is_archived)) mine = o; }
     });
     items.forEach(function (o) {
       var d = o.item_data || {}; if (d.is_archived || !/^\d\d$/.test(String(d.abbreviation || ''))) return;
       if (String(d.abbreviation) === tap && (!mine || o.id !== mine.id)) old.push(o);
     });
-    var note = [], created = false, template = old[0] || null;
+    var note = [], created = false, template = old[0] || null, itemId = null, varId = null, fresh = false;
     if (mine) {
       var d = mine.item_data, v = d.variations[0], changed = false;
-      if (d.is_archived) { d.is_archived = false; changed = true; note.push('Restored'); }
+      itemId = mine.id; varId = v.id;
+      if (d.is_archived) { d.is_archived = false; changed = true; fresh = true; note.push('Restored'); }
+      if (d.name !== name) { d.name = name; changed = true; note.push('Renamed to match Backstage'); }
       if (d.abbreviation !== tap) { d.abbreviation = tap; changed = true; }
       if (v.item_variation_data.price_money.amount !== cents) { v.item_variation_data.price_money = { amount: cents, currency: 'USD' }; changed = true; }
+      // Starting stock: a new keg (not a price edit) fills the item with this keg's pours when it is restored, empty, or negative.
+      var pours = req.pu ? 0 : kegPours_(req.size), cur = sqCount_(varId), ov = (v.item_variation_data.location_overrides || []).filter(function (x) { return x.location_id === SQ.loc; })[0];
+      var setStock = pours > 0 && (fresh || cur <= 0);
+      if (ov && ov.sold_out && (setStock || cur > 0)) { ov.sold_out = false; changed = true; note.push('Sold-out flag cleared'); }
       if (changed) sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-kegre-' + mine.id + '-' + tap + '-' + cents + '-' + (req.at || ''), object: mine });
+      if (setStock) { sqSetCount_(varId, pours, req.at); note.push('Stock set to ' + pours); }
+      else if (!req.pu && pours === 0) note.push('Keg size unknown: set stock by hand');
       note.push('Reused existing item');
     } else {
       var td = template ? template.item_data : null, tv = td && td.variations && td.variations[0] ? td.variations[0].item_variation_data : null;
       var thr = tv && tv.location_overrides && tv.location_overrides[0] && tv.location_overrides[0].inventory_alert_threshold || SQK.alert;
-      sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-kegnew-' + tap + '-' + Utilities.base64EncodeWebSafe(name).slice(0, 40) + '-' + (req.at || ''), object: { type: 'ITEM', id: '#i', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
+      var made = sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-kegnew-' + tap + '-' + Utilities.base64EncodeWebSafe(name).slice(0, 40) + '-' + (req.at || ''), object: { type: 'ITEM', id: '#i', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
         item_data: { name: name, abbreviation: tap, label_color: (td && td.label_color) || SQK.color, is_taxable: true, tax_ids: (td && td.tax_ids && td.tax_ids.length) ? td.tax_ids : SQK.taxes,
           categories: [{ id: SQK.cat }], variations: [{ type: 'ITEM_VARIATION', id: '#v', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
             item_variation_data: { item_id: '#i', name: 'Regular', pricing_type: 'FIXED_PRICING', price_money: { amount: cents, currency: 'USD' }, track_inventory: true,
               location_overrides: [{ location_id: SQ.loc, track_inventory: true, inventory_alert_type: 'LOW_QUANTITY', inventory_alert_threshold: thr }] } }] } } });
+      var co = made.catalog_object || {}; itemId = co.id || null;
+      varId = co.item_data && co.item_data.variations && co.item_data.variations[0] ? co.item_data.variations[0].id : null;
       created = true; note.push('Created new item');
+      var p2 = kegPours_(req.size);
+      if (varId && p2 > 0) { sqSetCount_(varId, p2, req.at); note.push('Stock set to ' + p2); } else note.push('Keg size unknown: set stock by hand');
     }
     var arch = [];
     old.forEach(function (o) {
       var full = sq_('get', '/v2/catalog/object/' + o.id).object; full.item_data.is_archived = true;
+      full.item_data.abbreviation = ''; // an archived beer must not keep a tap number
       sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-kegarch-' + o.id + '-' + (full.version || ''), object: full });
       arch.push(o.item_data.name);
     });
-    return { ok: true, name: name, tap: tap, created: created, archived: arch, note: note.join('. ') };
+    return { ok: true, id: itemId, name: name, tap: tap, created: created, archived: arch, note: note.join('. ') };
   } finally { lock.releaseLock(); }
+}
+/** Current IN_STOCK count for a variation at the shop (0 if none). */
+function sqCount_(varId) {
+  var r = sq_('post', '/v2/inventory/counts/batch-retrieve', { catalog_object_ids: [varId], location_ids: [SQ.loc], states: ['IN_STOCK'] }), q = 0;
+  (r.counts || []).forEach(function (c) { q = Number(c.quantity) || 0; });
+  return q;
+}
+function sqSetCount_(varId, qty, at) {
+  sq_('post', '/v2/inventory/changes/batch-create', { idempotency_key: 'hd-kegstock-' + varId + '-' + qty + '-' + (at || Date.now()), ignore_unchanged_counts: false,
+    changes: [{ type: 'PHYSICAL_COUNT', physical_count: { catalog_object_id: varId, state: 'IN_STOCK', location_id: SQ.loc, quantity: String(qty), occurred_at: new Date().toISOString() } }] });
 }
 
 function kegSave_(list, who, raw) {
