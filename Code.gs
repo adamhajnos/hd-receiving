@@ -75,7 +75,7 @@ function doPost(e) {
     else if (req.action === 'registerlog') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, counts: registerLog_() }; }
     else if (req.action === 'supplystate') out = { ok: true, state: supplyState_() };
     else if (req.action === 'today') out = { ok: true, entries: todayEntries_(), note: latestNote_() };
-    else if (req.action === 'log') { var res = logEntry_(req, who) || {}; out = { ok: true, code: res.code || '' }; }
+    else if (req.action === 'log') { var res = logEntry_(req, who) || {}; out = { ok: true, code: res.code || '', square: res.square || null }; }
     else if (req.action === 'expected') out = { ok: true, lines: expectedLines_(), map: upcMap_() };
     else if (req.action === 'backordered') out = { ok: true, lines: backorderedList_() };
     else if (req.action === 'shortage') out = shortageSend_(req, who);
@@ -515,6 +515,7 @@ function logEntry_(req, who) {
     lock.releaseLock();
   }
   if (clean_(d.type) === 'Trove') { try { troveSquareSync_(false); } catch (e) { /* the TroveSync tab shows what is pending; re-run troveSquareRun */ } }
+  if (task === 'record') { try { var sqr = sqRecordAdd_(d); if (sqr) result.square = sqr; } catch (e) { result.square = { ok: false, note: String(e.message || e).slice(0, 160) }; } }
   if (result.drop) { try { dropAlert_(result.drop); } catch (e) { /* the drop-off is saved; a mail problem must never block it */ } }
   if (task === 'receive') { try { squareSync(); } catch (e) { /* stays queued in SquareSync; the hourly retry picks it up */ } }
   if (d.autoEmail) sendAutoEmail_(d.autoEmail, task, who);
@@ -1511,6 +1512,66 @@ function sqCreate_(r) {
       price_money: { amount: Math.round(Number(r[10]) * 100), currency: 'USD' }, item_variation_id: v.id, vendor_id: SQ.vendor } } });
   else v.noCost = true;
   return v;
+}
+
+/* ---------- Used / New / CD records -> Square ----------
+ * Every Used, New and CD record added in the app puts itself in Square: one item per album ("Artist: Title"), one price option (variation) per price, stock +1.
+ * Used -> Used Records category, New -> New Records, CD -> "CDs" (created under Records the first time). Taxed, Raleigh only.
+ * Returns {ok, note}; a Square problem never blocks the record (the Records tab row is already saved). */
+var SQR = { parent: 'EDTVLXKHJTMPC5NCTYV2GEVR', used: 'KAGWWNRYA2ERK3ULPNFMCV2C', neu: 'MC5G6VGYDMHIDS3QHHTIDZ76' };
+
+function sqRecCat_(type) {
+  if (type === 'Used') return SQR.used;
+  if (type === 'New') return SQR.neu;
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('SQ_CD_CAT');
+  if (id) return id;
+  var res = sq_('post', '/v2/catalog/search', { object_types: ['CATEGORY'], query: { exact_query: { attribute_name: 'name', attribute_value: 'CDs' } } });
+  var f = (res.objects || []).filter(function (o) { return !o.is_deleted; })[0];
+  if (!f) f = sq_('post', '/v2/catalog/object', { idempotency_key: Utilities.getUuid(), object: { type: 'CATEGORY', id: '#cds',
+    category_data: { name: 'CDs', category_type: 'REGULAR_CATEGORY', parent_category: { id: SQR.parent }, is_top_level: false } } }).catalog_object;
+  props.setProperty('SQ_CD_CAT', f.id);
+  return f.id;
+}
+
+function sqRecordAdd_(d) {
+  var type = clean_(d.type);
+  if (['Used', 'New', 'CD'].indexOf(type) < 0) return null;
+  if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return { ok: false, note: 'Square is not connected' };
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var cat = sqRecCat_(type), name = clean_(d.artist) + ': ' + clean_(d.album), cents = Math.round(Number(d.price) * 100);
+    if (!(cents > 0)) throw new Error('No price');
+    var vname = clean_(d.variation) || (type === 'Used' ? 'Used $' + Number(d.price) : type === 'CD' ? 'CD $' + Number(d.price) : 'New');
+    var upc = /^\d{8,14}$/.test(clean_(d.barcode)) ? clean_(d.barcode) : '';
+    var res = sq_('post', '/v2/catalog/search', { object_types: ['ITEM'], query: { exact_query: { attribute_name: 'name', attribute_value: name } } });
+    var item = (res.objects || []).filter(function (o) {
+      if (o.is_deleted || (o.item_data || {}).is_archived || (o.item_data || {}).name !== name) return false;
+      return ((o.item_data.categories || []).concat(o.item_data.reporting_category ? [o.item_data.reporting_category] : [])).some(function (c) { return c.id === cat; });
+    })[0];
+    var vid, note;
+    if (item) {
+      var vars = item.item_data.variations || [];
+      var v = vars.filter(function (x) { var vd = x.item_variation_data; return !x.is_deleted && vd.price_money && vd.price_money.amount === cents && (type !== 'Used' || /^Used/.test(vd.name || '')); })[0];
+      if (v) { vid = v.id; note = 'Added 1 to ' + vname + ' in Square'; }
+      else {
+        var r = sq_('post', '/v2/catalog/object', { idempotency_key: Utilities.getUuid(), object: { type: 'ITEM', id: item.id, version: item.version,
+          present_at_all_locations: item.present_at_all_locations, present_at_location_ids: item.present_at_location_ids, item_data: Object.assign({}, item.item_data, {
+            variations: vars.concat([{ type: 'ITEM_VARIATION', id: '#v', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
+              item_variation_data: { item_id: item.id, name: vname, sku: clean_(d.code), pricing_type: 'FIXED_PRICING', price_money: { amount: cents, currency: 'USD' }, track_inventory: true } }]) }) } });
+        vid = (r.id_mappings || []).filter(function (m) { return m.client_object_id === '#v'; })[0].object_id; note = 'Added the ' + vname + ' price to the existing Square item';
+      }
+    } else {
+      var vd = { item_id: '#i', name: vname, sku: clean_(d.code), pricing_type: 'FIXED_PRICING', price_money: { amount: cents, currency: 'USD' }, track_inventory: true };
+      if (upc) vd.upc = upc;
+      var c = sq_('post', '/v2/catalog/object', { idempotency_key: Utilities.getUuid(), object: { type: 'ITEM', id: '#i', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
+        item_data: { name: name, tax_ids: [SQ.tax], categories: [{ id: cat }], reporting_category: { id: cat }, variations: [{ type: 'ITEM_VARIATION', id: '#v', present_at_all_locations: false, present_at_location_ids: [SQ.loc], item_variation_data: vd }] } } });
+      vid = c.catalog_object.item_data.variations[0].id; note = 'Created in Square';
+    }
+    sq_('post', '/v2/inventory/changes/batch-create', { idempotency_key: Utilities.getUuid(), changes: [{ type: 'ADJUSTMENT', adjustment: {
+      catalog_object_id: vid, from_state: 'NONE', to_state: 'IN_STOCK', location_id: SQ.loc, quantity: '1', occurred_at: new Date().toISOString() } }] });
+    return { ok: true, note: note };
+  } catch (e) { return { ok: false, note: String(e.message || e).slice(0, 160) }; }
+  finally { lock.releaseLock(); }
 }
 
 /* ---------- Trove -> Square ----------

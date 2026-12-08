@@ -2555,7 +2555,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r100';
+const BUILD='r101';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
@@ -2685,7 +2685,7 @@ async function submit(task, summary, data, stay, msg){
   S.busy=true; S.err=''; const sub=document.getElementById('sub'); if(sub) sub.disabled=true;
   try{
     S.lastRes=await api('log',{who:S.who,task,summary,data});
-    S.busy=false; S.confirm=false; if(task==='opening'||task==='closing') await refreshFeed(); if(!stay) S.view='home'; render(); if(task!=='opening'&&task!=='closing') bgFeed(); if(!stay) toast(msg||'Logged ✓'); return true;
+    S.busy=false; S.confirm=false; if(task==='opening'||task==='closing') await refreshFeed(); if(!stay) S.view='home'; render(); if(task!=='opening'&&task!=='closing') bgFeed(); if(!stay) toast(msg||'Logged ✓'); const sq=S.lastRes&&S.lastRes.square; if(task==='record'&&sq&&!sq.ok) setTimeout(()=>toast('Saved, but Square did not update: '+sq.note+'. Tell Adam.'),400); return true;
   }catch(e){
     S.busy=false; if(/PIN/.test(e.message)){ logout(); return false; } S.err='Couldn’t save. Check the wifi and try again.';
     render(); return false;
