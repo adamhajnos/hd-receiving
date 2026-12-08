@@ -2164,7 +2164,7 @@ function kegSheetHTML(L){
   const cancel='<button class="btn ghost" data-act="kclose">Cancel</button>', wrap=(h,body,foot)=>'<div class="kscrim" data-act="kclose"><div class="ksheet" role="dialog" aria-modal="true"><div><h2>'+h[0]+'</h2><p class="hint" style="margin:6px 0 0">'+(h[1]||'')+'</p></div>'+body+'<div class="krow">'+foot+'</div></div></div>';
   const deck=L.filter(x=>x.status==='deck');
   if(ks.t==='tap'){ const k=L.find(x=>x.status==='tap'&&x.tap===ks.n);
-    return wrap([esc(k.beer),'Tap '+ks.n+' · '+esc(k.brewery)+' · '+(k.price?kfmt(k.price):'no price yet')],'','<button class="btn danger" data-act="kkick" data-key="'+esc(k.key)+'" data-n="'+ks.n+'">Kicked</button><button class="btn ghost" data-act="kprice" data-key="'+esc(k.key)+'" data-n="0">Price</button><button class="btn ghost" data-act="kinfo" data-key="'+esc(k.key)+'">Details</button>'+cancel); }
+    return wrap([esc(k.beer),'Tap '+ks.n+' · '+esc(k.brewery)+' · '+(k.price?kfmt(k.price):'no price yet')],'','<button class="btn danger" data-act="kkick" data-key="'+esc(k.key)+'" data-n="'+ks.n+'">Kicked</button><button class="btn ghost" data-act="kprice" data-key="'+esc(k.key)+'" data-n="0">Price</button><button class="btn ghost" data-act="kinfo" data-key="'+esc(k.key)+'">Details</button><button class="btn ghost" data-act="kpost" data-key="'+esc(k.key)+'">Post to Instagram</button>'+cancel); }
   if(ks.t==='open') return wrap(['Tap '+ks.n+' is open','Pick the keg going on.'], deck.length?'<div class="kpick">'+deck.map(k=>'<button data-act="kdoplace" data-key="'+esc(k.key)+'" data-n="'+ks.n+'"><b>'+esc(k.beer)+'</b><span>'+esc(k.brewery)+'</span></button>').join('')+'</div>':'<p class="hint">Nothing on deck right now.</p>',cancel);
   if(ks.t==='san'){ const k=kfind(L,ks.key);
     return wrap(['Run Star San first','Before '+esc(k.beer)+' goes on tap '+ks.n+': run Star San through the coupler and the line.'],'<p class="hint" style="margin:0;font-size:20px;color:var(--fg)">Only tap Complete once it\u2019s been run through.</p>',cancel+'<button class="btn go" data-act="ksan" data-key="'+esc(ks.key)+'" data-n="'+ks.n+'">Complete</button>'); }
@@ -2554,7 +2554,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r98';
+const BUILD='r99';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
@@ -3131,6 +3131,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='kmove'){ S.ks={t:'move',key:b.dataset.key,from:+b.dataset.n}; render(); }
   else if(a==='kdomove'){ const L=kegs(), k=kfind(L,b.dataset.key), to=+b.dataset.n, from=+b.dataset.from, o=L.find(x=>x.status==='tap'&&x.tap===to); if(o) o.tap=from; k.tap=to; kegCommit(L,o?'Swapped taps '+from+' and '+to+': '+k.beer+' / '+o.beer:'Moved '+k.beer+' from tap '+from+' to tap '+to,{beer:k.beer,from,to,action:'move'}); }
   else if(a==='kinfo'){ S.ks={t:'info',key:b.dataset.key}; render(); }
+  else if(a==='kpost'){ S.ks=null; postBeer(b.dataset.key); }
   else if(a==='ksaveinfo'){ const v=id=>String((document.getElementById(id)||{}).value||'').trim(); const ab=v('iab').replace(/[^0-9.]/g,''), ib=v('ibu').replace(/[^0-9.]/g,'');
     const L=kegs(), k=kfind(L,b.dataset.key); k.style=v('ist'); k.city=v('ici'); k.abv=ab; k.ibu=ib; S.ks=null;
     kegCommit(L,'Beer details: '+k.beer+(k.style?' \u00b7 '+k.style:'')+(ab?' \u00b7 '+ab+'%':'')+(ib?' \u00b7 '+ib+' IBU':''),{beer:k.beer,brewery:k.brewery,style:k.style,city:k.city,abv:ab,ibu:ib,action:'details'}); }
