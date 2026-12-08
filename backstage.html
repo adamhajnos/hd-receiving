@@ -1032,6 +1032,7 @@ function tmissHTML(){ const L=troveSorted().filter(i=>!S.tfound[tkey(i)]); retur
 function tfootHTML(){
   const c=troveCounts();
   if(S.tconfirm) return '<div class="stickybar" id="tfoot"><div class="tconf"><b>'+c.nf+' record'+(c.nf===1?'':'s')+' haven\u2019t been checked.</b><span>Still missing, in shelf order:</span>'+tmissHTML()+'<span>Finish anyway? They will be reported as not found.</span><div class="tcb"><button class="btn ghost" data-act="tkeep">Keep scanning</button><button class="btn warn" data-act="trovedone">Finish anyway</button></div></div></div>';
+  if(S.tload||!(S.troveList||[]).length) return '<div class="stickybar" id="tfoot"><button class="btn go" id="tdone" disabled>Loading the Trove\u2026</button></div>';
   return '<div class="stickybar" id="tfoot"><button class="btn go" id="tdone" data-act="trovedone">'+(c.nf?'Finish check ('+c.nf+' not checked)':'Finish check')+'</button></div>';
 }
 function troveScan(code){
@@ -1470,8 +1471,8 @@ function vAddRec(){
       '<div></div></div>';
   }
   body+='<label><span>Notes <span class="o">(optional'+(t==='Used'||t==='CD'?', e.g. cracked case':', e.g. blue special original pressing')+')</span></span><input id="anotes" autocomplete="off"></label>'+
-    '<div><button class="btn go" id="sub" data-act="saveaddrec" disabled>'+'Add to inventory'+'</button></div>'+(t==='New'?'<div style="margin-top:22px"><button class="btn ghost" data-act="go:receive">Add bulk inventory via invoice</button></div>':'')+'</div></div>';
-  return topHTML(t==='Used'?'Add a used record':t==='CD'?'Add a CD':t==='New'?'Add a new record':'Add a Trove record',t==='CD'?'home':'addback')+bannerHTML()+'<div class="form tight" style="max-width:none">'+body+'</div>';
+    '<div><button class="btn go" id="sub" data-act="saveaddrec" disabled>'+'Add to inventory'+'</button></div>'+'</div></div>';
+  return topHTML(t==='Used'?'Add a used record':t==='CD'?'Add a CD':t==='New'?'Add a new record':'Add a Trove record',t==='CD'?'home':'addback')+bannerHTML()+(t==='New'?'<div style="margin:0 0 14px"><button class="btn ghost" data-act="go:receive">Add bulk inventory via invoice</button></div>':'')+'<div class="form tight" style="max-width:none">'+body+'</div>';
 }
 /* ---------- add a used record: scan or search, Discogs names, no duplicate items ---------- */
 const SQK='hd.sqitems3', USEQ='hd.useq';
@@ -2975,6 +2976,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='tpq'){ const src=(S.troveList||[]).concat(LS.get('hd.used',[])); const it=src.find(i=>(b.dataset.code&&i.code===b.dataset.code)||(!b.dataset.code&&i.artist===b.dataset.a&&i.title===b.dataset.t)); if(it){ pqAdd(it); S.pprinted=false; const n=pqCount(it); b.textContent=pqBtnLbl(n); b.classList.add('on'); if(S.view==='tbrowse') tqRefresh(); else { const tp=document.querySelector('.top'); if(tp){ const old=tp.querySelector('.pqchip'); if(old) old.remove(); tp.insertAdjacentHTML('beforeend',pqChip()); } } toast('Added to print queue'); } }
   else if(a==='tfound'){ if(ev.target.closest&&ev.target.closest('.grip')) return; const k=b.dataset.k; S.tfound[k]=!S.tfound[k]; if(!S.tfound[k]) delete S.tfound[k]; LS.set(KT(),S.tfound); refreshTrove(); }
   else if(a==='tonly'){ S.tonly=!S.tonly; b.classList.toggle('on',S.tonly); refreshTrove(); }
+  else if(a==='trovedone'&&(S.tload||!(S.troveList||[]).length)){ toast('Still loading the Trove list. One moment.'); }
   else if(a==='trovedone'&&!S.tconfirm&&troveCounts().nf>0){ S.tconfirm=true; refreshTrove(); const f=document.getElementById('tfoot'); if(f) f.scrollIntoView({block:'center',behavior:'smooth'}); }
   else if(a==='trovedone'&&S.tstand){ const miss=S.troveList.filter(i=>!S.tfound[tkey(i)]); S.tmsg=null; S.view='tbrowse'; S.err=miss.length?'Check finished. Not found: '+miss.slice(0,5).map(i=>i.artist+' - '+i.title).join('; ')+(miss.length>5?' +'+(miss.length-5)+' more':''):''; render(); }
   else if(a==='trovedone'){
