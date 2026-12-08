@@ -765,7 +765,7 @@ async function apiRaw(action, payload){
 function bgFeed(){ refreshFeed().then(()=>{ if(S.view==='home'&&!S.busy&&!S.post&&!S.feat&&!document.querySelector('.kscrim, .npop')) render(); }); }
 async function refreshFeed(){
   kegPull();
-  try{ const j = await api('today'); S.feed=j.entries||[]; S.note=j.note||null; S.err=''; }
+  try{ const j = await api('today'); S.feed=j.entries||[]; S.note=j.note||null; S.err=''; S.feedOk=true; const _o=S.feed.filter(e=>e.task==='opening').pop(); LS.set('hd.opened',_o?{d:today(),ts:_o.ts}:null); }
   catch(e){ if(/PIN/.test(e.message)){ logout(); return; } S.err='Can’t reach the server. Check the wifi and try again.'; }
 }
 
@@ -838,7 +838,9 @@ function noteHTML(){
   return S.note ? '<div class="note"><span class="nl">Note from '+esc(S.note.who)+' \u00b7 '+fmtTime(S.note.ts)+'</span>'+esc(S.note.text)+'<button class="nclr" data-act="noteclear" aria-label="Clear this note">\u00d7</button></div>' : '';
 }
 function vHome(){
-  const opened = !!C.TEST_SKIP || S.feed.some(e=>e.task==='opening');
+  /* before today's feed has loaded (right after the app reopens), trust the 'opening done' this device saved last time, so Home never flashes the Open screen */
+  const _co=LS.get('hd.opened',null), cachedOpen=!S.feedOk&&_co&&_co.d===today()?_co:null;
+  const opened = !!C.TEST_SKIP || S.feed.some(e=>e.task==='opening') || !!cachedOpen;
   const feed = S.feed.filter(e=>e.task!=='note').slice().reverse().map(e=>
     '<div class="row"><span class="tm">'+fmtTime(e.ts)+'</span><span class="wh">'+esc(e.who)+'</span><span class="sm">'+esc(e.summary)+'</span></div>').join('');
   if(!opened){
@@ -847,7 +849,7 @@ function vHome(){
   }
   const tile=(act,t,s,i,n)=>'<button class="tile" data-act="'+act+'">'+(n?'<span class="nbadge" aria-label="'+n+' need attention">'+n+'</span>':'')+'<span class="t">'+ic(i)+'<span class="tt"><span class="tn">'+t+'</span>'+(s===null?'':'<span class="s">'+(s||'\u00a0')+'</span>')+'</span></span></button>';
   const soon=(t,d)=>'<div class="tile soon" aria-disabled="true"><span class="t">'+t+'</span><span class="s">'+(d?d+' \u00b7 ':'')+'Soon</span></div>';
-  const dr=S.feed.filter(e=>e.task==='dropoff').length, cl=latest('closing'), op=latest('opening')||{ts:new Date().toISOString()};
+  const dr=S.feed.filter(e=>e.task==='dropoff').length, cl=latest('closing'), op=latest('opening')||cachedOpen||{ts:new Date().toISOString()};
   const openTile='<div class="tile pill done" aria-label="Opening done"><span class="t">'+ic('sun')+'<span>Open</span></span><span class="s">Done \u00b7 '+fmtTime(op.ts)+'</span></div>';
   const closeTile=cl
     ? '<button class="tile pill done" data-act="go:closing"><span class="t">'+ic('moon')+'<span>Close</span></span><span class="s">Done \u00b7 '+fmtTime(cl.ts)+'</span></button>'
@@ -2552,7 +2554,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r97';
+const BUILD='r98';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
@@ -2721,7 +2723,7 @@ async function tryLogin(){
     render();
   }
 }
-function logout(){ if(C.TEST_SKIP&&DEMO){ S.view='home'; render(); return; } S.who=null; S.pin=''; S.entry=''; S.feed=[]; LS.set('hd.shift',null); S.view='login'; render(); }
+function logout(){ if(C.TEST_SKIP&&DEMO){ S.view='home'; render(); return; } S.who=null; S.pin=''; S.entry=''; S.feed=[]; S.feedOk=false; LS.set('hd.shift',null); S.view='login'; render(); }
 document.addEventListener('input',ev=>{
   if(ev.target&&ev.target.dataset&&ev.target.dataset.city){ const el=ev.target; if(el.value.trim()!==el.dataset.pick) el.dataset.pick=''; if(el.id==='kcity') S.kcityPick=cityValid(el)?el.value.trim():''; clearTimeout(_cityT); _cityT=setTimeout(()=>citySearch(el),250); if(S.recheck) S.recheck(); }
   if(ev.target&&ev.target.id==='rqq'){ S.rqq=ev.target.value; render(); const q=document.getElementById('rqq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } return; }
