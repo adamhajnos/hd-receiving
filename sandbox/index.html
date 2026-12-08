@@ -934,7 +934,7 @@ async function apiRaw(action, payload){
 function bgFeed(){ refreshFeed().then(()=>{ if(S.view==='home'&&!S.busy&&!S.post&&!S.feat&&!document.querySelector('.kscrim, .npop')) render(); }); }
 async function refreshFeed(){
   kegPull();
-  try{ const j = await api('today'); S.feed=j.entries||[]; S.note=j.note||null; S.err=''; }
+  try{ const j = await api('today'); S.feed=j.entries||[]; S.note=j.note||null; S.err=''; S.feedOk=true; const _o=S.feed.filter(e=>e.task==='opening').pop(); LS.set('hd.opened',_o?{d:today(),ts:_o.ts}:null); }
   catch(e){ if(/PIN/.test(e.message)){ logout(); return; } S.err='Can’t reach the server. Check the wifi and try again.'; }
 }
 
@@ -1007,7 +1007,9 @@ function noteHTML(){
   return S.note ? '<div class="note"><span class="nl">Note from '+esc(S.note.who)+' \u00b7 '+fmtTime(S.note.ts)+'</span>'+esc(S.note.text)+'<button class="nclr" data-act="noteclear" aria-label="Clear this note">\u00d7</button></div>' : '';
 }
 function vHome(){
-  const opened = !!C.TEST_SKIP || S.feed.some(e=>e.task==='opening');
+  /* before today's feed has loaded (right after the app reopens), trust the 'opening done' this device saved last time, so Home never flashes the Open screen */
+  const _co=LS.get('hd.opened',null), cachedOpen=!S.feedOk&&_co&&_co.d===today()?_co:null;
+  const opened = !!C.TEST_SKIP || S.feed.some(e=>e.task==='opening') || !!cachedOpen;
   const feed = S.feed.filter(e=>e.task!=='note').slice().reverse().map(e=>
     '<div class="row"><span class="tm">'+fmtTime(e.ts)+'</span><span class="wh">'+esc(e.who)+'</span><span class="sm">'+esc(e.summary)+'</span></div>').join('');
   if(!opened){
@@ -1016,7 +1018,7 @@ function vHome(){
   }
   const tile=(act,t,s,i,n)=>'<button class="tile" data-act="'+act+'">'+(n?'<span class="nbadge" aria-label="'+n+' need attention">'+n+'</span>':'')+'<span class="t">'+ic(i)+'<span class="tt"><span class="tn">'+t+'</span>'+(s===null?'':'<span class="s">'+(s||'\u00a0')+'</span>')+'</span></span></button>';
   const soon=(t,d)=>'<div class="tile soon" aria-disabled="true"><span class="t">'+t+'</span><span class="s">'+(d?d+' \u00b7 ':'')+'Soon</span></div>';
-  const dr=S.feed.filter(e=>e.task==='dropoff').length, cl=latest('closing'), op=latest('opening')||{ts:new Date().toISOString()};
+  const dr=S.feed.filter(e=>e.task==='dropoff').length, cl=latest('closing'), op=latest('opening')||cachedOpen||{ts:new Date().toISOString()};
   const openTile='<div class="tile pill done" aria-label="Opening done"><span class="t">'+ic('sun')+'<span>Open</span></span><span class="s">Done \u00b7 '+fmtTime(op.ts)+'</span></div>';
   const closeTile=cl
     ? '<button class="tile pill done" data-act="go:closing"><span class="t">'+ic('moon')+'<span>Close</span></span><span class="s">Done \u00b7 '+fmtTime(cl.ts)+'</span></button>'
@@ -2078,7 +2080,7 @@ function rDoAssign(scanned,upc,auto){
   if(!DEMO) api('learnupc',{scanned,to:upc}).catch(()=>{});
   if(auto&&l) toast('Matched: '+tc(l.artist)+' \u00b7 '+tc(l.title));
 }
-function focusScan(){ const e=document.getElementById('rscan'); if(e) e.focus({preventScroll:true}); }
+function focusScan(){ const e=document.getElementById('rscan'); if(e) e.focus(); }
 function iprevHTML(){
   return S.iphoto ? '<div style="display:flex;align-items:center;gap:16px"><img class="iimg" alt="" src="'+S.iphoto+'"><button class="btn ghost" data-act="iphotorm">Remove</button></div>' : '';
 }
@@ -2331,7 +2333,7 @@ function kegSheetHTML(L){
   const cancel='<button class="btn ghost" data-act="kclose">Cancel</button>', wrap=(h,body,foot)=>'<div class="kscrim" data-act="kclose"><div class="ksheet" role="dialog" aria-modal="true"><div><h2>'+h[0]+'</h2><p class="hint" style="margin:6px 0 0">'+(h[1]||'')+'</p></div>'+body+'<div class="krow">'+foot+'</div></div></div>';
   const deck=L.filter(x=>x.status==='deck');
   if(ks.t==='tap'){ const k=L.find(x=>x.status==='tap'&&x.tap===ks.n);
-    return wrap([esc(k.beer),'Tap '+ks.n+' · '+esc(k.brewery)+' · '+(k.price?kfmt(k.price):'no price yet')],'','<button class="btn danger" data-act="kkick" data-key="'+esc(k.key)+'" data-n="'+ks.n+'">Kicked</button><button class="btn ghost" data-act="kprice" data-key="'+esc(k.key)+'" data-n="0">Price</button><button class="btn ghost" data-act="kinfo" data-key="'+esc(k.key)+'">Details</button>'+cancel); }
+    return wrap([esc(k.beer),'Tap '+ks.n+' · '+esc(k.brewery)+' · '+(k.price?kfmt(k.price):'no price yet')],'','<button class="btn danger" data-act="kkick" data-key="'+esc(k.key)+'" data-n="'+ks.n+'">Kicked</button><button class="btn ghost" data-act="kprice" data-key="'+esc(k.key)+'" data-n="0">Price</button><button class="btn ghost" data-act="kinfo" data-key="'+esc(k.key)+'">Details</button><button class="btn ghost" data-act="kpost" data-key="'+esc(k.key)+'">Post to Instagram</button>'+cancel); }
   if(ks.t==='open') return wrap(['Tap '+ks.n+' is open','Pick the keg going on.'], deck.length?'<div class="kpick">'+deck.map(k=>'<button data-act="kdoplace" data-key="'+esc(k.key)+'" data-n="'+ks.n+'"><b>'+esc(k.beer)+'</b><span>'+esc(k.brewery)+'</span></button>').join('')+'</div>':'<p class="hint">Nothing on deck right now.</p>',cancel);
   if(ks.t==='san'){ const k=kfind(L,ks.key);
     return wrap(['Run Star San first','Before '+esc(k.beer)+' goes on tap '+ks.n+': run Star San through the coupler and the line.'],'<p class="hint" style="margin:0;font-size:20px;color:var(--fg)">Only tap Complete once it\u2019s been run through.</p>',cancel+'<button class="btn go" data-act="ksan" data-key="'+esc(ks.key)+'" data-n="'+ks.n+'">Complete</button>'); }
@@ -2890,7 +2892,7 @@ async function tryLogin(){
     render();
   }
 }
-function logout(){ if(C.TEST_SKIP&&DEMO){ S.view='home'; render(); return; } S.who=null; S.pin=''; S.entry=''; S.feed=[]; LS.set('hd.shift',null); S.view='login'; render(); }
+function logout(){ if(C.TEST_SKIP&&DEMO){ S.view='home'; render(); return; } S.who=null; S.pin=''; S.entry=''; S.feed=[]; S.feedOk=false; LS.set('hd.shift',null); S.view='login'; render(); }
 document.addEventListener('input',ev=>{
   if(ev.target&&ev.target.dataset&&ev.target.dataset.city){ const el=ev.target; if(el.value.trim()!==el.dataset.pick) el.dataset.pick=''; if(el.id==='kcity') S.kcityPick=cityValid(el)?el.value.trim():''; clearTimeout(_cityT); _cityT=setTimeout(()=>citySearch(el),250); if(S.recheck) S.recheck(); }
   if(ev.target&&ev.target.id==='rqq'){ S.rqq=ev.target.value; render(); const q=document.getElementById('rqq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } return; }
@@ -3245,7 +3247,7 @@ document.addEventListener('click', async ev=>{
       if(j&&j.ok){ (S.rnoted=S.rnoted||{})[k]=true; S.rnotify=null; rSave(); render(); toast(j.already?'Webami was already told about these':'Email sent to Katie'); } else toast('Couldn\u2019t send the email. Try again.');
     }catch(e){ toast('Couldn\u2019t send the email. Check the wifi and try again.'); } }
   else if(a==='rboxundo'){ delete (S.rdone||{})[b.dataset.k]; rSave(); render(); focusScan(); }
-  else if(a==='rplus'||a==='rminus'){ const u=b.dataset.u; S.rscan[u]=Math.max(0,(S.rscan[u]||0)+(a==='rplus'?1:-1)); if(a==='rplus'){ (S.rhist=S.rhist||[]).push({u}); S.rlast=u; const o=rOrder(), l=o&&o.lines.find(x=>x.upc===u); if(l){ S.rhold=rqOpenMatch(l).map(x=>x.id); rSquarePrice(u); } } rSave(); rkeep(); focusScan(); }
+  else if(a==='rplus'||a==='rminus'){ const u=b.dataset.u; S.rscan[u]=Math.max(0,(S.rscan[u]||0)+(a==='rplus'?1:-1)); if(a==='rplus'){ (S.rhist=S.rhist||[]).push({u}); S.rlast=u; const o=rOrder(), l=o&&o.lines.find(x=>x.upc===u); if(l){ S.rhold=rqOpenMatch(l).map(x=>x.id); rSquarePrice(u); } } rSave(); render(); focusScan(); }
   else if(a==='rassign'){ rDoAssign(S.rpend,b.dataset.u,false); }
   else if(a==='radd'){ const g=S.rguess||{}; S.radd={upc:S.rpend,artist:tc(g.artist||''),title:tc(g.album||''),price:'',genre:(LS.get(AG,{})[unorm(g.artist||'')]||'')}; S.rpend=null; S.rlook=false; S.err=''; render(); }
   else if(a==='radcancel'){ S.radd=null; S.err=''; render(); focusScan(); }
@@ -3298,6 +3300,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='kmove'){ S.ks={t:'move',key:b.dataset.key,from:+b.dataset.n}; render(); }
   else if(a==='kdomove'){ const L=kegs(), k=kfind(L,b.dataset.key), to=+b.dataset.n, from=+b.dataset.from, o=L.find(x=>x.status==='tap'&&x.tap===to); if(o) o.tap=from; k.tap=to; kegCommit(L,o?'Swapped taps '+from+' and '+to+': '+k.beer+' / '+o.beer:'Moved '+k.beer+' from tap '+from+' to tap '+to,{beer:k.beer,from,to,action:'move'}); }
   else if(a==='kinfo'){ S.ks={t:'info',key:b.dataset.key}; render(); }
+  else if(a==='kpost'){ S.ks=null; postBeer(b.dataset.key); }
   else if(a==='ksaveinfo'){ const v=id=>String((document.getElementById(id)||{}).value||'').trim(); const ab=v('iab').replace(/[^0-9.]/g,''), ib=v('ibu').replace(/[^0-9.]/g,'');
     const L=kegs(), k=kfind(L,b.dataset.key); k.style=v('ist'); k.city=v('ici'); k.abv=ab; k.ibu=ib; S.ks=null;
     kegCommit(L,'Beer details: '+k.beer+(k.style?' \u00b7 '+k.style:'')+(ab?' \u00b7 '+ab+'%':'')+(ib?' \u00b7 '+ib+' IBU':''),{beer:k.beer,brewery:k.brewery,style:k.style,city:k.city,abv:ab,ibu:ib,action:'details'}); }
