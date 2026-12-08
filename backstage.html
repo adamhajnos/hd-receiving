@@ -1909,7 +1909,7 @@ function rDoAssign(scanned,upc,auto){
   if(!DEMO) api('learnupc',{scanned,to:upc}).catch(()=>{});
   if(auto&&l) toast('Matched: '+tc(l.artist)+' \u00b7 '+tc(l.title));
 }
-function focusScan(){ const e=document.getElementById('rscan'); if(e) e.focus(); }
+function focusScan(){ const e=document.getElementById('rscan'); if(e) e.focus({preventScroll:true}); }
 function iprevHTML(){
   return S.iphoto ? '<div style="display:flex;align-items:center;gap:16px"><img class="iimg" alt="" src="'+S.iphoto+'"><button class="btn ghost" data-act="iphotorm">Remove</button></div>' : '';
 }
@@ -3076,7 +3076,7 @@ document.addEventListener('click', async ev=>{
       if(j&&j.ok){ (S.rnoted=S.rnoted||{})[k]=true; S.rnotify=null; rSave(); render(); toast(j.already?'Webami was already told about these':'Email sent to Katie'); } else toast('Couldn\u2019t send the email. Try again.');
     }catch(e){ toast('Couldn\u2019t send the email. Check the wifi and try again.'); } }
   else if(a==='rboxundo'){ delete (S.rdone||{})[b.dataset.k]; rSave(); render(); focusScan(); }
-  else if(a==='rplus'||a==='rminus'){ const u=b.dataset.u; S.rscan[u]=Math.max(0,(S.rscan[u]||0)+(a==='rplus'?1:-1)); if(a==='rplus'){ (S.rhist=S.rhist||[]).push({u}); S.rlast=u; const o=rOrder(), l=o&&o.lines.find(x=>x.upc===u); if(l){ S.rhold=rqOpenMatch(l).map(x=>x.id); rSquarePrice(u); } } rSave(); render(); focusScan(); }
+  else if(a==='rplus'||a==='rminus'){ const u=b.dataset.u; S.rscan[u]=Math.max(0,(S.rscan[u]||0)+(a==='rplus'?1:-1)); if(a==='rplus'){ (S.rhist=S.rhist||[]).push({u}); S.rlast=u; const o=rOrder(), l=o&&o.lines.find(x=>x.upc===u); if(l){ S.rhold=rqOpenMatch(l).map(x=>x.id); rSquarePrice(u); } } rSave(); rkeep(); focusScan(); }
   else if(a==='rassign'){ rDoAssign(S.rpend,b.dataset.u,false); }
   else if(a==='radd'){ const g=S.rguess||{}; S.radd={upc:S.rpend,artist:tc(g.artist||''),title:tc(g.album||''),price:'',genre:(LS.get(AG,{})[unorm(g.artist||'')]||'')}; S.rpend=null; S.rlook=false; S.err=''; render(); }
   else if(a==='radcancel'){ S.radd=null; S.err=''; render(); focusScan(); }
