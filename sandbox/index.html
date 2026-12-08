@@ -1963,12 +1963,12 @@ const rDk=s=>{ const t=String(s||''), i=t.match(/(\d{4})-(\d+)-(\d+)/); if(i) re
 // What is expected, grouped by invoice then box. Each scanned barcode is spread over the boxes that list it, oldest invoice first, so a box can say how many of its records have turned up.
 function rBoxes(o){
   const src=DEMO?(o.lines||[]).map(l=>Object.assign({},l,{inv:l.oid})):(S.exp||[]);
-  const ls=src.map(l=>Object.assign({},l,{got:0})).sort((a,b)=>rDk(a.date)-rDk(b.date)||String(a.inv).localeCompare(String(b.inv))||String(a.carton||'').localeCompare(String(b.carton||'')));
+  const ls=src.map(l=>Object.assign({},l,{got:0})).sort((a,b)=>rDk(a.date)-rDk(b.date)||String(a.inv).localeCompare(String(b.inv))||0);
   const rem=Object.assign({},S.rscan||{}), lastOf={};
   ls.forEach(l=>{ const t=Math.min(rem[l.upc]||0,l.qty); l.got=t; rem[l.upc]=(rem[l.upc]||0)-t; lastOf[l.upc]=l; });
   Object.keys(rem).forEach(u=>{ if(rem[u]>0&&lastOf[u]) lastOf[u].got+=rem[u]; });
   const gs=[], idx={};
-  ls.forEach(l=>{ const k=l.inv+'|'+(l.carton||''); let g=idx[k]; if(!g){ g=idx[k]={key:k,inv:l.inv,date:l.date,carton:l.carton||'',lines:[],total:0,got:0}; gs.push(g); } g.lines.push(l); g.total+=l.qty; g.got+=Math.min(l.got,l.qty); });
+  ls.forEach(l=>{ const k=String(l.inv); let g=idx[k]; if(!g){ g=idx[k]={key:k,inv:l.inv,date:l.date,carton:'',lines:[],total:0,got:0}; gs.push(g); } g.lines.push(l); g.total+=l.qty; g.got+=Math.min(l.got,l.qty); });
   gs.forEach(g=>{ g.lines.sort((a,b)=>String(a.artist).localeCompare(String(b.artist))||String(a.title).localeCompare(String(b.title))); g.missing=g.lines.filter(l=>l.got<l.qty); });
   return gs;
 }
@@ -1988,9 +1988,9 @@ function rBoxHTML(g){
     return '<div class="rrow '+s+'"><div><b>'+esc(tc(l.artist))+'</b> \u00b7 '+esc(tc(l.title))+(rqm.length?' <span class="chip">Request: '+esc(rqm[0].name||'customer')+(rqm.length>1?' +'+(rqm.length-1):'')+'</span>':'')+'</div>'+
       '<span class="rprice">$'+msrpPrice(l.list)+'</span><span class="rcnt">'+l.got+' of '+l.qty+'</span>'+
       '<span class="rbs"><button class="rb" data-act="rminus" data-u="'+esc(l.upc)+'" aria-label="One less">\u2212</button><button class="rb" data-act="rplus" data-u="'+esc(l.upc)+'" aria-label="One more">+</button></span></div>'; }).join(''):'';
-  const miss=done&&!full?'<div class="rrow bad rshort"><div><b>SHORT '+(g.total-g.got)+'</b><span class="o"> Not in this box:</span><ul class="rhl">'+g.missing.map(l=>'<li>'+esc(tc(l.artist))+' \u00b7 '+esc(tc(l.title))+(l.qty-l.got>1?' \u00d7 '+(l.qty-l.got):'')+'</li>').join('')+'</ul></div></div>':'';
+  const miss=done&&!full?'<div class="rrow bad rshort"><div><b>SHORT '+(g.total-g.got)+'</b><span class="o"> Not in this order:</span><ul class="rhl">'+g.missing.map(l=>'<li>'+esc(tc(l.artist))+' \u00b7 '+esc(tc(l.title))+(l.qty-l.got>1?' \u00d7 '+(l.qty-l.got):'')+'</li>').join('')+'</ul></div></div>':'';
   return '<div class="rbox '+st+'"><button class="rboxh" data-act="rbx" data-k="'+esc(g.key)+'"><b>'+label+'</b><span class="o">'+(g.date?' \u00b7 '+esc(g.date):'')+boxTxt+'</span><span class="chip">'+g.got+' of '+g.total+'</span>'+(full?'<span class="chip">complete</span>':done?'<span class="chip age late">short</span>':'')+'<span class="rcaret">'+(open?'\u25be':'\u25b8')+'</span></button>'+body+miss+
-    (done&&!full?rNotifyHTML(g):'')+(started&&!full&&!done?'<button class="btn ghost" data-act="rboxdone" data-k="'+esc(g.key)+'">Done scanning this box</button>':'')+(done&&!full?'<button class="btn ghost" data-act="rboxundo" data-k="'+esc(g.key)+'">Keep scanning this box</button>':'')+'</div>';
+    (done&&!full?rNotifyHTML(g):'')+(started&&!full&&!done?'<button class="btn ghost" data-act="rboxdone" data-k="'+esc(g.key)+'">Done scanning this order</button>':'')+(done&&!full?'<button class="btn ghost" data-act="rboxundo" data-k="'+esc(g.key)+'">Keep scanning this order</button>':'')+'</div>';
 }
 function vOwed(){ const L=S.owed||[], tot=L.reduce((n,x)=>n+x.qty,0);
   const rows=L.map(x=>'<div class="rrow'+(x.days>14?' bad':'')+'"><div><b>'+esc(tc(x.artist))+'</b>'+(x.title?' \u00b7 '+esc(tc(x.title)):'')+'<span class="o"> invoice '+esc(x.inv)+'</span></div><span class="rprice">$'+(msrpPrice(x.list)||'')+'</span><span class="rcnt">\u00d7 '+x.qty+'</span><span class="chip'+(x.days>14?' age late':'')+'">'+x.days+' day'+(x.days===1?'':'s')+'</span></div>').join('');
