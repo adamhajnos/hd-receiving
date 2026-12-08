@@ -231,6 +231,7 @@ div.tile.done{cursor:default}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;max-width:720px}
 .bar i{display:block;height:100%;background:var(--ok);transition:width .2s}
 .toast{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ok);color:#fff;font-weight:800;padding:16px 28px;border-radius:14px;z-index:10}
+.toast.stay{max-width:80%;text-align:center;cursor:pointer;background:#141414;font-size:20px;z-index:80}
 .toast.undo{display:flex;align-items:center;gap:22px;background:#141414;padding:12px 14px 12px 26px;font-size:20px;max-width:90%;z-index:70}.toast.undo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toast.undo button{flex:none;min-height:56px;padding:0 28px;border-radius:12px;background:var(--accent);color:#fff;font:800 20px inherit;border:0}
 .tload{display:flex;align-items:center;gap:18px;margin:14px 0;padding:22px 24px;border-radius:16px;border:2px solid var(--accent);background:var(--panel);font:700 28px var(--display,inherit)}
 .tload.slim{padding:14px 20px;font-size:21px;margin:10px 0}
@@ -2146,7 +2147,7 @@ async function kegSquareRun(){ if(_sqbusy||DEMO||!S.pin) return; _sqbusy=true;
       if(r&&r.ok){ q.shift(); LS.set(SQQ,q);
         if(r.id&&j.key){ const L2=kegs(), k2=kfind(L2,j.key); if(k2&&k2.sqid!==r.id){ k2.sqid=r.id; kegStore(L2); } }
         const msg=j.pu?'Square price updated: '+r.name+' '+kfmt(j.price):'Square: '+(r.created?'new item ':'item ')+r.tap+' '+r.name+(r.archived&&r.archived.length?' (archived '+r.archived.join(', ')+')':'')+'. Add it to Favorites.';
-        toast(msg); submit('keg',msg,{action:'square',tap:j.tap,beer:j.beer},true); }
+        toast(msg,j.pu?0:-1); submit('keg',msg,{action:'square',tap:j.tap,beer:j.beer},true); }
       else { q.shift(); LS.set(SQQ,q); toast('Square did not update: '+((r&&r.note)||'unknown')+'. Tell Adam.'); submit('keg','Square did not update for tap '+j.tap+': '+((r&&r.note)||'unknown'),{action:'square-fail',tap:j.tap,beer:j.beer},true); } }
   }finally{ _sqbusy=false; } }
 setInterval(()=>{ if(S.who) kegSquareRun(); },120000);
@@ -2555,7 +2556,7 @@ document.addEventListener('change',e=>{ const p=S.post, id=e.target&&e.target.id
 
 /* ---------- killswitch: status.json next to this page; {"paused":true} shows the pause screen ---------- */
 S.paused = !!LS.get('hd.paused',false); S.pmsg = LS.get('hd.pmsg','');
-const BUILD='r101';
+const BUILD='r102';
 async function pauseCheck(){
   if(!/^https?:/.test(location.protocol)) return;
   try{
@@ -2679,7 +2680,7 @@ function undoToast(m,onUndo){
   let done=false; b.addEventListener('click',ev=>{ ev.stopPropagation(); if(done) return; done=true; t.remove(); onUndo(); });
   t.append(s,b); document.getElementById('screen').appendChild(t); setTimeout(()=>t.remove(),8000);
 }
-function toast(m,ms){ const t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent=m; document.getElementById('screen').appendChild(t); setTimeout(()=>t.remove(),ms||2200); }
+function toast(m,ms){ const t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent=m; document.getElementById('screen').appendChild(t); if(ms===-1){ t.classList.add('stay'); t.textContent=m+'  (tap to close)'; t.onclick=()=>t.remove(); } else setTimeout(()=>t.remove(),ms||2200); }
 async function submit(task, summary, data, stay, msg){
   if(S.busy) return false; /* a second tap while the first is saving would log it twice */
   S.busy=true; S.err=''; const sub=document.getElementById('sub'); if(sub) sub.disabled=true;
