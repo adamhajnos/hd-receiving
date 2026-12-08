@@ -1639,8 +1639,8 @@ function vAddRec(){
       '<div></div></div>';
   }
   body+='<label><span>Notes <span class="o">(optional'+(t==='Used'||t==='CD'?', e.g. cracked case':', e.g. blue special original pressing')+')</span></span><input id="anotes" autocomplete="off"></label>'+
-    '<div><button class="btn go" id="sub" data-act="saveaddrec" disabled>'+'Add to inventory'+'</button></div>'+(t==='New'?'<div style="margin-top:22px"><button class="btn ghost" data-act="go:receive">Add bulk inventory via invoice</button></div>':'')+'</div></div>';
-  return topHTML(t==='Used'?'Add a used record':t==='CD'?'Add a CD':t==='New'?'Add a new record':'Add a Trove record',t==='CD'?'home':'addback')+bannerHTML()+'<div class="form tight" style="max-width:none">'+body+'</div>';
+    '<div><button class="btn go" id="sub" data-act="saveaddrec" disabled>'+'Add to inventory'+'</button></div>'+'</div></div>';
+  return topHTML(t==='Used'?'Add a used record':t==='CD'?'Add a CD':t==='New'?'Add a new record':'Add a Trove record',t==='CD'?'home':'addback')+bannerHTML()+(t==='New'?'<div style="margin:0 0 14px"><button class="btn ghost" data-act="go:receive">Add bulk inventory via invoice</button></div>':'')+'<div class="form tight" style="max-width:none">'+body+'</div>';
 }
 /* ---------- add a used record: scan or search, Discogs names, no duplicate items ---------- */
 const SQK='hd.sqitems3', USEQ='hd.useq';
