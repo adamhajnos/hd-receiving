@@ -39,7 +39,7 @@ function serve(req){
   if(a==='kegload') return {ok:true,list:db.kegs};
   if(a==='kegsave'){ db.kegs=req.list||[]; SAVE(db); return {ok:true,saved:db.kegs.length}; }
   if(a==='kegsquare') return {ok:true,name:req.beer||'',tap:req.tap,created:false,archived:[],note:'Sandbox: Square was not touched'};
-  if(a==='expected') return {ok:true,lines:db.expected,map:db.upcmap||{}};
+  if(a==='expected'){ const f=new Date(); f.setDate(f.getDate()+((5-f.getDay()+7)%7||7)); const fs=f.getFullYear()+'-'+('0'+(f.getMonth()+1)).slice(-2)+'-'+('0'+f.getDate()).slice(-2); /* practice only: the first record plays a Friday release */ const L=(db.expected||[]).map((l,i)=>i===0&&!l.rel?Object.assign({},l,{rel:fs}):l); return {ok:true,lines:L,map:db.upcmap||{}}; }
   if(a==='backordered') return {ok:true,lines:[]};
   if(a==='supplystate'){ const s={}; db.log.filter(x=>x.task==='supplies').forEach(x=>{ const d=x.data||{}; if(d.item) s[d.item]=d.state||d.status||''; }); return {ok:true,state:s}; }
   if(a==='registerlog') return {ok:true,counts:db.log.filter(x=>x.task==='cash'&&x.data&&x.data.drawer!==''&&x.data.drawer!=null).map(x=>({ts:x.ts,who:x.who,kind:'Count',amount:parseFloat(x.data.drawer),deposit:'',note:x.data.note||''})).reverse()};

@@ -23,7 +23,7 @@ var TABS = {
   Issues:   ['Timestamp', 'Who', 'Type', 'Details', 'Photo', 'Status'],
   Cash:     ['Timestamp', 'Who', 'Drawer count', 'Deposit', 'Note', 'Type', 'Source'],
   Records: ['Timestamp', 'Who', 'Type', 'Artist', 'Album', 'Genre', 'Format', 'Barcode', 'MSRP', 'Price', 'Status', 'Location', 'Listed on', 'Label queued', 'Notes'],
-  Expected: ['Invoice', 'Invoice date', 'PO', 'Product #', 'UPC', 'Artist', 'Title', 'MSRP', 'Qty', 'Received', 'Alerted', 'Unit cost', 'Carton'],
+  Expected: ['Invoice', 'Invoice date', 'PO', 'Product #', 'UPC', 'Artist', 'Title', 'MSRP', 'Qty', 'Received', 'Alerted', 'Unit cost', 'Carton', 'Release date'],
   Backordered: ['Invoice', 'Invoice date', 'PO', 'Product #', 'UPC', 'Artist', 'Title', 'MSRP', 'Qty', 'Alerted'],
   UpcMap: ['Scanned', 'Expected UPC', 'Who', 'When'],
   Receiving: ['Timestamp', 'Who', 'Order', 'Expected', 'Scanned', 'Short', 'Over', 'Not on order', 'Packing list'],
@@ -958,11 +958,11 @@ function deleteTrove_(req, who) {
 function expectedLines_() {
   var sh = ss_().getSheetByName('Expected');
   if (!sh || sh.getLastRow() < 2) return [];
-  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues(), out = [];
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 14).getValues(), out = [];
   rows.forEach(function (r) {
     var left = Number(r[8]) - Number(r[9] || 0);
     if (r[4] && left > 0) out.push({ inv: String(r[0]), date: dstr_(r[1]), po: String(r[2]), prod: String(r[3]), upc: String(r[4]),
-      artist: String(r[5]), title: String(r[6]), list: Number(r[7]), qty: left, media: 'LP', carton: String(r[12] || '') });
+      artist: String(r[5]), title: String(r[6]), list: Number(r[7]), qty: left, media: 'LP', carton: String(r[12] || ''), rel: r[13] ? dstr_(r[13]) : '' });
   });
   return out;
 }
@@ -995,12 +995,13 @@ function addExpected_(lines) {
   sh.getRange('A:E').setNumberFormat('@'); // text, so leading zeros and dates survive
   lines.forEach(function (l) {
     if (have[l.inv + '|' + l.prod]) return;
-    rows.push([l.inv, l.date, l.po, l.prod, String(l.upc), l.artist, l.title, l.list, l.qty, Math.min(Number(l.got) || 0, l.qty), '', Number(l.cost) || '', String(l.carton || '')]);
+    rows.push([l.inv, l.date, l.po, l.prod, String(l.upc), l.artist, l.title, l.list, l.qty, Math.min(Number(l.got) || 0, l.qty), '', Number(l.cost) || '', String(l.carton || ''), String(l.rel || '')]);
   });
   if (!rows.length) return 0;
   if (!sh.getRange(1, 13).getValue()) sh.getRange(1, 13).setValue('Carton').setFontWeight('bold');
-  sh.getRange('M:M').setNumberFormat('@');
-  sh.getRange(sh.getLastRow() + 1, 1, rows.length, 13).setValues(rows);
+  if (!sh.getRange(1, 14).getValue()) sh.getRange(1, 14).setValue('Release date').setFontWeight('bold');
+  sh.getRange('M:N').setNumberFormat('@');
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, 14).setValues(rows);
   return rows.length;
 }
 
@@ -1031,6 +1032,13 @@ function splitDesc_(desc) {
   return i < 0 ? { artist: s, title: '' } : { artist: s.slice(0, i).trim(), title: s.slice(i + 3).trim() };
 }
 
+/** '12/11/26' or '2026-12-11' -> 'yyyy-mm-dd', or '' when blank or unreadable. */
+function relDate_(v) {
+  var t = String(v || '').trim(), m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(t);
+  if (m) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : '';
+}
+
 /** Invoice text -> {inv, date 'yyyy-mm-dd', customer, total, due, lines:[{po, prod, upc, artist, title, list, cost, ord, shp, bo, carton}]}. Throws if it does not look like an Alliance invoice. */
 function parseAllianceInvoice_(text) {
   var rows = String(text || '').split(/\r?\n/).map(function (l) { return l.split('\t').map(function (c) { return c.trim(); }); });
@@ -1047,6 +1055,8 @@ function parseAllianceInvoice_(text) {
   if (hdr < 0 || !out.inv || !out.date) throw new Error('Not an Alliance invoice file');
   var col = {}; rows[hdr].forEach(function (h, j) { if (h) col[h] = j; });
   ['Product Description', 'UPC', 'Qty Ord', 'Qty Shp', 'Qty B/O', 'Unit Price', 'List Price', 'Orig P/O'].forEach(function (h) { if (col[h] == null) throw new Error('Invoice file is missing the "' + h + '" column'); });
+  var relCol = -1; // optional: the invoice's release / street date column, whatever it is called
+  Object.keys(col).forEach(function (h) { if (relCol < 0 && /release|street|on.?sale/i.test(h)) relCol = col[h]; });
   for (var j = hdr + 1; j < rows.length; j++) {
     var c = rows[j], prod = c[col['AEC Product#']];
     if (!prod || !/^\d{8,14}$/.test(String(c[col['UPC']] || '').replace(/\s/g, ''))) continue; // blank rows and the "As of ..." footer
@@ -1054,7 +1064,7 @@ function parseAllianceInvoice_(text) {
     out.lines.push({ po: c[col['Orig P/O']] || '', prod: prod, upc: upcWithCheck_(c[col['UPC']]), artist: d.artist, title: d.title,
       list: parseFloat(c[col['List Price']]) || 0, cost: parseFloat(c[col['Unit Price']]) || 0,
       ord: parseInt(c[col['Qty Ord']], 10) || 0, shp: parseInt(c[col['Qty Shp']], 10) || 0, bo: parseInt(c[col['Qty B/O']], 10) || 0,
-      carton: c[col['Carton']] || '' });
+      carton: c[col['Carton']] || '', rel: relDate_(c[relCol]) });
   }
   if (!out.lines.length) throw new Error('No lines found in the invoice file');
   return out;
@@ -1075,7 +1085,7 @@ function backorderSheet_(ss) {
 /** One parsed invoice -> Expected (shipped lines) + Backordered (still owed lines). Safe to run twice on the same invoice. */
 function loadInvoice_(p) {
   var ss = ss_(), added = addExpected_(p.lines.filter(function (l) { return l.shp > 0; }).map(function (l) {
-    return { inv: p.inv, date: p.date, po: l.po, prod: l.prod, upc: l.upc, artist: l.artist, title: l.title, list: l.list, qty: l.shp, cost: l.cost, carton: l.carton };
+    return { inv: p.inv, date: p.date, po: l.po, prod: l.prod, upc: l.upc, artist: l.artist, title: l.title, list: l.list, qty: l.shp, cost: l.cost, carton: l.carton, rel: l.rel };
   }));
   var sh = backorderSheet_(ss), have = {}, n = sh.getLastRow() - 1, vals = n > 0 ? sh.getRange(2, 1, n, TABS.Backordered.length).getValues() : [];
   vals.forEach(function (r, i) { have[r[2] + '|' + r[3]] = i; });
