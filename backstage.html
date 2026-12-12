@@ -291,7 +291,7 @@ div.tile.done{cursor:default}
 .kscrim{position:fixed;inset:0;background:rgba(20,17,13,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px;z-index:20}.ksheet{width:min(700px,100%);max-height:88%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:18px}.ksheet h2{margin:0;font-size:30px}
 .krow{display:flex;gap:12px;flex-wrap:wrap}.krow .btn{flex:1 1 150px}.kpick{display:flex;flex-direction:column;gap:10px}.kpick button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:68px;padding:10px 18px;border-radius:14px;border:1px solid var(--warn);background:var(--warn-bg);text-align:left}.kpick b{font-size:22px}.kpick span{color:var(--muted);font-size:17px}
 .kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kgrid button{min-height:68px;border-radius:14px;border:1px solid var(--ok);background:var(--ok-bg);font:500 28px var(--mono)}.kgrid button small{display:block;font:500 13px var(--display);color:var(--muted)}.kgrid button:disabled{opacity:.3;border-style:dashed}.kgrid button.swap{border-style:dashed;border-color:var(--muted);background:none}
-.kmoney{width:100%;min-height:70px;font:500 38px var(--mono);border-radius:14px;padding:0 18px}.kchips{display:flex;gap:8px;flex-wrap:wrap}.kchips button{min-height:54px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:none;font:500 21px var(--mono)}
+.kmoney{width:100%;min-height:70px;font:500 38px var(--mono);border-radius:14px;padding:0 18px}.kchips{display:flex;gap:8px;flex-wrap:wrap}.kchips button{min-height:54px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:none;font:500 21px var(--mono)}.kchips button.on{background:var(--fg);color:#fff;border-color:var(--fg)}
 .chip.warn{background:var(--warn);color:#1d1604;border-color:var(--warn-fg);font-weight:800}
 .btn.danger{background:#E8715E;color:#1b0f0c;border-color:#E8715E}
 
@@ -2128,8 +2128,13 @@ function doPrint(test){
 const KEGK='hd.kegs5';
 /* The beer list is saved to the Sheet (Kegs tab) so the shop monitor and website show the same taps. */
 let _kp=null,_kpend=false,_kpull=0;
-function kegStore(L){ LS.set(KEGK,L); if(DEMO||!S.pin) return; _kpend=true; clearTimeout(_kp);
-  _kp=setTimeout(()=>{ apiRaw('kegsave',{list:LS.get(KEGK,[])}).then(()=>{ _kpend=false; }).catch(()=>{ _kp=setTimeout(()=>kegStore(LS.get(KEGK,[])),20000); }); },1200); }
+/* Each keg carries mt (when this screen last changed it). The server merges by keg and keeps the newer edit, so an iPad with an old list can't wipe kegs added elsewhere. */
+function kegStore(L){ const was={}, nm=o=>{ const c=Object.assign({},o); delete c.mt; return JSON.stringify(c); };
+  LS.get(KEGK,[]).forEach(k=>{ was[k.key]=nm(k); }); const now=Date.now();
+  L.forEach(k=>{ if(was[k.key]!==nm(k)) k.mt=now; }); LS.set(KEGK,L); if(DEMO||!S.pin) return; _kpend=true; clearTimeout(_kp);
+  _kp=setTimeout(()=>{ const sent=JSON.stringify(LS.get(KEGK,[])); apiRaw('kegsave',{list:JSON.parse(sent)}).then(j=>{ _kpend=false;
+    if(j&&Array.isArray(j.list)&&JSON.stringify(LS.get(KEGK,[]))===sent&&JSON.stringify(j.list)!==sent){ LS.set(KEGK,j.list); if((S.view==='home'||S.view==='kegs')&&!S.ks&&!S.busy&&!S.post&&!document.activeElement.matches('input,textarea,select')) render(); } })
+    .catch(()=>{ _kp=setTimeout(()=>kegStore(LS.get(KEGK,[])),20000); }); },1200); }
 async function kegPull(){
   if(DEMO||!S.pin||_kpend||Date.now()-_kpull<45000) return; _kpull=Date.now();
   try{ const j=await apiRaw('kegload'); if(_kpend||!j||!Array.isArray(j.list)) return;
@@ -2138,6 +2143,7 @@ async function kegPull(){
   }catch(e){}
 }
 setInterval(()=>{ if(S.who) kegPull(); },60000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&S.who){ _kpull=0; kegPull(); } }); /* an iPad waking up gets the current list right away */
 /* keg goes on a tap -> Square: archive the old item on that tap, create (or reuse) this beer's item. Queued so a dropped connection retries. */
 let _sqbusy=false; const SQQ='hd.sqq';
 function kegSquare(k,n,pu){ if(DEMO||!S.pin||!k||!(k.price>0)) return; const q=LS.get(SQQ,[]); q.push({tap:n,beer:k.beer,brewery:k.brewery,key:k.key,size:k.size||'',sqid:k.sqid||'',price:k.price,at:Date.now(),pu:pu?1:0}); LS.set(SQQ,q); kegSquareRun(); }
@@ -2178,7 +2184,7 @@ function kegSheetHTML(L){
     return wrap(['Move '+esc(k.beer),'Now on tap '+ks.from+'. Taps with a beer swap places.'],g,cancel); }
   if(ks.t==='qadd'){
     const f=(id,lab,ph,m)=>'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">'+lab+'</span><input id="'+id+'" class="pqs" placeholder="'+ph+'" autocomplete="off" autocapitalize="words"'+(m?' inputmode="'+m+'"':'')+'></label>';
-    return wrap(['Add a beer to On deck','Type it the way it is on Untappd. Price can wait.'],f('qb','Beer','Green Wizard')+f('qr','Brewery','Widowmaker Brewing')+'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">City (optional)</span>'+cityIn('qc','Start typing, like Bra','','pqs')+'</label>'+f('qp','Price for a 12oz pour (optional)','$0.00','decimal'),cancel+'<button class="btn go" data-act="qsave">Add to On deck</button>'); }
+    return wrap(['Add a beer to On deck','Type it the way it is on Untappd. Price can wait.'],f('qb','Beer','Green Wizard')+f('qr','Brewery','Widowmaker Brewing')+'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">City (optional)</span>'+cityIn('qc','Start typing, like Bra','','pqs')+'</label>'+'<span class="hint" style="display:block;margin:0 0 4px">Keg size</span><div class="kchips" id="qsz">'+['1/6','1/4','1/2'].map(z=>'<button data-act="qsize" data-v="'+z+'"'+((S.qsz||'1/6')===z?' class="on" aria-pressed="true"':'')+'>'+z+' bbl</button>').join('')+'</div>'+f('qp','Price for a 12oz pour (optional)','$0.00','decimal'),cancel+'<button class="btn go" data-act="qsave">Add to On deck</button>'); }
   if(ks.t==='info'){ const k=kfind(L,ks.key);
     const f=(id,lab,ph,v,m)=>'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">'+lab+'</span><input id="'+id+'" class="pqs" placeholder="'+ph+'" value="'+esc(v||'')+'" autocomplete="off"'+(m?' inputmode="'+m+'"':' autocapitalize="words"')+'></label>';
     return wrap([esc(k.beer),esc(k.brewery)+' \u00b7 beer details'],f('ist','Style','Fruited Sour',k.style)+'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">City</span>'+cityIn('ici','Start typing, like Ash',k.city,'pqs')+'</label>'+'<div class="pair">'+f('iab','ABV %','6.0',k.abv,'decimal')+f('ibu','IBU','',k.ibu,'numeric')+'</div>',cancel+'<button class="btn go" data-act="ksaveinfo" data-key="'+esc(k.key)+'">Save details</button>'); }
@@ -3104,12 +3110,13 @@ document.addEventListener('click', async ev=>{
   else if(a==='tdpick'){ const r=(S.td.shown||[])[+b.dataset.i]; if(r){ S.td.artist=r.artist; S.td.album=r.album; S.td.genre=r.genre||''; S.td.q=''; S.td.res=null; S.td.picked=true; tdRefreshList(); const set=(id,v)=>{ const e=document.getElementById(id); if(e){ e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); } }; set('aartist',r.artist); set('aalbum',r.album); const q=document.getElementById('tdq'); if(q) q.value=''; if(r.genre) set('agenre',r.genre); else { try{ let g=''; if(r.mid){ const m=await dget('masters/'+r.mid); g=ugenre(m.genres); } else if(r.rid){ const x=await dget('releases/'+r.rid); g=ugenre(x.genres); } if(g){ S.td.genre=g; set('agenre',g); } }catch(e){} } toast('Filled in from Discogs'); const pe=document.getElementById('aprice'); if(pe) pe.focus(); } }
   else if(a==='atype'){ S.td=tdFresh(); S.atype=b.dataset.v; S.aprint=true; S.alisted={}; S.acond=null; render(); }
   else if(a==='kgtab'){ S.kv=b.dataset.v; render(); }
-  else if(a==='qadd'){ S.ks={t:'qadd'}; render(); setTimeout(()=>{ const e=document.getElementById('qb'); if(e) e.focus(); },50); }
+  else if(a==='qsize'){ S.qsz=b.dataset.v; document.querySelectorAll('#qsz button').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false'); }); }
+  else if(a==='qadd'){ S.ks={t:'qadd'}; S.qsz='1/6'; render(); setTimeout(()=>{ const e=document.getElementById('qb'); if(e) e.focus(); },50); }
   else if(a==='qsave'){ const v=id=>String((document.getElementById(id)||{}).value||'').trim(), beer=v('qb'), br=v('qr'), city=v('qc'), pr=parseFloat(v('qp').replace(/[^0-9.]/g,''))||0;
     if(!beer||!br){ toast('Enter the beer and the brewery'); return; }
     const L=kegs(), key=beer+'|'+br;
     if(L.some(x=>x.key===key&&(x.status==='deck'||x.status==='tap'))){ toast(beer+' is already on deck or on tap'); return; }
-    L.push({key:key,beer:beer,brewery:br,city:city,style:'',price:pr,status:'deck',tap:null,days:0,lastTap:null,supplier:'',quick:true});
+    L.push({key:key,beer:beer,brewery:br,city:city,size:(S.qsz||'1/6')+' bbl',style:'',price:pr,status:'deck',tap:null,days:0,lastTap:null,supplier:'',quick:true});
     S.ks=null; kegCommit(L,'Added to On deck: '+beer,{beer:beer,brewery:br,city:city,price:pr,action:'quickadd'}); }
   else if(a==='ktile'){ const n=+b.dataset.n, L=kegs(); S.ks={t:L.some(x=>x.status==='tap'&&x.tap===n)?'tap':'open',n}; render(); }
   else if(a==='tmvpick'){ if(ev.target.closest('.grip,button')||b.classList.contains('sw')||Date.now()-(window._swAt||0)<400) return; S.tmv=b.dataset.code; rkeep(); }

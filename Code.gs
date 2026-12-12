@@ -60,7 +60,7 @@ function doPost(e) {
     else if (req.action === 'reqlist') out = { ok: true, requests: reqList_(req) };
     else if (req.action === 'requpdate') out = { ok: true, updated: reqUpdate_(req, who) };
     else if (req.action === 'trove') { try { troveSoldSync_(false); } catch (e) { /* list still loads; sold check retries next time */ } out = { ok: true, items: troveItems_(), covers: coversMap_() }; }
-    else if (req.action === 'kegsave') out = { ok: true, saved: kegSave_(req.list, who) };
+    else if (req.action === 'kegsave') { var kl = kegSave_(req.list, who); out = { ok: true, saved: kl.length, list: kl }; }
     else if (req.action === 'kegsquare') { try { out = kegSquare_(req); } catch (e) { out = { ok: false, note: String(e.message || e).slice(0, 200) }; }
       if (out && out.ok) { try { out.discounts = syncBeerDiscounts_(); } catch (e2) { out.discounts = { ok: false, note: String(e2.message || e2).slice(0, 200) }; } } }
     else if (req.action === 'kegload') out = { ok: true, list: kegLoad_() };
@@ -168,7 +168,7 @@ function kegSquare_(req) {
       if (ov && ov.sold_out && (setStock || cur > 0)) { ov.sold_out = false; changed = true; note.push('Sold-out flag cleared'); }
       if (changed) sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-kegre-' + mine.id + '-' + tap + '-' + cents + '-' + (req.at || ''), object: mine });
       if (setStock) { sqSetCount_(varId, pours, req.at); note.push('Stock set to ' + pours); }
-      else if (!req.pu && pours === 0) note.push('Keg size unknown: set stock by hand');
+      else if (!req.pu && pours === 0 && cur <= 0) { sqNoTrack_(itemId); note.push('Keg size unknown: stock tracking off so it can be sold'); }
       note.push('Reused existing item');
     } else {
       var td = template ? template.item_data : null, tv = td && td.variations && td.variations[0] ? td.variations[0].item_variation_data : null;
@@ -182,7 +182,8 @@ function kegSquare_(req) {
       varId = co.item_data && co.item_data.variations && co.item_data.variations[0] ? co.item_data.variations[0].id : null;
       created = true; note.push('Created new item');
       var p2 = kegPours_(req.size);
-      if (varId && p2 > 0) { sqSetCount_(varId, p2, req.at); note.push('Stock set to ' + p2); } else note.push('Keg size unknown: set stock by hand');
+      if (varId && p2 > 0) { sqSetCount_(varId, p2, req.at); note.push('Stock set to ' + p2); }
+      else if (itemId) { sqNoTrack_(itemId); note.push('Keg size unknown: stock tracking off so it can be sold'); }
     }
     var arch = [];
     old.forEach(function (o) {
@@ -193,6 +194,13 @@ function kegSquare_(req) {
     });
     return { ok: true, id: itemId, name: name, tap: tap, created: created, archived: arch, note: note.join('. ') };
   } finally { lock.releaseLock(); }
+}
+/** No keg size means no starting count: turn off stock tracking (and the sold-out flag) so Square doesn't show the beer as out of stock. */
+function sqNoTrack_(itemId) {
+  var it = sq_('get', '/v2/catalog/object/' + itemId).object, v = it.item_data.variations[0], d = v.item_variation_data;
+  d.track_inventory = false;
+  d.location_overrides = (d.location_overrides || []).map(function (x) { if (x.location_id === SQ.loc) { x.track_inventory = false; delete x.sold_out; } return x; });
+  sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-kegnotrack-' + itemId + '-' + (it.version || ''), object: it });
 }
 /** Current IN_STOCK count for a variation at the shop (0 if none). */
 function sqCount_(varId) {
@@ -209,9 +217,19 @@ function kegSave_(list, who, raw) {
   if (!Array.isArray(list) || list.length > 400) throw new Error('Bad keg list');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var old = {}, prev = kegLoad_(), first = prev.length === 0, now = Date.now();
+    var old = {}, prev = kegLoad_(), first = prev.length === 0, now = Date.now(), seen = {};
     prev.forEach(function (k) { old[k.key] = k; });
-    var rows = list.map(function (k) {
+    // Merge, never overwrite: an iPad that slept with an old list must not wipe kegs another screen added or changed.
+    // Per keg, the newer edit wins (mt = when a screen last changed it). Kegs the sender doesn't know about are kept.
+    var merged = [];
+    list.forEach(function (k) {
+      if (!k || !k.key || seen[k.key]) return; seen[k.key] = 1;
+      var o = old[k.key];
+      merged.push(!raw && o && (Number(o.mt) || 0) > (Number(k.mt) || 0) ? { keep: o } : k);
+    });
+    prev.forEach(function (o) { if (o && o.key && !seen[o.key]) { seen[o.key] = 1; merged.push({ keep: o }); } });
+    var rows = merged.map(function (k) {
+      if (k.keep) { var x = k.keep; return [x.key, x.beer, x.brewery, x.city || '', x.style || '', x.abv || '', x.ibu || '', x.price == null ? '' : x.price, x.status, x.tap || '', x.tappedAt ? new Date(x.tappedAt) : '', x.days || 0, x.supplier || '', JSON.stringify(x)]; }
       var n = {}; Object.keys(k || {}).forEach(function (f) { var v = k[f]; n[f] = typeof v === 'string' ? clean_(v) : v; });
       var o = old[n.key];
       if (o) ['city', 'style', 'abv', 'ibu'].forEach(function (f) { if (!n[f] && o[f]) n[f] = o[f]; }); // keep details a screen didn't send
@@ -224,7 +242,7 @@ function kegSave_(list, who, raw) {
     var sh = kegSheet_(), last = sh.getLastRow();
     if (last > 1) sh.getRange(2, 1, last - 1, TABS.Kegs.length).clearContent();
     if (rows.length) sh.getRange(2, 1, rows.length, TABS.Kegs.length).setValues(rows);
-    return rows.length;
+    return rows.map(function (r) { return JSON.parse(r[TABS.Kegs.length - 1]); });
   } finally { lock.releaseLock(); }
 }
 function kegPublic_() {
