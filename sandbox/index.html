@@ -43,7 +43,7 @@ function serve(req){
   if(a==='kegload') return {ok:true,list:db.kegs};
   if(a==='kegsave'){ db.kegs=req.list||[]; SAVE(db); return {ok:true,saved:db.kegs.length}; }
   if(a==='kegsquare') return {ok:true,name:req.beer||'',tap:req.tap,created:false,archived:[],note:'Sandbox: Square was not touched'};
-  if(a==='expected'){ const f=new Date(); f.setDate(f.getDate()+((5-f.getDay()+7)%7||7)); const fs=f.getFullYear()+'-'+('0'+(f.getMonth()+1)).slice(-2)+'-'+('0'+f.getDate()).slice(-2); /* practice only: the first record plays a Friday release */ const L=(db.expected||[]).map((l,i)=>i===0&&!l.rel?Object.assign({},l,{rel:fs}):l); return {ok:true,lines:L,map:db.upcmap||{}}; }
+  if(a==='expected') return {ok:true,lines:db.expected,map:db.upcmap||{}};
   if(a==='backordered') return {ok:true,lines:[]};
   if(a==='supplystate'){ const s={}; db.log.filter(x=>x.task==='supplies').forEach(x=>{ const d=x.data||{}; if(d.item) s[d.item]=d.state||d.status||''; }); return {ok:true,state:s}; }
   if(a==='registerlog') return {ok:true,counts:db.log.filter(x=>x.task==='cash'&&x.data&&x.data.drawer!==''&&x.data.drawer!=null).map(x=>({ts:x.ts,who:x.who,kind:'Count',amount:parseFloat(x.data.drawer),deposit:'',note:x.data.note||''})).reverse()};
@@ -536,7 +536,6 @@ div.tile.done{cursor:default}
 .dkv{flex:1;min-width:0;margin:0;display:grid;grid-template-columns:max-content 1fr;gap:0 24px;align-self:stretch;align-content:center}.dkv dt,.dkv dd{display:flex;align-items:center;min-height:54px;padding:6px 0;margin:0;box-sizing:border-box;border-bottom:1px solid var(--line)}.dkv dt{font:600 19px var(--display);color:var(--muted)}.dkv dd{font:700 23px var(--display)}.dkv dt:nth-last-of-type(1),.dkv dd:last-child{border-bottom:0}.dkv .lnk{font-size:23px}
 .dwho{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}.dwho .dfacts{grid-template-columns:repeat(2,auto);border-bottom:0;padding:0}.dwho .dct{border-bottom:0;padding:0}
 header .who{align-items:stretch}header .who .signout{min-height:0}
-.rpop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:24px}.rpopc{background:var(--bg);color:var(--fg);border:3px solid #E8590C;border-radius:18px;padding:28px 32px;max-width:560px;text-align:center;font-size:22px}
 </style>
 </head>
 <body>
@@ -1208,6 +1207,17 @@ function tfootHTML(){
   if(S.tload||!(S.troveList||[]).length) return '<div class="stickybar" id="tfoot"><button class="btn go" id="tdone" disabled>Loading the Trove\u2026</button></div>';
   return '<div class="stickybar" id="tfoot"><button class="btn go" id="tdone" data-act="trovedone">'+(c.nf?'Finish check ('+c.nf+' not checked)':'Finish check')+'</button></div>';
 }
+// After an out-of-order scan (S.tprev), returns the unchecked records skipped over if `it` is the next record
+// after S.tprev on the shelf list. Otherwise null.
+function troveGap(nx,it){
+  if(!S.tprev) return null;
+  const L=troveSorted(), pi=L.findIndex(i=>tkey(i)===S.tprev), ni=L.findIndex(i=>tkey(i)===tkey(nx));
+  if(pi<0||ni<0||ni>pi) return null;
+  const after=L.slice(pi+1).find(i=>!S.tfound[tkey(i)]&&!tskipped(i));
+  if(!after||tkey(after)!==tkey(it)) return null;
+  S.tbad&&delete S.tbad[S.tprev];
+  return L.slice(ni,pi).filter(i=>!S.tfound[tkey(i)]&&!tskipped(i));
+}
 function troveScan(code){
   code=String(code||'').trim(); if(code.length<3) return;
   const it=(S.troveList||[]).find(i=>String(i.code||'').toLowerCase()===code.toLowerCase());
@@ -1216,10 +1226,20 @@ function troveScan(code){
   else if(S.tfound[tkey(it)]){ S.tmsg={k:'dup',h:'Already checked',t:it.artist+' \u00b7 '+it.title}; beep('dup'); }
   else{
     const nx=troveNext(), inOrder=nx&&tkey(nx)===tkey(it);
+    // Gap check: if the last scan jumped ahead and this scan is the record right after that one,
+    // the jump was real: the records in between aren't on the shelf here. Mark them not found and carry on,
+    // instead of calling every scan after a missing record out of order.
+    const gap=!inOrder&&nx?troveGap(nx,it):null;
     if(S.tskip&&S.tskip[tkey(it)]){ delete S.tskip[tkey(it)]; LS.set(tskipKey(),S.tskip); }
     S.tfound[tkey(it)]=true; LS.set(KT(),S.tfound);
-    if(inOrder){ S.tmsg={k:'ok',h:'\u2713 Checked',t:it.artist+' \u00b7 '+it.title}; beep('ok'); }
-    else{ S.tbad=S.tbad||{}; S.tbad[tkey(it)]=1; S.tmsg={k:'bad',h:'OUT OF ORDER',t:it.artist+' \u00b7 '+it.title+' is out of place. Expected: '+nx.artist+' \u00b7 '+nx.title,mv:{code:it.code,ref:nx.code,loc:nx.location||it.location||'',k:tkey(it)}}; beep('bad'); }
+    if(inOrder){ S.tprev=null; S.tmsg={k:'ok',h:'\u2713 Checked',t:it.artist+' \u00b7 '+it.title}; beep('ok'); }
+    else if(gap){
+      S.tprev=null; S.tskip=S.tskip||{}; gap.forEach(i=>S.tskip[tkey(i)]=true); LS.set(tskipKey(),S.tskip);
+      const names=gap.slice(0,3).map(i=>i.artist+' \u00b7 '+i.title).join(', ')+(gap.length>3?' and '+(gap.length-3)+' more':'');
+      S.tmsg={k:'dup',h:'\u2713 Checked \u00b7 '+gap.length+' not on the shelf',t:it.artist+' \u00b7 '+it.title+' is checked. Not found where expected: '+names+'. '+(gap.length===1?'It':'They')+' will be reported as not found unless you scan '+(gap.length===1?'it':'them')+' later.'};
+      beep('ok');
+    }
+    else{ S.tprev=tkey(it); S.tbad=S.tbad||{}; S.tbad[tkey(it)]=1; S.tmsg={k:'bad',h:'OUT OF ORDER',t:it.artist+' \u00b7 '+it.title+' isn\u2019t next. Expected: '+nx.artist+' \u00b7 '+nx.title+'. If that one isn\u2019t on the shelf, just keep scanning.',mv:{code:it.code,ref:nx.code,loc:nx.location||it.location||'',k:tkey(it)}}; beep('bad'); }
   }
   refreshTrove(); tcenter();
 }
@@ -1496,8 +1516,6 @@ function money(v){ return Number(v).toFixed(2); }
 function dShort(iso){ return new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
 function custKey(x){ return String(x.phone||'').replace(/\D/g,'')||unorm(x.name||''); }
 const rqOwn=x=>(x.shop||SHOPN())===SHOPN();
-// Friday release: the invoice's release date is still ahead of today, so the record stays in the back until then.
-function rFri(l){ const r=String(l&&l.rel||''), m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(r); if(!m) return null; const d=new Date(+m[1],+m[2]-1,+m[3]), t=new Date(); t.setHours(0,0,0,0); if(!(d>t)) return null; return {u:l.upc,artist:l.artist,title:l.title,day:d.toLocaleDateString('en-US',{weekday:'long',month:'numeric',day:'numeric'})}; }
 function rHeld(){ return (S.rhold||[]).filter(id=>{ const x=reqs().find(y=>y.id===id); return x&&x.status==='Ordered'; }); }
 function rqOpenMatch(l){ const k=ukey(tc(l.artist),tc(l.title)); return reqs().filter(x=>rqOwn(x)&&x.status==='Ordered'&&ukey(x.artist,x.album)===k); }
 function rqDupN(artist,album){ const k=ukey(artist,album); return reqs().filter(x=>rqOwn(x)&&['New','Quoted','Ordered'].includes(x.status)&&ukey(x.artist,x.album)===k).length; }
@@ -2029,7 +2047,6 @@ function vRecv(){
         '<ul class="rhl">'+gx.map(x=>'<li>'+esc(x.artist)+' \u00b7 '+esc(x.album)+'</li>').join('')+'</ul>'+
         (wait.length?'<div class="hint" style="flex-basis:100%">Also asked for, not here yet: '+wait.map(x=>esc(x.artist)+' \u00b7 '+esc(x.album)).join('; ')+'</div>':'')+
         (f.email?'<button class="btn go" data-act="rhold" data-ids="'+ids.join(',')+'">Email customer'+(gx.length>1?' about all '+gx.length:'')+'</button><span class="hint">Sends one standard email. You don\u2019t write anything.</span>':'<span class="hint">No email on file: '+esc(f.phone||'no phone')+'. Call or text them.</span>')+'</div>'; }).join('')+'<button class="btn go rnext" data-act="rnext">Scan next record</button><span class="hint">Tap to keep going. Anything you don\u2019t email stays on the Request list, marked Set aside, and shows up with the next match for that customer.</span></div>' : '';
-  const fri = S.rfri ? '<div class="rpop" role="alertdialog"><div class="rpopc"><b>FRIDAY RELEASE</b><div style="font-size:26px;margin:10px 0">'+esc(tc(S.rfri.artist))+' \u00b7 '+esc(tc(S.rfri.title))+'</div><div>Hold until '+esc(S.rfri.day)+'. Don\u2019t put it out yet.</div><button class="btn go" data-act="rfriok" style="margin-top:18px">Got it</button></div></div>' : '';
   const diffs=rPriceDiffs(o), askP=diffs.filter(l=>!(S.rpc||{})[l.upc]);
   const pbox = diffs.length ? '<div class="rholdw">'+diffs.map(l=>{ const q=S.rsq[l.upc].price, np=msrpPrice(l.list), c=(S.rpc||{})[l.upc];
     return '<div class="rhold"><div><b>PRICE CHANGE</b> '+esc(tc(l.artist))+' \u00b7 '+esc(tc(l.title))+'. Already in Square at <b>$'+q.toFixed(2).replace(/\.00$/,'')+'</b>. The new price would be <b>$'+np+'</b>.</div>'+
@@ -2046,12 +2063,11 @@ function vRecv(){
   const packRow='<div class="row2" style="flex-wrap:wrap"><button class="btn ghost" data-act="rpackbtn">'+(S.rpack?'Retake invoice photo':'Invoice photo')+'</button><input id="packin" type="file" accept="image/*" capture="environment" hidden>'+
     (S.rpack?'<img class="iimg" alt="" src="'+S.rpack+'" style="height:64px">':'<button class="fmt'+(S.rnopack?' on':'')+'" data-act="rnopack" style="min-height:56px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:'+(S.rnopack?'var(--fg)':'none')+';color:'+(S.rnopack?'var(--bg)':'inherit')+';font-weight:700">No invoice in the box</button>')+'</div>';
   return topHTML('Receive records','home',(S.owed&&S.owed.length?'<button class="btn ghost" data-act="rowed">Owed by Alliance ('+S.owed.reduce((n,x)=>n+x.qty,0)+')</button> ':'')+'<span class="chip">'+got+' of '+total+' scanned</span>')+bannerHTML()+
-    fri+'<div class="form" style="max-width:none;gap:14px">'+packRow+invNote+reqNote+undoBtn+'<input id="rscan" inputmode="numeric" autocomplete="off" placeholder="Scan each record’s barcode here"'+(held.length||S.rfri?' disabled':'')+'>'+warn+last+pbox+hold+empty+
+    '<div class="form" style="max-width:none;gap:14px">'+packRow+invNote+reqNote+undoBtn+'<input id="rscan" inputmode="numeric" autocomplete="off" placeholder="Scan each record’s barcode here"'+(held.length?' disabled':'')+'>'+warn+last+pbox+hold+empty+
     (S.radd?raddHTML():S.rpend?pend:'<div class="rlist">'+rows+exr+bad+'</div>')+
     '<div style="display:flex;align-items:center;gap:18px"><button class="btn go" id="rfin" data-act="rfinish"'+(S.busy||held.length||askP.length?' disabled':'')+'>Finish this box</button><span class="hint">'+(askP.length?'Pick a price above first.':'Anything not scanned stays on the waiting list.')+'</span></div></div>';
 }
 function scanUPC(raw){
-  if(S.rfri) return;
   const o=rOrder(); const an=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''), pk=an(raw), u=nz(raw); if(!o||!(u||pk)||rHeld().length) return;
   const map=LS.get('hd.upcmap',{});
   S.rwarn=null;
@@ -2059,7 +2075,7 @@ function scanUPC(raw){
   let l=/[A-Za-z]/.test(String(raw))?o.lines.find(x=>x.prod&&an(x.prod)===pk):null;
   if(!l) l=o.lines.find(x=>!x.nobar&&upcKeys(x.upc).includes(u));
   if(!l&&map[u]) l=o.lines.find(x=>x.upc===map[u]);
-  if(l){ S.rscan[l.upc]=(S.rscan[l.upc]||0)+1; S.rlast=l.upc; S.rhold=rqOpenMatch(l).map(x=>x.id); S.rfri=rFri(l); (S.rhist=S.rhist||[]).push({u:l.upc}); rSquarePrice(l.upc); }
+  if(l){ S.rscan[l.upc]=(S.rscan[l.upc]||0)+1; S.rlast=l.upc; S.rhold=rqOpenMatch(l).map(x=>x.id); (S.rhist=S.rhist||[]).push({u:l.upc}); rSquarePrice(l.upc); }
   else if(o.lines.some(x=>x.nobar)){ S.rpend=u; render(); return; }
   else if(!DEMO&&o.lines.length){ S.rpend=u; S.rlook=true; S.rcand=null; render(); rLookup(u); return; }
   else { S.rbad[u]=(S.rbad[u]||0)+1; S.rlast=null; S.rwarn=u; (S.rhist=S.rhist||[]).push({b:u}); }
@@ -2081,7 +2097,7 @@ async function rLookup(u){
 function rDoAssign(scanned,upc,auto){
   const m=LS.get('hd.upcmap',{}); m[scanned]=upc; LS.set('hd.upcmap',m);
   S.rscan[upc]=(S.rscan[upc]||0)+1; S.rlast=upc; (S.rhist=S.rhist||[]).push({u:upc});
-  const o=rOrder(), l=o.lines.find(x=>x.upc===upc); if(l){ S.rhold=rqOpenMatch(l).map(x=>x.id); S.rfri=rFri(l); }
+  const o=rOrder(), l=o.lines.find(x=>x.upc===upc); if(l) S.rhold=rqOpenMatch(l).map(x=>x.id);
   S.rpend=null; S.rlook=false; S.rcand=null; rSave(); render(); focusScan();
   if(!DEMO) api('learnupc',{scanned,to:upc}).catch(()=>{});
   if(auto&&l) toast('Matched: '+tc(l.artist)+' \u00b7 '+tc(l.title));
@@ -3106,9 +3122,9 @@ document.addEventListener('click', async ev=>{
   else if(a==='go:trove'){}
   else if(a==='opage'){ S.opage=+b.dataset.v||0; render(); }
   else if(a==='tseg'){ S.tseg=b.dataset.v; render(); }
-  else if(a==='tcheck'){ S.tstand=true; S.flow='opening'; S.tfound=LS.get('hd.trove.s.'+today(),{}); S.tskip=LS.get('hd.trove.s.'+today()+'.skip',{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tshow=false; S.tconfirm=false; S.view='trove'; render(); }
+  else if(a==='tcheck'){ S.tstand=true; S.flow='opening'; S.tfound=LS.get('hd.trove.s.'+today(),{}); S.tskip=LS.get('hd.trove.s.'+today()+'.skip',{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tprev=null; S.tshow=false; S.tconfirm=false; S.view='trove'; render(); }
   else if(a==='otrove'){ S.tstand=false;
-    S.tfound=LS.get(KT(),{}); S.tskip=LS.get(tskipKey(),{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tshow=false; S.tconfirm=false; S.view='trove'; S.tload=true; render();
+    S.tfound=LS.get(KT(),{}); S.tskip=LS.get(tskipKey(),{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tprev=null; S.tshow=false; S.tconfirm=false; S.view='trove'; S.tload=true; render();
     try{ const j=await api('trove'); covMerge(j.covers); setTrove(j.items); S.err=''; }catch(e){ S.err='Can\u2019t load the Trove list. Check the wifi and try again.'; }
     S.tload=false; render();
   }
@@ -3117,7 +3133,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='tshow'){ S.tshow=!S.tshow; render(); }
   else if(a==='trestart'){ S.trestart=true; render(); }
   else if(a==='trestartno'){ S.trestart=false; render(); }
-  else if(a==='trestartyes'){ S.tlast=null; S.tfound={}; LS.set(KT(),{}); S.tbad={}; S.tmsg=null; S.tconfirm=false; S.trestart=false; render(); toast('Check restarted. Start scanning from the beginning.'); }
+  else if(a==='trestartyes'){ S.tlast=null; S.tfound={}; LS.set(KT(),{}); S.tbad={}; S.tprev=null; S.tmsg=null; S.tconfirm=false; S.trestart=false; render(); toast('Check restarted. Start scanning from the beginning.'); }
   else if(a==='trreset'){ if(!isMgr()) return; S.tstand=true; S.tmsg=null; S.trfin=false; S.trdisc=false; S.trbusy=false; trs(); S.view='trreset'; S.tload=true; S.err=''; render();
     try{ const j=await api('trove'); covMerge(j.covers); setTrove(j.items); }catch(e){ S.err='Can’t load the Trove list. Check the wifi and try again.'; }
     S.tload=false; render(); }
@@ -3142,7 +3158,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='tkeep'){ S.tconfirm=false; refreshTrove(); }
   else if(a==='ttest'){ beep('ok'); setTimeout(()=>beep('bad'),500); }
   else if(a==='tskip'){ const nx=troveNext(); if(nx){ S.tskip=S.tskip||{}; S.tskip[tkey(nx)]=true; LS.set(tskipKey(),S.tskip); S.tmsg={k:'dup',h:'Skipped',t:nx.artist+' \u00b7 '+nx.title+' will be reported as not found unless you scan it later.'}; } refreshTrove(); }
-  else if(a==='tmvfix'){ const m=S.tmsg&&S.tmsg.mv; if(m){ S.tmsg={k:'ok',h:'\u2713 Moved and checked',t:'Now in order on the shelf list.'}; if(S.tbad) delete S.tbad[m.k]; troveMove(m.code,m.loc,m.ref,false); } else { S.tmsg=null; } refreshTrove(); }
+  else if(a==='tmvfix'){ const m=S.tmsg&&S.tmsg.mv; if(m){ S.tmsg={k:'ok',h:'\u2713 Moved and checked',t:'Now in order on the shelf list.'}; if(S.tbad) delete S.tbad[m.k]; S.tprev=null; troveMove(m.code,m.loc,m.ref,false); } else { S.tmsg=null; } refreshTrove(); }
   else if(a==='tdismiss'){ S.tmsg=null; refreshTrove(); }
   else if(a==='oback'){ S.view=S.tstand?'tbrowse':'opening'; render(); }
   else if(a==='tsw'){ const row=b.closest('.trow'); document.querySelectorAll('#tblist .trow.sw').forEach(x=>{ if(x!==row) x.classList.remove('sw'); }); row.classList.toggle('sw'); }
@@ -3230,7 +3246,6 @@ document.addEventListener('click', async ev=>{
   else if(a==='rpundo'){ if(S.rpc) delete S.rpc[b.dataset.u]; rSave(); render(); }
   else if(a==='rowed'){ S.view='owed'; render(); }
   else if(a==='rowedback'){ S.view='recv'; render(); focusScan(); }
-  else if(a==='rfriok'){ S.rfri=null; render(); focusScan(); }
   else if(a==='rnext'){ rqAside(rHeld()); S.rhold=[]; render(); focusScan(); }
   else if(a==='dopen'){ S.dnote=''; S.dsel=S.dsel===b.dataset.id?null:b.dataset.id; render(); const x=S.dsel&&drops().find(y=>y.id===S.dsel); if(x&&x.hasPhoto&&!DEMO&&!(S.dph||{})[x.id]){ try{ const j=await apiRaw('dropphoto',{id:x.id}); S.dph=S.dph||{}; if(j.photo) S.dph[x.id]='data:image/jpeg;base64,'+j.photo; if(S.dsel===x.id) render(); }catch(e){} } }
   else if(a==='dzoom'){ const x=drops().find(y=>y.id===b.dataset.id), src=x&&(x.photoData||(S.dph||{})[x.id]); if(src){ const o=document.createElement('div'); o.className='dzoom'; o.innerHTML='<img alt="Drop-off photo" src="'+esc(src)+'">'; o.addEventListener('click',()=>o.remove()); document.getElementById('screen').appendChild(o); } }
@@ -3255,7 +3270,7 @@ document.addEventListener('click', async ev=>{
       if(j&&j.ok){ (S.rnoted=S.rnoted||{})[k]=true; S.rnotify=null; rSave(); render(); toast(j.already?'Webami was already told about these':'Email sent to Katie'); } else toast('Couldn\u2019t send the email. Try again.');
     }catch(e){ toast('Couldn\u2019t send the email. Check the wifi and try again.'); } }
   else if(a==='rboxundo'){ delete (S.rdone||{})[b.dataset.k]; rSave(); render(); focusScan(); }
-  else if(a==='rplus'||a==='rminus'){ const u=b.dataset.u; S.rscan[u]=Math.max(0,(S.rscan[u]||0)+(a==='rplus'?1:-1)); if(a==='rplus'){ (S.rhist=S.rhist||[]).push({u}); S.rlast=u; const o=rOrder(), l=o&&o.lines.find(x=>x.upc===u); if(l){ S.rhold=rqOpenMatch(l).map(x=>x.id); S.rfri=rFri(l); rSquarePrice(u); } } rSave(); render(); focusScan(); }
+  else if(a==='rplus'||a==='rminus'){ const u=b.dataset.u; S.rscan[u]=Math.max(0,(S.rscan[u]||0)+(a==='rplus'?1:-1)); if(a==='rplus'){ (S.rhist=S.rhist||[]).push({u}); S.rlast=u; const o=rOrder(), l=o&&o.lines.find(x=>x.upc===u); if(l){ S.rhold=rqOpenMatch(l).map(x=>x.id); rSquarePrice(u); } } rSave(); render(); focusScan(); }
   else if(a==='rassign'){ rDoAssign(S.rpend,b.dataset.u,false); }
   else if(a==='radd'){ const g=S.rguess||{}; S.radd={upc:S.rpend,artist:tc(g.artist||''),title:tc(g.album||''),price:'',genre:(LS.get(AG,{})[unorm(g.artist||'')]||'')}; S.rpend=null; S.rlook=false; S.err=''; render(); }
   else if(a==='radcancel'){ S.radd=null; S.err=''; render(); focusScan(); }
