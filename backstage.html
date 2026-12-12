@@ -1038,6 +1038,17 @@ function tfootHTML(){
   if(S.tload||!(S.troveList||[]).length) return '<div class="stickybar" id="tfoot"><button class="btn go" id="tdone" disabled>Loading the Trove\u2026</button></div>';
   return '<div class="stickybar" id="tfoot"><button class="btn go" id="tdone" data-act="trovedone">'+(c.nf?'Finish check ('+c.nf+' not checked)':'Finish check')+'</button></div>';
 }
+// After an out-of-order scan (S.tprev), returns the unchecked records skipped over if `it` is the next record
+// after S.tprev on the shelf list. Otherwise null.
+function troveGap(nx,it){
+  if(!S.tprev) return null;
+  const L=troveSorted(), pi=L.findIndex(i=>tkey(i)===S.tprev), ni=L.findIndex(i=>tkey(i)===tkey(nx));
+  if(pi<0||ni<0||ni>pi) return null;
+  const after=L.slice(pi+1).find(i=>!S.tfound[tkey(i)]&&!tskipped(i));
+  if(!after||tkey(after)!==tkey(it)) return null;
+  S.tbad&&delete S.tbad[S.tprev];
+  return L.slice(ni,pi).filter(i=>!S.tfound[tkey(i)]&&!tskipped(i));
+}
 function troveScan(code){
   code=String(code||'').trim(); if(code.length<3) return;
   const it=(S.troveList||[]).find(i=>String(i.code||'').toLowerCase()===code.toLowerCase());
@@ -1046,10 +1057,20 @@ function troveScan(code){
   else if(S.tfound[tkey(it)]){ S.tmsg={k:'dup',h:'Already checked',t:it.artist+' \u00b7 '+it.title}; beep('dup'); }
   else{
     const nx=troveNext(), inOrder=nx&&tkey(nx)===tkey(it);
+    // Gap check: if the last scan jumped ahead and this scan is the record right after that one,
+    // the jump was real: the records in between aren't on the shelf here. Mark them not found and carry on,
+    // instead of calling every scan after a missing record out of order.
+    const gap=!inOrder&&nx?troveGap(nx,it):null;
     if(S.tskip&&S.tskip[tkey(it)]){ delete S.tskip[tkey(it)]; LS.set(tskipKey(),S.tskip); }
     S.tfound[tkey(it)]=true; LS.set(KT(),S.tfound);
-    if(inOrder){ S.tmsg={k:'ok',h:'\u2713 Checked',t:it.artist+' \u00b7 '+it.title}; beep('ok'); }
-    else{ S.tbad=S.tbad||{}; S.tbad[tkey(it)]=1; S.tmsg={k:'bad',h:'OUT OF ORDER',t:it.artist+' \u00b7 '+it.title+' is out of place. Expected: '+nx.artist+' \u00b7 '+nx.title,mv:{code:it.code,ref:nx.code,loc:nx.location||it.location||'',k:tkey(it)}}; beep('bad'); }
+    if(inOrder){ S.tprev=null; S.tmsg={k:'ok',h:'\u2713 Checked',t:it.artist+' \u00b7 '+it.title}; beep('ok'); }
+    else if(gap){
+      S.tprev=null; S.tskip=S.tskip||{}; gap.forEach(i=>S.tskip[tkey(i)]=true); LS.set(tskipKey(),S.tskip);
+      const names=gap.slice(0,3).map(i=>i.artist+' \u00b7 '+i.title).join(', ')+(gap.length>3?' and '+(gap.length-3)+' more':'');
+      S.tmsg={k:'dup',h:'\u2713 Checked \u00b7 '+gap.length+' not on the shelf',t:it.artist+' \u00b7 '+it.title+' is checked. Not found where expected: '+names+'. '+(gap.length===1?'It':'They')+' will be reported as not found unless you scan '+(gap.length===1?'it':'them')+' later.'};
+      beep('ok');
+    }
+    else{ S.tprev=tkey(it); S.tbad=S.tbad||{}; S.tbad[tkey(it)]=1; S.tmsg={k:'bad',h:'OUT OF ORDER',t:it.artist+' \u00b7 '+it.title+' isn\u2019t next. Expected: '+nx.artist+' \u00b7 '+nx.title+'. If that one isn\u2019t on the shelf, just keep scanning.',mv:{code:it.code,ref:nx.code,loc:nx.location||it.location||'',k:tkey(it)}}; beep('bad'); }
   }
   refreshTrove(); tcenter();
 }
@@ -2932,9 +2953,9 @@ document.addEventListener('click', async ev=>{
   else if(a==='go:trove'){}
   else if(a==='opage'){ S.opage=+b.dataset.v||0; render(); }
   else if(a==='tseg'){ S.tseg=b.dataset.v; render(); }
-  else if(a==='tcheck'){ S.tstand=true; S.flow='opening'; S.tfound=LS.get('hd.trove.s.'+today(),{}); S.tskip=LS.get('hd.trove.s.'+today()+'.skip',{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tshow=false; S.tconfirm=false; S.view='trove'; render(); }
+  else if(a==='tcheck'){ S.tstand=true; S.flow='opening'; S.tfound=LS.get('hd.trove.s.'+today(),{}); S.tskip=LS.get('hd.trove.s.'+today()+'.skip',{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tprev=null; S.tshow=false; S.tconfirm=false; S.view='trove'; render(); }
   else if(a==='otrove'){ S.tstand=false;
-    S.tfound=LS.get(KT(),{}); S.tskip=LS.get(tskipKey(),{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tshow=false; S.tconfirm=false; S.view='trove'; S.tload=true; render();
+    S.tfound=LS.get(KT(),{}); S.tskip=LS.get(tskipKey(),{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tprev=null; S.tshow=false; S.tconfirm=false; S.view='trove'; S.tload=true; render();
     try{ const j=await api('trove'); covMerge(j.covers); setTrove(j.items); S.err=''; }catch(e){ S.err='Can\u2019t load the Trove list. Check the wifi and try again.'; }
     S.tload=false; render();
   }
@@ -2943,7 +2964,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='tshow'){ S.tshow=!S.tshow; render(); }
   else if(a==='trestart'){ S.trestart=true; render(); }
   else if(a==='trestartno'){ S.trestart=false; render(); }
-  else if(a==='trestartyes'){ S.tlast=null; S.tfound={}; LS.set(KT(),{}); S.tbad={}; S.tmsg=null; S.tconfirm=false; S.trestart=false; render(); toast('Check restarted. Start scanning from the beginning.'); }
+  else if(a==='trestartyes'){ S.tlast=null; S.tfound={}; LS.set(KT(),{}); S.tbad={}; S.tprev=null; S.tmsg=null; S.tconfirm=false; S.trestart=false; render(); toast('Check restarted. Start scanning from the beginning.'); }
   else if(a==='trreset'){ if(!isMgr()) return; S.tstand=true; S.tmsg=null; S.trfin=false; S.trdisc=false; S.trbusy=false; trs(); S.view='trreset'; S.tload=true; S.err=''; render();
     try{ const j=await api('trove'); covMerge(j.covers); setTrove(j.items); }catch(e){ S.err='Can’t load the Trove list. Check the wifi and try again.'; }
     S.tload=false; render(); }
@@ -2968,7 +2989,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='tkeep'){ S.tconfirm=false; refreshTrove(); }
   else if(a==='ttest'){ beep('ok'); setTimeout(()=>beep('bad'),500); }
   else if(a==='tskip'){ const nx=troveNext(); if(nx){ S.tskip=S.tskip||{}; S.tskip[tkey(nx)]=true; LS.set(tskipKey(),S.tskip); S.tmsg={k:'dup',h:'Skipped',t:nx.artist+' \u00b7 '+nx.title+' will be reported as not found unless you scan it later.'}; } refreshTrove(); }
-  else if(a==='tmvfix'){ const m=S.tmsg&&S.tmsg.mv; if(m){ S.tmsg={k:'ok',h:'\u2713 Moved and checked',t:'Now in order on the shelf list.'}; if(S.tbad) delete S.tbad[m.k]; troveMove(m.code,m.loc,m.ref,false); } else { S.tmsg=null; } refreshTrove(); }
+  else if(a==='tmvfix'){ const m=S.tmsg&&S.tmsg.mv; if(m){ S.tmsg={k:'ok',h:'\u2713 Moved and checked',t:'Now in order on the shelf list.'}; if(S.tbad) delete S.tbad[m.k]; S.tprev=null; troveMove(m.code,m.loc,m.ref,false); } else { S.tmsg=null; } refreshTrove(); }
   else if(a==='tdismiss'){ S.tmsg=null; refreshTrove(); }
   else if(a==='oback'){ S.view=S.tstand?'tbrowse':'opening'; render(); }
   else if(a==='tsw'){ const row=b.closest('.trow'); document.querySelectorAll('#tblist .trow.sw').forEach(x=>{ if(x!==row) x.classList.remove('sw'); }); row.classList.toggle('sw'); }
