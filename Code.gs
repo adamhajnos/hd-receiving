@@ -123,7 +123,8 @@ function sqKegName_(brewery, beer) { return (String(brewery || '').trim() + ' - 
 
 /** 12oz pours in a fresh keg (about 5% off the paper figure for foam and line loss). 1/6 bbl = 50, 1/4 = 80, 1/2 = 150. */
 var KEG_POURS = { '1/6': 50, '1/4': 80, '1/2': 150 };
-function kegPours_(size) { return KEG_POURS[String(size || '').replace(/\s*bbl.*/i, '').trim()] || 0; }
+// Every keg is a 1/6 unless noted (Adam, Dec 12 2026), so a keg with no size counts as a 1/6.
+function kegPours_(size) { var z = String(size || '').replace(/\s*bbl.*/i, '').trim(); return z ? (KEG_POURS[z] || 0) : KEG_POURS['1/6']; }
 
 function kegSquare_(req) {
   if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return { ok: false, note: 'Square is not connected yet.' };
