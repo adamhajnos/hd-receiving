@@ -460,7 +460,7 @@ div.tile.done{cursor:default}
 .kscrim{position:fixed;inset:0;background:rgba(20,17,13,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px;z-index:20}.ksheet{width:min(700px,100%);max-height:88%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:18px}.ksheet h2{margin:0;font-size:30px}
 .krow{display:flex;gap:12px;flex-wrap:wrap}.krow .btn{flex:1 1 150px}.kpick{display:flex;flex-direction:column;gap:10px}.kpick button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:68px;padding:10px 18px;border-radius:14px;border:1px solid var(--warn);background:var(--warn-bg);text-align:left}.kpick b{font-size:22px}.kpick span{color:var(--muted);font-size:17px}
 .kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kgrid button{min-height:68px;border-radius:14px;border:1px solid var(--ok);background:var(--ok-bg);font:500 28px var(--mono)}.kgrid button small{display:block;font:500 13px var(--display);color:var(--muted)}.kgrid button:disabled{opacity:.3;border-style:dashed}.kgrid button.swap{border-style:dashed;border-color:var(--muted);background:none}
-.kmoney{width:100%;min-height:70px;font:500 38px var(--mono);border-radius:14px;padding:0 18px}.kchips{display:flex;gap:8px;flex-wrap:wrap}.kchips button{min-height:54px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:none;font:500 21px var(--mono)}
+.kmoney{width:100%;min-height:70px;font:500 38px var(--mono);border-radius:14px;padding:0 18px}.kchips{display:flex;gap:8px;flex-wrap:wrap}.kchips button{min-height:54px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:none;font:500 21px var(--mono)}.kchips button.on{background:var(--fg);color:#fff;border-color:var(--fg)}
 .chip.warn{background:var(--warn);color:#1d1604;border-color:var(--warn-fg);font-weight:800}
 .btn.danger{background:#E8715E;color:#1b0f0c;border-color:#E8715E}
 
@@ -1207,17 +1207,6 @@ function tfootHTML(){
   if(S.tload||!(S.troveList||[]).length) return '<div class="stickybar" id="tfoot"><button class="btn go" id="tdone" disabled>Loading the Trove\u2026</button></div>';
   return '<div class="stickybar" id="tfoot"><button class="btn go" id="tdone" data-act="trovedone">'+(c.nf?'Finish check ('+c.nf+' not checked)':'Finish check')+'</button></div>';
 }
-// After an out-of-order scan (S.tprev), returns the unchecked records skipped over if `it` is the next record
-// after S.tprev on the shelf list. Otherwise null.
-function troveGap(nx,it){
-  if(!S.tprev) return null;
-  const L=troveSorted(), pi=L.findIndex(i=>tkey(i)===S.tprev), ni=L.findIndex(i=>tkey(i)===tkey(nx));
-  if(pi<0||ni<0||ni>pi) return null;
-  const after=L.slice(pi+1).find(i=>!S.tfound[tkey(i)]&&!tskipped(i));
-  if(!after||tkey(after)!==tkey(it)) return null;
-  S.tbad&&delete S.tbad[S.tprev];
-  return L.slice(ni,pi).filter(i=>!S.tfound[tkey(i)]&&!tskipped(i));
-}
 function troveScan(code){
   code=String(code||'').trim(); if(code.length<3) return;
   const it=(S.troveList||[]).find(i=>String(i.code||'').toLowerCase()===code.toLowerCase());
@@ -1226,20 +1215,10 @@ function troveScan(code){
   else if(S.tfound[tkey(it)]){ S.tmsg={k:'dup',h:'Already checked',t:it.artist+' \u00b7 '+it.title}; beep('dup'); }
   else{
     const nx=troveNext(), inOrder=nx&&tkey(nx)===tkey(it);
-    // Gap check: if the last scan jumped ahead and this scan is the record right after that one,
-    // the jump was real: the records in between aren't on the shelf here. Mark them not found and carry on,
-    // instead of calling every scan after a missing record out of order.
-    const gap=!inOrder&&nx?troveGap(nx,it):null;
     if(S.tskip&&S.tskip[tkey(it)]){ delete S.tskip[tkey(it)]; LS.set(tskipKey(),S.tskip); }
     S.tfound[tkey(it)]=true; LS.set(KT(),S.tfound);
-    if(inOrder){ S.tprev=null; S.tmsg={k:'ok',h:'\u2713 Checked',t:it.artist+' \u00b7 '+it.title}; beep('ok'); }
-    else if(gap){
-      S.tprev=null; S.tskip=S.tskip||{}; gap.forEach(i=>S.tskip[tkey(i)]=true); LS.set(tskipKey(),S.tskip);
-      const names=gap.slice(0,3).map(i=>i.artist+' \u00b7 '+i.title).join(', ')+(gap.length>3?' and '+(gap.length-3)+' more':'');
-      S.tmsg={k:'dup',h:'\u2713 Checked \u00b7 '+gap.length+' not on the shelf',t:it.artist+' \u00b7 '+it.title+' is checked. Not found where expected: '+names+'. '+(gap.length===1?'It':'They')+' will be reported as not found unless you scan '+(gap.length===1?'it':'them')+' later.'};
-      beep('ok');
-    }
-    else{ S.tprev=tkey(it); S.tbad=S.tbad||{}; S.tbad[tkey(it)]=1; S.tmsg={k:'bad',h:'OUT OF ORDER',t:it.artist+' \u00b7 '+it.title+' isn\u2019t next. Expected: '+nx.artist+' \u00b7 '+nx.title+'. If that one isn\u2019t on the shelf, just keep scanning.',mv:{code:it.code,ref:nx.code,loc:nx.location||it.location||'',k:tkey(it)}}; beep('bad'); }
+    if(inOrder){ S.tmsg={k:'ok',h:'\u2713 Checked',t:it.artist+' \u00b7 '+it.title}; beep('ok'); }
+    else{ S.tbad=S.tbad||{}; S.tbad[tkey(it)]=1; S.tmsg={k:'bad',h:'OUT OF ORDER',t:it.artist+' \u00b7 '+it.title+' is out of place. Expected: '+nx.artist+' \u00b7 '+nx.title,mv:{code:it.code,ref:nx.code,loc:nx.location||it.location||'',k:tkey(it)}}; beep('bad'); }
   }
   refreshTrove(); tcenter();
 }
@@ -2318,8 +2297,13 @@ function doPrint(test){
 const KEGK='hd.kegs5';
 /* The beer list is saved to the Sheet (Kegs tab) so the shop monitor and website show the same taps. */
 let _kp=null,_kpend=false,_kpull=0;
-function kegStore(L){ LS.set(KEGK,L); if(DEMO||!S.pin) return; _kpend=true; clearTimeout(_kp);
-  _kp=setTimeout(()=>{ apiRaw('kegsave',{list:LS.get(KEGK,[])}).then(()=>{ _kpend=false; }).catch(()=>{ _kp=setTimeout(()=>kegStore(LS.get(KEGK,[])),20000); }); },1200); }
+/* Each keg carries mt (when this screen last changed it). The server merges by keg and keeps the newer edit, so an iPad with an old list can't wipe kegs added elsewhere. */
+function kegStore(L){ const was={}, nm=o=>{ const c=Object.assign({},o); delete c.mt; return JSON.stringify(c); };
+  LS.get(KEGK,[]).forEach(k=>{ was[k.key]=nm(k); }); const now=Date.now();
+  L.forEach(k=>{ if(was[k.key]!==nm(k)) k.mt=now; }); LS.set(KEGK,L); if(DEMO||!S.pin) return; _kpend=true; clearTimeout(_kp);
+  _kp=setTimeout(()=>{ const sent=JSON.stringify(LS.get(KEGK,[])); apiRaw('kegsave',{list:JSON.parse(sent)}).then(j=>{ _kpend=false;
+    if(j&&Array.isArray(j.list)&&JSON.stringify(LS.get(KEGK,[]))===sent&&JSON.stringify(j.list)!==sent){ LS.set(KEGK,j.list); if((S.view==='home'||S.view==='kegs')&&!S.ks&&!S.busy&&!S.post&&!document.activeElement.matches('input,textarea,select')) render(); } })
+    .catch(()=>{ _kp=setTimeout(()=>kegStore(LS.get(KEGK,[])),20000); }); },1200); }
 async function kegPull(){
   if(DEMO||!S.pin||_kpend||Date.now()-_kpull<45000) return; _kpull=Date.now();
   try{ const j=await apiRaw('kegload'); if(_kpend||!j||!Array.isArray(j.list)) return;
@@ -2328,6 +2312,7 @@ async function kegPull(){
   }catch(e){}
 }
 setInterval(()=>{ if(S.who) kegPull(); },60000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&S.who){ _kpull=0; kegPull(); } }); /* an iPad waking up gets the current list right away */
 /* keg goes on a tap -> Square: archive the old item on that tap, create (or reuse) this beer's item. Queued so a dropped connection retries. */
 let _sqbusy=false; const SQQ='hd.sqq';
 function kegSquare(k,n,pu){ if(DEMO||!S.pin||!k||!(k.price>0)) return; const q=LS.get(SQQ,[]); q.push({tap:n,beer:k.beer,brewery:k.brewery,key:k.key,size:k.size||'',sqid:k.sqid||'',price:k.price,at:Date.now(),pu:pu?1:0}); LS.set(SQQ,q); kegSquareRun(); }
@@ -2368,7 +2353,7 @@ function kegSheetHTML(L){
     return wrap(['Move '+esc(k.beer),'Now on tap '+ks.from+'. Taps with a beer swap places.'],g,cancel); }
   if(ks.t==='qadd'){
     const f=(id,lab,ph,m)=>'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">'+lab+'</span><input id="'+id+'" class="pqs" placeholder="'+ph+'" autocomplete="off" autocapitalize="words"'+(m?' inputmode="'+m+'"':'')+'></label>';
-    return wrap(['Add a beer to On deck','Type it the way it is on Untappd. Price can wait.'],f('qb','Beer','Green Wizard')+f('qr','Brewery','Widowmaker Brewing')+'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">City (optional)</span>'+cityIn('qc','Start typing, like Bra','','pqs')+'</label>'+f('qp','Price for a 12oz pour (optional)','$0.00','decimal'),cancel+'<button class="btn go" data-act="qsave">Add to On deck</button>'); }
+    return wrap(['Add a beer to On deck','Type it the way it is on Untappd. Price can wait.'],f('qb','Beer','Green Wizard')+f('qr','Brewery','Widowmaker Brewing')+'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">City (optional)</span>'+cityIn('qc','Start typing, like Bra','','pqs')+'</label>'+'<span class="hint" style="display:block;margin:0 0 4px">Keg size</span><div class="kchips" id="qsz">'+['1/6','1/4','1/2'].map(z=>'<button data-act="qsize" data-v="'+z+'"'+((S.qsz||'1/6')===z?' class="on" aria-pressed="true"':'')+'>'+z+' bbl</button>').join('')+'</div>'+f('qp','Price for a 12oz pour (optional)','$0.00','decimal'),cancel+'<button class="btn go" data-act="qsave">Add to On deck</button>'); }
   if(ks.t==='info'){ const k=kfind(L,ks.key);
     const f=(id,lab,ph,v,m)=>'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">'+lab+'</span><input id="'+id+'" class="pqs" placeholder="'+ph+'" value="'+esc(v||'')+'" autocomplete="off"'+(m?' inputmode="'+m+'"':' autocapitalize="words"')+'></label>';
     return wrap([esc(k.beer),esc(k.brewery)+' \u00b7 beer details'],f('ist','Style','Fruited Sour',k.style)+'<label style="display:block;margin:0 0 10px"><span class="hint" style="display:block;margin:0 0 4px">City</span>'+cityIn('ici','Start typing, like Ash',k.city,'pqs')+'</label>'+'<div class="pair">'+f('iab','ABV %','6.0',k.abv,'decimal')+f('ibu','IBU','',k.ibu,'numeric')+'</div>',cancel+'<button class="btn go" data-act="ksaveinfo" data-key="'+esc(k.key)+'">Save details</button>'); }
@@ -3122,9 +3107,9 @@ document.addEventListener('click', async ev=>{
   else if(a==='go:trove'){}
   else if(a==='opage'){ S.opage=+b.dataset.v||0; render(); }
   else if(a==='tseg'){ S.tseg=b.dataset.v; render(); }
-  else if(a==='tcheck'){ S.tstand=true; S.flow='opening'; S.tfound=LS.get('hd.trove.s.'+today(),{}); S.tskip=LS.get('hd.trove.s.'+today()+'.skip',{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tprev=null; S.tshow=false; S.tconfirm=false; S.view='trove'; render(); }
+  else if(a==='tcheck'){ S.tstand=true; S.flow='opening'; S.tfound=LS.get('hd.trove.s.'+today(),{}); S.tskip=LS.get('hd.trove.s.'+today()+'.skip',{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tshow=false; S.tconfirm=false; S.view='trove'; render(); }
   else if(a==='otrove'){ S.tstand=false;
-    S.tfound=LS.get(KT(),{}); S.tskip=LS.get(tskipKey(),{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tprev=null; S.tshow=false; S.tconfirm=false; S.view='trove'; S.tload=true; render();
+    S.tfound=LS.get(KT(),{}); S.tskip=LS.get(tskipKey(),{}); S.tq=''; S.tonly=false; S.tscan=false; S.tmsg=null; S.tbad={}; S.tshow=false; S.tconfirm=false; S.view='trove'; S.tload=true; render();
     try{ const j=await api('trove'); covMerge(j.covers); setTrove(j.items); S.err=''; }catch(e){ S.err='Can\u2019t load the Trove list. Check the wifi and try again.'; }
     S.tload=false; render();
   }
@@ -3133,7 +3118,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='tshow'){ S.tshow=!S.tshow; render(); }
   else if(a==='trestart'){ S.trestart=true; render(); }
   else if(a==='trestartno'){ S.trestart=false; render(); }
-  else if(a==='trestartyes'){ S.tlast=null; S.tfound={}; LS.set(KT(),{}); S.tbad={}; S.tprev=null; S.tmsg=null; S.tconfirm=false; S.trestart=false; render(); toast('Check restarted. Start scanning from the beginning.'); }
+  else if(a==='trestartyes'){ S.tlast=null; S.tfound={}; LS.set(KT(),{}); S.tbad={}; S.tmsg=null; S.tconfirm=false; S.trestart=false; render(); toast('Check restarted. Start scanning from the beginning.'); }
   else if(a==='trreset'){ if(!isMgr()) return; S.tstand=true; S.tmsg=null; S.trfin=false; S.trdisc=false; S.trbusy=false; trs(); S.view='trreset'; S.tload=true; S.err=''; render();
     try{ const j=await api('trove'); covMerge(j.covers); setTrove(j.items); }catch(e){ S.err='Can’t load the Trove list. Check the wifi and try again.'; }
     S.tload=false; render(); }
@@ -3158,7 +3143,7 @@ document.addEventListener('click', async ev=>{
   else if(a==='tkeep'){ S.tconfirm=false; refreshTrove(); }
   else if(a==='ttest'){ beep('ok'); setTimeout(()=>beep('bad'),500); }
   else if(a==='tskip'){ const nx=troveNext(); if(nx){ S.tskip=S.tskip||{}; S.tskip[tkey(nx)]=true; LS.set(tskipKey(),S.tskip); S.tmsg={k:'dup',h:'Skipped',t:nx.artist+' \u00b7 '+nx.title+' will be reported as not found unless you scan it later.'}; } refreshTrove(); }
-  else if(a==='tmvfix'){ const m=S.tmsg&&S.tmsg.mv; if(m){ S.tmsg={k:'ok',h:'\u2713 Moved and checked',t:'Now in order on the shelf list.'}; if(S.tbad) delete S.tbad[m.k]; S.tprev=null; troveMove(m.code,m.loc,m.ref,false); } else { S.tmsg=null; } refreshTrove(); }
+  else if(a==='tmvfix'){ const m=S.tmsg&&S.tmsg.mv; if(m){ S.tmsg={k:'ok',h:'\u2713 Moved and checked',t:'Now in order on the shelf list.'}; if(S.tbad) delete S.tbad[m.k]; troveMove(m.code,m.loc,m.ref,false); } else { S.tmsg=null; } refreshTrove(); }
   else if(a==='tdismiss'){ S.tmsg=null; refreshTrove(); }
   else if(a==='oback'){ S.view=S.tstand?'tbrowse':'opening'; render(); }
   else if(a==='tsw'){ const row=b.closest('.trow'); document.querySelectorAll('#tblist .trow.sw').forEach(x=>{ if(x!==row) x.classList.remove('sw'); }); row.classList.toggle('sw'); }
@@ -3294,12 +3279,13 @@ document.addEventListener('click', async ev=>{
   else if(a==='tdpick'){ const r=(S.td.shown||[])[+b.dataset.i]; if(r){ S.td.artist=r.artist; S.td.album=r.album; S.td.genre=r.genre||''; S.td.q=''; S.td.res=null; S.td.picked=true; tdRefreshList(); const set=(id,v)=>{ const e=document.getElementById(id); if(e){ e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); } }; set('aartist',r.artist); set('aalbum',r.album); const q=document.getElementById('tdq'); if(q) q.value=''; if(r.genre) set('agenre',r.genre); else { try{ let g=''; if(r.mid){ const m=await dget('masters/'+r.mid); g=ugenre(m.genres); } else if(r.rid){ const x=await dget('releases/'+r.rid); g=ugenre(x.genres); } if(g){ S.td.genre=g; set('agenre',g); } }catch(e){} } toast('Filled in from Discogs'); const pe=document.getElementById('aprice'); if(pe) pe.focus(); } }
   else if(a==='atype'){ S.td=tdFresh(); S.atype=b.dataset.v; S.aprint=true; S.alisted={}; S.acond=null; render(); }
   else if(a==='kgtab'){ S.kv=b.dataset.v; render(); }
-  else if(a==='qadd'){ S.ks={t:'qadd'}; render(); setTimeout(()=>{ const e=document.getElementById('qb'); if(e) e.focus(); },50); }
+  else if(a==='qsize'){ S.qsz=b.dataset.v; document.querySelectorAll('#qsz button').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false'); }); }
+  else if(a==='qadd'){ S.ks={t:'qadd'}; S.qsz='1/6'; render(); setTimeout(()=>{ const e=document.getElementById('qb'); if(e) e.focus(); },50); }
   else if(a==='qsave'){ const v=id=>String((document.getElementById(id)||{}).value||'').trim(), beer=v('qb'), br=v('qr'), city=v('qc'), pr=parseFloat(v('qp').replace(/[^0-9.]/g,''))||0;
     if(!beer||!br){ toast('Enter the beer and the brewery'); return; }
     const L=kegs(), key=beer+'|'+br;
     if(L.some(x=>x.key===key&&(x.status==='deck'||x.status==='tap'))){ toast(beer+' is already on deck or on tap'); return; }
-    L.push({key:key,beer:beer,brewery:br,city:city,style:'',price:pr,status:'deck',tap:null,days:0,lastTap:null,supplier:'',quick:true});
+    L.push({key:key,beer:beer,brewery:br,city:city,size:(S.qsz||'1/6')+' bbl',style:'',price:pr,status:'deck',tap:null,days:0,lastTap:null,supplier:'',quick:true});
     S.ks=null; kegCommit(L,'Added to On deck: '+beer,{beer:beer,brewery:br,city:city,price:pr,action:'quickadd'}); }
   else if(a==='ktile'){ const n=+b.dataset.n, L=kegs(); S.ks={t:L.some(x=>x.status==='tap'&&x.tap===n)?'tap':'open',n}; render(); }
   else if(a==='tmvpick'){ if(ev.target.closest('.grip,button')||b.classList.contains('sw')||Date.now()-(window._swAt||0)<400) return; S.tmv=b.dataset.code; rkeep(); }
