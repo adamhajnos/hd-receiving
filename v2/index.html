@@ -201,19 +201,20 @@ label.f textarea{padding:12px 14px;min-height:80px}
 #pin input{min-height:64px;border-radius:14px;border:0;padding:0 18px;font-size:28px;letter-spacing:.3em;text-align:center;background:#F6F6F5;color:#141414}
 #pin button{min-height:60px;border-radius:14px;border:0;background:var(--or);color:#141414;font-weight:800;font-size:19px}
 #pin p{color:#D9D9D6}#pin .err{color:#FF8A4C;font-weight:700;min-height:1.4em}
+[data-a=simmenu],[data-a=fasamp],[data-a=usamp],[data-a=bksim],[data-a=mrslip],[data-a=mrsimimg],[data-a=scan],[data-a=badscan],[data-a=isold],.sbx{display:none!important}
 </style>
 </head>
 <body>
 <div id="sb">
-  <span class="tag">v2 test</span><span id="livemsg">Bar shows real kegs (view only). Everything else is demo data. Nothing is saved.</span>
+  <span class="tag">v2 test</span><span id="livemsg">Real data only. Bar and Today come from the Ops Log (view only). Other screens start empty. Nothing is saved.</span>
   <div class="seg" role="group" aria-label="View">
     <button data-a="view" data-v="ipad" aria-pressed="true">Shop iPad</button>
     <button data-a="view" data-v="phone" aria-pressed="false">Manager phone</button>
   </div>
   <div class="seg" id="rolesg" role="group" aria-label="Role on the iPad"><button data-a="role" data-v="staff" aria-pressed="true">Staff</button><button data-a="role" data-v="manager" aria-pressed="false">Manager</button></div>
   <span class="sp" id="clock"></span>
-  <button class="sbb" data-a="reload">Refresh kegs</button>
-  <button class="sbb" data-a="reset" style="border-color:var(--or);color:var(--or2)">Reset demo</button>
+  <button class="sbb" data-a="reload">Refresh</button>
+  <button class="sbb" data-a="reset" style="border-color:var(--or);color:var(--or2)">Clear practice</button>
   <button class="sbb" data-a="signout">Sign out</button>
 </div>
 <div id="stage"></div>
@@ -222,7 +223,7 @@ label.f textarea{padding:12px 14px;min-height:80px}
 <div id="toast" role="status"><span class="vinyl" aria-hidden="true"></span><span id="tmsg"></span><button data-a="undo">Undo</button></div>
 <script>
 {
-const KEY='hd-backstage-v2test-1';
+const KEY='hd-backstage-v2-real-1';
 const BASE=new Date();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
@@ -410,7 +411,7 @@ function seed(){
 }
 let S,UNDO=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.cust)S=seed();
+if(!S||!S.cust)S=blank();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const C=id=>S.cust.find(c=>c.id===id)||{name:'?',email:''};
 const first=n=>n.split(' ')[0];
@@ -499,7 +500,7 @@ function bellBox(){
 function today(){
  const d=when(S.now),L=needs(),W=waitCust(),O=onOrder(),dn=S.done.filter(x=>S.now-x.at<24);
  const note=S.notes.find(n=>!n.ack);
- return header(d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}),`Raleigh · ${S.open?'Opened 11:02 AM by Adam':'Closed'}`,
+ return header(d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}),`Raleigh · ${S.open?(S.openedAt?'Opened '+new Date(S.openedAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(S.openedBy?' by '+esc(S.openedBy):''):'Open'):'Not opened yet today'}`,
   `<span class="pill ${S.open?'ok':''}" style="min-height:48px;display:flex;align-items:center;gap:6px;padding:0 14px;font-size:16px;border-radius:12px">${S.open?ic('check',18,2.6)+'Open':'Closed'}</span><button class="btn" data-a="openclose">${S.open?'Start closing':'Open shop'}</button>`)+
  `<div class="cols"><div class="stackc">
  <section class="card"><div class="ch"><h2>Needs you</h2><span>${L.length} thing${L.length===1?'':'s'}, newest first</span></div>${rowsHTML(L)}</section>
@@ -621,7 +622,7 @@ function expList(){const V=openInv().filter(v=>v.lines.some(l=>l.shp>(l.got||0))
  return `<p class="why" style="padding:8px 16px 0">Still to arrive from Alliance (WebAMI) invoices. Scanning ticks them off.</p>`+V.map(v=>`<div style="padding:10px 16px 0;font-weight:800">Invoice ${v.no} <span class="why" style="font-weight:600">· emailed ${ago(v.at)} ago · ${v.boxes||1} box${(v.boxes||1)>1?'es':''}</span></div>`+v.lines.filter(l=>l.shp>(l.got||0)).map(l=>`<div class="row srow"><span class="it"><b>${esc(l.artist)}, ${esc(l.title)}</b><span class="s"><span class="fchip">${FMTN[l.fmt]}</span> ${l.shp-(l.got||0)} to come${l.got?` · ${l.got} of ${l.shp} here`:''}</span></span></div>`).join('')).join('')}
 const nuSeg=()=>`<div class="nuseg" role="group" aria-label="New or used"><button data-a="armode" data-v="new" aria-pressed="${S.ar.mode!=='used'}">New</button><button data-a="armode" data-v="used" aria-pressed="${S.ar.mode==='used'}">Used</button></div>`;
 function usedHTML(){return nuSeg()+`<label class="dark" style="cursor:pointer;min-height:220px;justify-content:center;align-items:center;margin-top:4px" data-a="usingle">${ic('cam',48,2)}<span style="font-size:30px;font-weight:800">Take photo</span><span style="color:#D9D9D6">The camera opens right away. Front cover, flat.</span></label>
- <p style="font-weight:700;margin-top:14px">Sandbox: try a sample cover</p><div class="chips"><button class="chip" data-a="usamp" data-v="3">AC/DC</button><button class="chip" data-a="usamp" data-v="2">Stevie Wonder</button><button class="chip" data-a="usamp" data-v="1">Joni Mitchell</button></div>
+ <p class="sbx" style="font-weight:700;margin-top:14px">Sandbox: try a sample cover</p><div class="chips"><button class="chip" data-a="usamp" data-v="3">AC/DC</button><button class="chip" data-a="usamp" data-v="2">Stevie Wonder</button><button class="chip" data-a="usamp" data-v="1">Joni Mitchell</button></div>
  <div class="box" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="color:var(--ink)">Adding a big stack?</b><p class="why">Bulk mode: photo, check, price, next. The camera reopens after each one.</p></div><button class="btn" data-a="ubulk">Bulk mode</button></div>
  <p class="why" style="margin-top:10px">Over $40 goes to the Trove, in Backfill, by itself.</p>`}
 function pendList(){const G=new Map();const add=(x,src,q,extra)=>{const k=ukey(x.upc).slice(0,10)+x.fmt;let g=G.get(k);if(!g){g={artist:x.artist,title:x.title,fmt:x.fmt,upc:x.upc,q:0,price:x.price,srcs:[],extra:false};G.set(k,g)}g.q+=q;g.srcs.push(src);if(extra)g.extra=true};
@@ -688,7 +689,7 @@ function faHTML(){const F=S.fa,f=F.f;
 
  if(F.step==='photo')return `<div class="fstop"><button class="btn" data-a="faback">‹ Back</button><span class="fsn">${F.bulk?`Bulk · record ${F.ids.length+1}`:F.used?'Step 1 of 3':'Step 1 of 6'}</span></div>${F.note?`<p class="box" style="color:var(--ink);font-weight:700">${F.note}</p>`:''}<h2 class="fst">Take a photo</h2><p style="color:var(--mut);font-size:17px">The front cover or the barcode. Backstage fills in the rest.</p>
  <label class="dark" style="cursor:pointer;min-height:170px;justify-content:center;align-items:flex-start;margin-top:8px"><small>Step 1</small><span style="font-size:26px;font-weight:800">Tap to open the camera</span><span style="color:#D9D9D6">Flat and in good light</span><input type="file" accept="image/*" capture="environment" id="faph" style="position:absolute;width:1px;height:1px;opacity:0"></label>
- <p style="font-weight:700;margin-top:12px">Sandbox: try a sample photo</p><div class="chips"><button class="chip" data-a="fasamp" data-v="0">A clean cover</button><button class="chip" data-a="fasamp" data-v="1">One we already have</button><button class="chip" data-a="fasamp" data-v="2">A hard one</button></div>
+ <p class="sbx" style="font-weight:700;margin-top:12px">Sandbox: try a sample photo</p><div class="chips"><button class="chip" data-a="fasamp" data-v="0">A clean cover</button><button class="chip" data-a="fasamp" data-v="1">One we already have</button><button class="chip" data-a="fasamp" data-v="2">A hard one</button></div>
  <div class="x"><button class="lnk" data-a="faman">Type it in instead</button><button class="btn" data-a="close">Cancel</button></div>`;
  if(F.step==='look')return `<h2>Looking it up…</h2><p style="color:var(--mut)">Reading the photo and checking Discogs.</p><div class="box" style="min-height:120px;display:grid;place-items:center"><span class="spin"></span></div>`;
  const tag=k=>F.src&&F.src[k]?`<span class="src ${F.src[k]==='check'?'chk':''}">${F.src[k]==='check'?'needs checking':'from '+F.src[k]}</span>`:'';
@@ -793,7 +794,7 @@ function customers(){
 function dropCard(){const D=S.drops.filter(d=>!['paid','picked','donated'].includes(d.status)||d.prep);if(!D.length)return '';const lab={logged:'Waiting on Bell for an offer',offered:'Offer emailed, waiting on them',credit:'Picked credit, Bell to issue',cash:'Picked cash, pay at the counter',declined:'Declined, pickup clock running',paid:'Paid'};
  return `<section class="card"><div class="ch"><h2>Drop-offs · ${D.length}</h2><span>open</span></div>${D.map(d=>{const c=C(d.cid);return `<button class="cl" data-a="selc" data-id="${c.id}"><b>${esc(c.name)}</b><span>${d.offer?`<span class="pill">${money(d.offer)}</span>`:''}</span><small>${d.count} records · ${d.prep?'To clean and sleeve':lab[d.status]} · ${ago(d.at)} ago${d.flag?` · ${d.flag} priced $20+`:''}</small></button>`}).join('')}</section>`}
 function clist(L){return L.map(x=>{const open=S.reqs.filter(r=>r.cid===x.id&&!['picked','closed'].includes(r.stage)).length+S.drops.filter(d=>d.cid===x.id&&['logged','offered','credit','cash','declined'].includes(d.status)).length;return `<button class="cl" data-a="selc" data-id="${x.id}" ${x.id===S.sel?'aria-current="true"':''}><b>${esc(x.name)}</b><span>${x.credit?`<span class="pill ok">${money(x.credit)} credit</span>`:''}</span><small>${esc(x.phone||'No phone')}${x.email?'':' · no email'}${open?` · ${open} open`:''}</small></button>`}).join('')||'<p class="empty">No one found.</p>'}
-function custDetail(c){
+function custDetail(c){if(!S.cust.length||!S.cust.some(x=>x.id===c.id))return `<section class="card" style="padding:22px"><h2 style="font-weight:800;font-size:20px">No customers yet</h2><p style="color:var(--mut);margin-top:6px">Customers aren’t connected in this test copy yet.</p></section>`;
  const R=S.reqs.filter(r=>r.cid===c.id),D=S.drops.filter(d=>d.cid===c.id);
  const stage={requested:['Requested','w'],ordered:['Ordered','o'],emailed:["Emailed: it's in",'ok'],picked:['Picked up',''],closed:['Closed','']};
  const dst={logged:['Waiting on Bell','o'],offered:['Offer sent','w'],credit:['Credit to issue','o'],cash:['Cash to pay','w'],paid:['Paid','ok'],declined:['Pickup clock','l'],picked:['Picked up',''],donated:['Donated','']};
@@ -898,7 +899,7 @@ function orderTab(T,Q){
   return `<div class="sr"><b>${esc(d.from)}</b><span>${items.map(o=>esc(o.name)).join(' + ')} <small>${fills.length?'fills '+fills.join(', '):''}${items.some(o=>!gf(o))?(fills.length?' · ':'')+'reaches the minimum':''}</small></span><button class="btn" data-a="oaddm" data-v="${items.map(o=>o.id).join(',')}">Add ${items.length>1?'both':'it'}</button></div>`}).join('');
  return onOrderHTML()+`${rows?`<section class="card sugs"><p class="sh">Suggested orders</p>${rows}${kick.length?`<p class="why" style="padding:6px 14px 10px">${kick.map(k=>esc(k.name)).join(' and ')} may kick soon (20+ days on tap).</p>`:''}</section>`:''}
  ${DIST.map(sect).join('')}
- <p class="why">Live: offers are read from distributor emails sent to <b>hunkydoryraleigh@gmail.com</b>. Sandbox: sample emails, and nothing is ever sent.</p>`;
+ <p class="why">Distributor offers aren’t connected yet in this test copy.</p>`;
 }
 const tag=(l,k)=>l.src&&l.src[k]?`<span class="src">from ${esc(l.src[k])}</span>`:(l.look==='none'&&!l[k]?'<span class="src nf">needs checking</span>':'');
 const LOOK={'Surf Wax':{abv:6.8,style:'IPA',src:'Untappd'},'Pernicious':{abv:7.3,style:'IPA',src:'Wicked Weed site'}};
@@ -906,7 +907,7 @@ function recv(){
  const r=S.rv;
  if(!r.lines&&!r.bad)return header('Receive kegs','Take a photo of the invoice. Backstage reads it, you check it.','',['go','bar'])+
  `<div class="split"><label class="dark" style="cursor:pointer;min-height:280px;justify-content:center;align-items:flex-start"><small>Step 1</small><span style="font-size:26px;font-weight:800">Take a photo of the invoice</span><span style="color:#D9D9D6">Reads supplier, invoice number, and each keg's brewery, beer, size and cost.</span><span class="btn p" style="display:inline-flex;align-items:center;min-height:60px;font-size:19px">${ic('box')} Open camera</span><input type="file" accept="image/*" capture="environment" id="invph" style="position:absolute;width:1px;height:1px;opacity:0"></label>
- <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:10px"><h2 style="font-weight:800;font-size:19px">No invoice handy?</h2><p style="color:var(--mut)">Sandbox: use a sample invoice from Craft Central with 3 kegs. Any photo you pick also reads as this sample.</p><button class="btn k" data-a="scan">Use the sample invoice</button><button class="btn" data-a="badscan">Try a blurry photo</button><button class="lnk" style="align-self:flex-start" data-a="manual">Enter it by hand</button></section></div>${onOrderHTML()}`;
+ <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:10px"><h2 style="font-weight:800;font-size:19px">No invoice handy?</h2><p style="color:var(--mut)">Type in the kegs from the invoice.</p><button class="btn k" data-a="scan">Use the sample invoice</button><button class="btn" data-a="badscan">Try a blurry photo</button><button class="lnk" style="align-self:flex-start" data-a="manual">Enter it by hand</button></section></div>${onOrderHTML()}`;
  if(r.bad)return header('Receive kegs','','',['recv'])+`<section class="dark" style="min-height:240px;justify-content:center"><small>Couldn't read it</small><span style="font-size:26px;font-weight:800">That photo is too blurry to read.</span><span style="color:#D9D9D6">Lay the invoice flat, in good light, with every line in the frame.</span><div style="display:flex;gap:10px;flex-wrap:wrap"><label class="btn p" style="display:inline-flex;align-items:center;cursor:pointer">Retake photo<input type="file" accept="image/*" capture="environment" id="invph" style="position:absolute;width:1px;height:1px;opacity:0"></label><button class="btn" style="background:none;color:#F6F6F5;border-color:#F6F6F5" data-a="manual">Enter it by hand</button></div></section>`;
  const why=toqWhy(r),ok=!why;
  return header('Check the invoice',r.manual?'Entered by hand':`${esc(r.sup)} · invoice ${esc(r.inv)} · read from the photo`,'',['go','bar'])+
@@ -988,7 +989,7 @@ const A={
  view:b=>{S.view=b.dataset.v;render()},
  role:b=>{S.role=b.dataset.v;render();toast(b.dataset.v==='staff'?'Staff view: no Order beer, price math, Square status or settings.':'Manager view: everything.')},
  adv:b=>{S.now+=+b.dataset.h;render();toast(`Clock moved ${b.dataset.h==='24'?'a day':'3 hours'}. Automatic emails went out where due.`)},
- reset:()=>{const v=S.view;S=seed();S.view=v;UNDO=null;render();toast('Sandbox reset to the starting demo data.')},
+ reset:()=>{const v=S.view,p=S.person,r=S.role;S=blank();S.view=v;S.person=p;S.pperson=p;S.role=r;UNDO=null;render();toast('Cleared this iPad’s practice changes.')},
  undo:()=>{if(UNDO){S=JSON.parse(UNDO);UNDO=null;render();document.getElementById('toast').classList.remove('on')}},
  go:b=>{S.tab=b.dataset.v;S.flow=null;S.view==='phone'&&(S.ptab=['records','customers','bar','shop'].includes(b.dataset.v)?b.dataset.v:'today');render();scrollTo(0,0)},
  ptab:b=>{S.ptab=b.dataset.v;S.cdet=false;render()},
@@ -1073,7 +1074,7 @@ const A={
  bkbin:()=>{S.bk.bins++;S.bk.step='snap';bkDraw();toast('Into the bins. Not tracked.')},
  bkskip:()=>{S.bk.step='snap';bkDraw()},
  bkfin:()=>{S.bk.step='done';render();modal('',true);bkDraw()},
- bkprint:()=>{const B=S.bk;S.labels=(S.labels||[]).filter(id=>!B.ids.includes(id));B.printed=true;save();bkDraw();toast(`<b>${B.ids.length} labels sent to the printer.</b> Sandbox: nothing printed.`)},
+ bkprint:()=>{const B=S.bk;S.labels=(S.labels||[]).filter(id=>!B.ids.includes(id));B.printed=true;save();bkDraw();toast(`<b>${B.ids.length} labels sent to the printer.</b> Test copy: nothing printed.`)},
  mrslip:()=>{const M=S.mr;M.step='read';M.slip=true;mrDraw();setTimeout(()=>{if(!S.mr||S.mr.step!=='read')return;M.L=SLIP.map(x=>mRow(x,true));M.step='check';mrDraw()},1200)},
  mrhand:()=>{const M=S.mr;M.slip=false;M.L=[mRow({name:'',type:'Shirt',sizes:{S:0,M:0,L:0,XL:0}})];M.step='check';mrDraw()},
  mrcount:()=>{const M=S.mr;M.mode='count';M.slip=false;M.L=S.merch.map(m=>({name:m.name,type:m.type,price:m.price,sizes:Object.fromEntries(Object.keys(m.sizes).map(z=>[z,0])),slip:null,img:null,col:m.col}));M.step='check';mrDraw()},
@@ -1087,7 +1088,7 @@ const A={
   M.step='done';save();render();modal('',true);mrDraw()},
  mrbar:b=>{const r=S.mr.L[+b.dataset.i];const sz=Object.keys(r.sizes);modal(`<h2>Print barcodes · ${esc(r.name)}</h2><p class="why">Optional, for hang tags later. One per piece.</p><ul class="ml" style="margin:10px 0">${sz.map(z=>`<li>${z}: ${r.sizes[z]} × <code>${msku(r,z)}</code></li>`).join('')}</ul><div class="x"><button class="btn" data-a="mrbarback">Back</button><button class="btn p" data-a="mrbarp">Print ${sz.reduce((a,z)=>a+(+r.sizes[z]||0),0)}</button></div>`)},
  mrbarback:()=>{modal('',true);mrDraw()},
- mrbarp:()=>{modal('',true);mrDraw();toast('<b>Barcodes sent to the printer.</b> Sandbox: nothing printed.')},
+ mrbarp:()=>{modal('',true);mrDraw();toast('<b>Barcodes sent to the printer.</b> Test copy: nothing printed.')},
  mrdef:()=>{modal(`<h2>Default merch prices</h2><p class="why">Staff can change the price per design. These are the starting prices.</p><div class="g2" style="margin-top:10px">${Object.keys(MT).map(t=>`<label class="f">${t}<input type="number" min="0" data-mdef="${t}" value="${S.mdef[t]}"></label>`).join('')}</div><div class="x"><button class="btn" data-a="mrbarback">Cancel</button><button class="btn p" data-a="mrdefsave">Save</button></div>`)},
  mrdefsave:()=>{SH.querySelectorAll('[data-mdef]').forEach(n=>{if(+n.value>0)S.mdef[n.dataset.mdef]=+n.value});save();modal('',true);mrDraw();toast('<b>Default prices saved.</b>')},
 
@@ -1103,17 +1104,17 @@ const A={
  usingle:()=>{uNew(false);modal('',true);faDraw();faCam()},
  usamp:b=>{uNew(S.ar&&S.ar.ubulk);modal('',true);A.fasamp({dataset:{v:b.dataset.v}})},
  bfin:()=>{S.fa.step='bdone';faDraw()},
- bprint:()=>{const F=S.fa;S.labels=(S.labels||[]).filter(id=>!F.ids.includes(id));F.printed=true;save();faDraw();toast(`<b>${F.ids.length} labels sent to the printer.</b> Sandbox: nothing printed.`)},
+ bprint:()=>{const F=S.fa;S.labels=(S.labels||[]).filter(id=>!F.ids.includes(id));F.printed=true;save();faDraw();toast(`<b>${F.ids.length} labels sent to the printer.</b> Test copy: nothing printed.`)},
  armode:b=>{S.ar.mode=b.dataset.v;render()},
  atab:b=>{S.ar.tab=b.dataset.v;render()},
  aadd1:()=>{const L=S.ar.last,c=L.cat&&CAT.find(x=>x.upc===L.cat);if(c){S.fa={step:'it',from:'scan',src:{artist:'barcode',title:'barcode',fmt:'barcode'},f:{artist:c.artist,title:c.title,fmt:c.fmt,kind:'',cond:'',slv:'',price:'',where:'',upc:c.upc}};faDupCheck()}else{S.fa={step:'photo',from:'scan',note:'We don\'t know that barcode. Take a photo of the cover instead.',f:{artist:'',title:'',fmt:'LP',kind:'',cond:'',slv:'',price:'',where:''}}}modal('',true);faDraw()},
  aanyway:()=>{const c=CAT.find(x=>x.upc===S.ar.last.cat);(S.ax=S.ax||[]).push({artist:c.artist,title:c.title,fmt:c.fmt,upc:c.upc,list:c.list});(S.aside=S.aside||[]).push({t:S.ar.last.t+' (added anyway)',at:S.now});S.ar.last={k:'ok',t:`${c.artist}, ${c.title}`,s:'Added. A manager will see it wasn\'t on an order.'};render()},
  afin:()=>{S.ar.step='price';render();scrollTo(0,0)},
  aback:()=>{S.ar.step='';render()},
- aput:()=>{snap();const P=pendList();document.querySelectorAll('[data-ap]').forEach(i=>{P[+i.dataset.ap].price=+i.value});let n=0;for(const x of P){n+=x.q;for(const r of x.srcs){if('pend' in r){r.price=x.price;r.pend=0}else r.put=true}const ex=S.trove.find(t=>t.kind==='New'&&umatch(t.upc,x.upc)&&t.fmt===x.fmt&&t.st==='floor');if(ex){ex.qty=(ex.qty||1)+x.q;ex.price=x.price;continue}const cat=CAT.find(c=>umatch(c.upc,x.upc)&&c.fmt===x.fmt);S.trove.push({id:uid('t'),kind:'New',upc:cat?cat.upc:x.upc,artist:x.artist,title:x.title,fmt:x.fmt,qty:x.q,cond:'New',price:x.price,where:'New arrivals',st:'floor',sq:'synced',code:nextCode(),at:S.now,by:S.person})}doneLog(`${n} items received from Alliance`);S.ar=null;S.tab='records';render();scrollTo(0,0);toast(`<b>${n} items in Square.</b> ${n} labels printed. Sandbox: nothing printed.`)},
+ aput:()=>{snap();const P=pendList();document.querySelectorAll('[data-ap]').forEach(i=>{P[+i.dataset.ap].price=+i.value});let n=0;for(const x of P){n+=x.q;for(const r of x.srcs){if('pend' in r){r.price=x.price;r.pend=0}else r.put=true}const ex=S.trove.find(t=>t.kind==='New'&&umatch(t.upc,x.upc)&&t.fmt===x.fmt&&t.st==='floor');if(ex){ex.qty=(ex.qty||1)+x.q;ex.price=x.price;continue}const cat=CAT.find(c=>umatch(c.upc,x.upc)&&c.fmt===x.fmt);S.trove.push({id:uid('t'),kind:'New',upc:cat?cat.upc:x.upc,artist:x.artist,title:x.title,fmt:x.fmt,qty:x.q,cond:'New',price:x.price,where:'New arrivals',st:'floor',sq:'synced',code:nextCode(),at:S.now,by:S.person})}doneLog(`${n} items received from Alliance`);S.ar=null;S.tab='records';render();scrollTo(0,0);toast(`<b>${n} items in Square.</b> ${n} labels printed. Test copy: nothing printed.`)},
  ainv:b=>{modal(invModal(S.ainv.find(x=>x.id===b.dataset.id)),true)},
  acredit:b=>{const v=S.ainv.find(x=>x.id===b.dataset.id);modal(`<h2>Credit email to Alliance</h2><p style="color:var(--mut)">Drafted by Backstage. Nothing is sent until you press Send.</p>${mailHTML(creditMail(v))}<div class="x"><button class="btn" data-a="close">Not now</button><button class="btn p" data-a="asend" data-id="${v.id}">Send</button></div>`,true)},
- asend:b=>{snap();const v=S.ainv.find(x=>x.id===b.dataset.id);v.credit={st:'sent',at:S.now};close();render();toast('<b>Sent to Katie.</b> Sandbox: nothing was sent.')},
+ asend:b=>{snap();const v=S.ainv.find(x=>x.id===b.dataset.id);v.credit={st:'sent',at:S.now};close();render();toast('<b>Sent to Katie.</b> Test copy: nothing was sent.')},
  simmenu:()=>{modal(`<h2>Simulate a scan</h2><p style="color:var(--mut)">Sandbox only. On the shop iPad, the barcode scanner does this.</p><div class="bigb">${[['next','An item from the Alliance boxes'],['again','The same one again'],['single','A record we didn\'t order'],['stray','A barcode we don\'t know']].map(([v,l])=>`<button class="btn" data-a="asim" data-v="${v}">${l}</button>`).join('')}</div><div class="x"><button class="btn" data-a="close">Close</button></div>`)},
  addcat:b=>{const c=b.dataset.v;if(c==='Merch'){S.mr={step:'start',mode:'recv',L:[]};modal('',true);mrDraw();return}if(MUSIC(c)){S.ar={...(S.ar&&S.ar.step!=='price'?S.ar:{}),cat:c,last:null};S.tab='arecv';render();scrollTo(0,0);return}S.ga={cat:c,step:1,name:'',price:'',qty:1,upc:''};modal('',true);gaDraw()},
  gaback:()=>{const g=S.ga;if(g.step===1){S.ga=null;close();return}if(g.step==='dup'||(g.step===3&&g.addTo)){g.step=1;g.addTo=null;g.dup=null;g.dupOk=false;gaDraw();return}g.step--;gaDraw()},
@@ -1124,7 +1125,7 @@ const A={
  gaunmake:()=>{S.ga.made=null;gaDraw()},
  gaq:b=>{S.ga.qty=Math.max(1,S.ga.qty+(+b.dataset.v));gaDraw()},
  gasave:()=>{snap();const g=S.ga,lab=!!g.made;if(g.addTo){const x=g.addTo;let t=x.src==='bs'?S.trove.find(y=>y.id===x.id):null;if(!t){t={id:uid('t'),kind:g.cat,cat:g.cat,sqcat:x.cat,artist:x.name,title:'',fmt:'',qty:x.qty,cond:'New',price:x.price,where:'',st:'floor',sq:'synced',code:x.code||nextCode(),at:S.now,by:S.person,upc:x.upc||''};S.trove.push(t);S.sqx=S.sqx.filter(y=>y.id!==x.id)}t.qty=(t.qty||0)+g.qty;t.at=S.now;doneLog(`${t.artist} +${g.qty}`);g.step=4;g.done=t.id;g.lab=false;g.added=true;render();gaDraw();return}const t={id:uid('t'),kind:g.cat,cat:g.cat,sqcat:({Merch:'Merch',Snack:'Food & Snacks',Other:'Merch'})[g.cat],artist:g.name.trim(),title:'',fmt:'',qty:g.qty,cond:'New',price:+g.price,where:'',st:'floor',sq:'synced',code:g.made||nextCode(),at:S.now,by:S.person,upc:g.made?'':g.upc};S.trove.push(t);doneLog(`${t.artist} added`);g.step=4;g.done=t.id;g.lab=lab;render();gaDraw()},
- gaprint:()=>{S.ga.printed=true;gaDraw();toast(`<b>${S.ga.qty} label${S.ga.qty>1?'s':''} printed.</b> Sandbox: nothing printed.`)},
+ gaprint:()=>{S.ga.printed=true;gaDraw();toast(`<b>${S.ga.qty} label${S.ga.qty>1?'s':''} printed.</b> Test copy: nothing printed.`)},
  fanext:()=>{S.fa=null;close();S.ar=S.ar||{};S.ar.last=null;S.tab='arecv';render();const n=document.getElementById('ascan');n&&n.focus()},
  fadd:b=>{S.fa={step:'photo',f:{artist:'',title:'',fmt:((CATS.find(c=>c[0]===(S.ar&&S.ar.cat))||[])[3])||'LP',kind:'Used',cond:'',slv:'',price:'',where:''}};modal('',true);faDraw()},
  faman:()=>{S.fa.step='form';S.fa.manual=true;S.fa.manualStart=true;S.fa.src={};S.fa.f.kind='Used';faDraw()},
@@ -1141,7 +1142,7 @@ const A={
  faslv:b=>{S.fa.f.slv=b.dataset.v;faDraw()},
  faprice:b=>{const f=S.fa.f,p=+f.price;if(!(p>0))return;if(!(b.dataset&&b.dataset.ok)){const w=priceWarn(f,p);if(w){document.getElementById('fawarn').innerHTML=`<div class="box" style="border:2px solid var(--or)"><p style="color:var(--ink)">${w}</p><button class="btn p" style="margin-top:8px" data-a="faprice" data-ok="1">Yes, ${money(p)}</button></div>`;return}}S.fa.priceOk=true;S.fa.step='where';faDraw()},
  fawhere:b=>{S.fa.f.where=b.dataset.v;A.fasave({dataset:{ok:'1'}})},
- faprint:()=>{S.fa.printed=true;S.labels=(S.labels||[]).filter(x=>x!==S.fa.done);faDraw();toast('<b>Label printed.</b> Sandbox: nothing printed.')},
+ faprint:()=>{S.fa.printed=true;S.labels=(S.labels||[]).filter(x=>x!==S.fa.done);faDraw();toast('<b>Label printed.</b> Test copy: nothing printed.')},
  fasamp:b=>{const x=SAMP[+b.dataset.v];if(b.tagName)S.fa.img=null;S.fa.step='look';faDraw();setTimeout(()=>{if(!S.fa)return;const f=S.fa.f;Object.assign(f,{artist:x.artist,title:x.title,fmt:x.fmt,press:x.press,ref:x.ref,genre:sugG(x)});S.fa.gsug=f.genre;S.fa.src={artist:x.src==='barcode'?'barcode':'photo',title:x.conf==='low'?'check':(x.src==='barcode'?'barcode':'photo'),fmt:'Discogs',press:x.conf==='low'?'check':'Discogs'};S.fa.step='it';f.kind='';S.fa.dup=null;S.fa.dupOk=false;faDraw()},1200)},
  facond:b=>{S.fa.f.cond=b.dataset.v;faDraw()},
  fadup:()=>{S.fa.dupOk=true;faDraw()},
@@ -1174,10 +1175,10 @@ const A={
  doout:b=>{snap();const t=S.trove.find(x=>x.id===b.dataset.id);t.st=b.dataset.v;t.why=b.dataset.r||'';t.sq='none';S.labels=(S.labels||[]).filter(x=>x!==t.id);close();render();toast(`<b>${esc(t.title)} ${b.dataset.v==='donated'?'donated':'removed'}.</b> Taken out of Square.`)},
  isold:b=>{snap();const t=S.trove.find(x=>x.id===b.dataset.id);if(t.qty>1)t.qty--;else{t.st='sold';t.sold=S.now}close();render();toast(`<b>Sold in Square.</b> Backstage updated by itself.`)},
  unhold:b=>{snap();const t=S.trove.find(x=>x.id===b.dataset.id);t.st='floor';t.holdFor='';close();render();toast('<b>Back on the floor.</b>')},
- relabel:b=>{if(!isMgr()){close();toast('<b>Label printed.</b> Sandbox: nothing printed.');return}addLabel(b.dataset.id);close();render();toast(`<b>Label added</b> to the sheet (${S.labels.length}).`)},
+ relabel:b=>{if(!isMgr()){close();toast('<b>Label printed.</b> Test copy: nothing printed.');return}addLabel(b.dataset.id);close();render();toast(`<b>Label added</b> to the sheet (${S.labels.length}).`)},
  sqretry:b=>{snap();const t=S.trove.find(x=>x.id===b.dataset.id);t.code=nextCode();t.sq='synced';t.sqe='';addLabel(t.id);close();render();toast(`<b>Fixed.</b> New label code ${t.code}. Reprint the label.`)},
  labels:()=>{const L=(S.labels||[]).map(id=>S.trove.find(t=>t.id===id)).filter(Boolean);modal(`<h2>Print labels · ${L.length}</h2><p style="color:var(--mut)">Labels are 2¼" × 1¼". Print on Avery 94227 sheets (1¼" × 2⅜", 18 per sheet) for now; thermal later.</p><div class="sheet30">${L.map(labelHTML).join('')}${'<div class="lab e"></div>'.repeat(Math.max(0,(L.length>9?18:9)-L.length))}</div><div class="x"><button class="btn" data-a="close">Not now</button><button class="btn p" data-a="printl">Print sheet</button></div>`,true)},
- printl:()=>{snap();const n=S.labels.length;S.labels=[];close();render();toast(`<b>${n} labels sent to the printer.</b> Sandbox: nothing printed.`)},
+ printl:()=>{snap();const n=S.labels.length;S.labels=[];close();render();toast(`<b>${n} labels sent to the printer.</b> Test copy: nothing printed.`)},
  sleeved:b=>{snap();const d=S.drops.find(x=>x.id===b.dataset.id);d.prep=false;let n=0;for(const t of S.trove)if(t.drop===d.id&&t.st==='prep'){t.st='floor';t.where='Used $20+ wall';t.code=nextCode();t.sq='synced';addLabel(t.id);n++}doneLog(`${first(C(d.cid).name)}'s records cleaned and sleeved`);render();toast(`<b>Done.</b> ${n} record${n===1?'':'s'} in Square, ${n} label${n===1?'':'s'} ready to print. The rest go in the bins.`)},
  cedit:b=>{const c=C(b.dataset.id);modal(`<h2>Edit ${esc(c.name)}</h2><p style="color:var(--mut)">Changes save to their Square profile. Backstage keeps no separate list.</p><label class="f">Name<input id="en" value="${esc(c.name)}"></label><div class="g2"><label class="f">Phone<input id="ep" type="tel" value="${esc(c.phone)}"></label><label class="f">Email<input id="ee" type="email" value="${esc(c.email)}"></label></div><p id="mer" style="color:var(--late);font-weight:700"></p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="csave" data-id="${c.id}">Save to Square</button></div>`)},
  csave:b=>{const c=C(b.dataset.id),n=document.getElementById('en').value.trim(),p=document.getElementById('ep').value,e=document.getElementById('ee').value.trim().toLowerCase();if(n.length<2||(e&&!vEmail(e))||(p.trim()&&dig(p).length!==10)){document.getElementById('mer').textContent='Check the name, phone (10 digits) and email.';return}const o=byPhone(p);if(o&&o.id!==c.id){document.getElementById('mer').textContent=`That phone already belongs to ${o.name} in Square.`;return}snap();c.name=n;c.phone=fmtP(p);c.email=e;close();render();toast('<b>Saved to Square.</b>')},
@@ -1186,10 +1187,10 @@ const A={
  oadd:b=>{S.order=S.order||[];const i=S.order.indexOf(b.dataset.id);i<0?S.order.push(b.dataset.id):S.order.splice(i,1);render()},
  ofam:b=>{S.ofam=b.dataset.v;render()},
  oaddm:b=>{S.order=S.order||[];for(const id of b.dataset.v.split(','))if(!S.order.includes(id))S.order.push(id);render()},
- odraft:b=>{const d=DIST.find(x=>x.id===b.dataset.id),items=OFFERS.filter(o=>(S.order||[]).includes(o.id)&&o.m===d.id),who=S.view==='phone'?S.pperson:S.person,tot=items.reduce((t,o)=>t+o.cost,0);const txt=`Hi ${first(d.rep)},\n\nWe'd like to order from your latest list:\n${items.map(o=>`- ${o.brew} ${o.name}, ${o.size} keg, ${money(o.cost)}`).join('\n')}\n\nTotal: ${money(tot)} (${items.length} kegs). Delivery to Hunky Dory Raleigh, please.\n\nThanks!\n${who}`;modal(`<h2>Email ${esc(d.rep)}</h2><div class="mail"><div class="hdr"><b style="color:#141414">From:</b> hunkydoryraleigh@gmail.com<br><b style="color:#141414">To:</b> ${esc(d.rep)} &lt;${esc(d.addr)}&gt;<br><b style="color:#141414">Subject:</b> Keg order: Hunky Dory Raleigh</div><div class="bd"><pre id="otxt" style="margin:0;white-space:pre-wrap;font:15px/1.5 'Public Sans'">${esc(txt)}</pre></div></div><p style="font-size:14px;color:var(--mut)">Sandbox: nothing is sent. Live: this is a draft in the shop inbox. Once a person sends it, Backstage sees it in Sent mail and shows it as on order.</p><div class="x"><button class="btn" data-a="close">Close</button><button class="btn" data-a="ocopy">Copy text</button><button class="btn p" data-a="osave" data-id="${d.id}">Sandbox: pretend it was sent</button></div>`)},
+ odraft:b=>{const d=DIST.find(x=>x.id===b.dataset.id),items=OFFERS.filter(o=>(S.order||[]).includes(o.id)&&o.m===d.id),who=S.view==='phone'?S.pperson:S.person,tot=items.reduce((t,o)=>t+o.cost,0);const txt=`Hi ${first(d.rep)},\n\nWe'd like to order from your latest list:\n${items.map(o=>`- ${o.brew} ${o.name}, ${o.size} keg, ${money(o.cost)}`).join('\n')}\n\nTotal: ${money(tot)} (${items.length} kegs). Delivery to Hunky Dory Raleigh, please.\n\nThanks!\n${who}`;modal(`<h2>Email ${esc(d.rep)}</h2><div class="mail"><div class="hdr"><b style="color:#141414">From:</b> hunkydoryraleigh@gmail.com<br><b style="color:#141414">To:</b> ${esc(d.rep)} &lt;${esc(d.addr)}&gt;<br><b style="color:#141414">Subject:</b> Keg order: Hunky Dory Raleigh</div><div class="bd"><pre id="otxt" style="margin:0;white-space:pre-wrap;font:15px/1.5 'Public Sans'">${esc(txt)}</pre></div></div><p style="font-size:14px;color:var(--mut)">Test copy: nothing is sent. Live: this is a draft in the shop inbox. Once a person sends it, Backstage sees it in Sent mail and shows it as on order.</p><div class="x"><button class="btn" data-a="close">Close</button><button class="btn" data-a="ocopy">Copy text</button><button class="btn p" data-a="osave" data-id="${d.id}">Mark as sent (test)</button></div>`)},
  ocopy:()=>{navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('otxt').textContent).then(()=>toast('Copied.'),()=>toast('Copy blocked here.'))},
  osave:b=>{const d=DIST.find(x=>x.id===b.dataset.id);snap();S.sent=S.sent||[];S.sent.push({id:uid('so'),m:d.id,at:S.now,items:OFFERS.filter(o=>(S.order||[]).includes(o.id)&&o.m===d.id).map(o=>({brew:o.brew,name:o.name,size:o.size})),got:[]});S.order=(S.order||[]).filter(id=>OFFERS.find(o=>o.id===id).m!==d.id);mail(d.rep+' <'+d.addr+'>','DRAFT (not sent): Keg order: Hunky Dory Raleigh');close();render();toast(`<b>Shows as on order</b> from ${esc(d.from)}. Live, this happens when the email shows up in Sent mail.`)},
- pickreq:b=>{const k=S.kegs.find(x=>x.id===b.dataset.id),E=S.kegs.filter(x=>x.st==='empty'&&x.sup===k.sup);modal(`<h2>Request pickup</h2><div class="mail"><div class="hdr"><b style="color:#141414">From:</b> hunkydoryraleigh@gmail.com<br><b style="color:#141414">To:</b> ${esc(b.dataset.v)}<br><b style="color:#141414">Subject:</b> Empty kegs ready for pickup: Hunky Dory Raleigh</div><div class="bd"><p>Hi ${esc(k.sup)},</p><p>We have ${E.length} empty keg${E.length>1?'s':''} ready for pickup:</p><ul style="margin:0;padding-left:18px">${E.map(x=>`<li>${esc(x.brew)} ${esc(x.name)}, ${x.size}</li>`).join('')}</ul><p>Thanks!</p></div></div><p style="font-size:14px;color:var(--mut)">Sandbox: nothing is sent. After sending, you can ask ${esc(k.sup)} again in 7 days.</p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="picksend" data-id="${k.id}" data-v="${esc(b.dataset.v)}">Send request</button></div>`)},
+ pickreq:b=>{const k=S.kegs.find(x=>x.id===b.dataset.id),E=S.kegs.filter(x=>x.st==='empty'&&x.sup===k.sup);modal(`<h2>Request pickup</h2><div class="mail"><div class="hdr"><b style="color:#141414">From:</b> hunkydoryraleigh@gmail.com<br><b style="color:#141414">To:</b> ${esc(b.dataset.v)}<br><b style="color:#141414">Subject:</b> Empty kegs ready for pickup: Hunky Dory Raleigh</div><div class="bd"><p>Hi ${esc(k.sup)},</p><p>We have ${E.length} empty keg${E.length>1?'s':''} ready for pickup:</p><ul style="margin:0;padding-left:18px">${E.map(x=>`<li>${esc(x.brew)} ${esc(x.name)}, ${x.size}</li>`).join('')}</ul><p>Thanks!</p></div></div><p style="font-size:14px;color:var(--mut)">Test copy: nothing is sent. After sending, you can ask ${esc(k.sup)} again in 7 days.</p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="picksend" data-id="${k.id}" data-v="${esc(b.dataset.v)}">Send request</button></div>`)},
  picksend:b=>{snap();const k=S.kegs.find(x=>x.id===b.dataset.id);S.pick=S.pick||{};S.pick[k.sup]=S.now;mail(b.dataset.v,'Empty kegs ready for pickup: Hunky Dory Raleigh');doneLog(`Pickup requested from ${k.sup}`);close();render();toast(`<b>Pickup requested</b> from ${esc(k.sup)}. You can ask again in 7 days.`)},
  btab:b=>{S.btab=b.dataset.v;S.tab='bar';if(S.view==='phone')S.ptab='bar';render()},
  recv:()=>{S.rv={};S.view==='phone'?S.ptab='recv':S.tab='recv';render();scrollTo(0,0)},
@@ -1274,13 +1275,21 @@ function mapKeg(k,i){const st=k.status==='tap'?'tap':k.status==='deck'?'deck':k.
  const at=hrs(k.tappedAt||k.lastTap||k.added||k.received);const pr=+k.price;
  return {id:'L'+(k.key||i),brew:k.brewery||'',name:k.beer||'(no name)',size:kSize(k.size),cost:+k.cost||0,abv:k.abv===''||k.abv==null?'':+k.abv,style:k.style||'',st,tap:st==='tap'?+k.tap||null:null,price:pr>0?pr:0,sq:k.sqid||k.sq?'synced':'none',sqp:pr||0,sup:k.supplier||k.brewery||'',inv:'',at,tapped:at,live:1}}
 function setLive(msg){const n=document.getElementById('livemsg');if(n)n.textContent=msg}
-async function loadKegs(quiet){try{const j=await api('kegload');const L=(j.list||[]).map(mapKeg).filter(Boolean);S.kegs=L;S.sent=[];S.kegsLive=Date.now();save();render();setLive(`Bar shows ${L.filter(k=>k.st==='tap').length} real taps from the Ops Log (view only). Everything else is demo data. Nothing is saved.`);if(!quiet)toast('Kegs refreshed from the Ops Log.')}
- catch(e){if(/PIN/i.test(e.message)){signOut('Your PIN didn’t work. Try again.');return}setLive('Couldn’t load the real kegs (check the wifi). The Bar is showing demo kegs.')}}
+var loadKegs=async function(quiet){try{const j=await api('kegload');const L=(j.list||[]).map(mapKeg).filter(Boolean);S.kegs=L;S.sent=[];S.kegsLive=Date.now();save();render();setLive(`Real data only: ${L.filter(k=>k.st==='tap').length} taps and today’s log from the Ops Log (view only). Other screens start empty. Nothing is saved.`);if(!quiet)toast('Refreshed from the Ops Log.')}
+ catch(e){if(/PIN/i.test(e.message)){signOut('Your PIN didn’t work. Try again.');return}setLive('Couldn’t reach the Ops Log (check the wifi). Tap Refresh to try again.')}}
 function signOut(err){localStorage.removeItem(PINK);document.getElementById('pine').textContent=err||'';document.getElementById('pin').classList.add('on');setTimeout(()=>document.getElementById('pini').focus(),50)}
 document.getElementById('pinf').addEventListener('submit',async e=>{e.preventDefault();const p=document.getElementById('pini').value.trim(),er=document.getElementById('pine');er.textContent='Checking…';
  try{const j=await api('login',{pin:p});if(j.first){er.textContent='Set up your PIN in the regular Backstage first.';return}localStorage.setItem(PINK,p);document.getElementById('pini').value='';er.textContent='';document.getElementById('pin').classList.remove('on');
   if(j.name){S.person=j.name;S.pperson=j.name}S.role=j.role==='manager'?'manager':'staff';save();render();loadKegs(true)}
  catch(x){er.textContent=/PIN/i.test(x.message)?'That PIN didn’t work.':'Can’t reach the server. Check the wifi.'}});
+function blank(){const s=seed();['cust','reqs','holds','drops','trove','labels','sqx','merch','ainv','sent','kegs','notes','done','outbox'].forEach(k=>s[k]=[]);s.sel=null;s.open=false;s.code=0;s.ud=0;s.tb=0;return s}
+CAT.length=0;DIST.length=0;OFFERS.length=0;
+async function loadToday(){try{const j=await api('today');const E=j.entries||[];const op=E.filter(e=>e.task==='opening').pop(),cl=E.filter(e=>e.task==='closing').pop();
+ S.open=!!op&&!(cl&&new Date(cl.ts)>new Date(op.ts));S.openedAt=op?op.ts:null;S.openedBy=op?op.who:'';
+ S.done=E.slice().reverse().map(e=>({t:(e.who?e.who+': ':'')+(e.summary||e.task),at:hrs(e.ts)}));
+ S.notes=j.note&&j.note.text?[{id:'real-'+(j.note.ts||''),from:j.note.who||'',text:j.note.text,at:hrs(j.note.ts),ack:(S.ackd||[]).includes('real-'+(j.note.ts||''))}]:[];
+ save();render()}catch(e){}}
+const _ld=loadKegs;loadKegs=async q=>{await Promise.all([_ld(q),loadToday()])};
 A.reload=()=>loadKegs(false);
 A.signout=()=>signOut('');
 const _reset=A.reset;A.reset=()=>{_reset();if(localStorage.getItem(PINK))loadKegs(true)};
