@@ -29,6 +29,7 @@ html,body{margin:0;height:100%;background:#110908;overflow:hidden;cursor:none}
 .price{flex:none;width:160px;display:flex;align-items:center;justify-content:center;border-left:3px solid #D2332A;font-size:64px;font-weight:800;letter-spacing:-.01em}
 .empty .mid{opacity:.45}.empty .name{font-size:40px}
 #stale{position:absolute;right:70px;top:30px;font-size:22px;font-weight:700;color:#F1DFBC;display:none}
+.logo{flex:none;width:200px;display:flex;align-items:center;justify-content:center;padding:10px 14px;box-sizing:border-box;border-right:3px solid #D2332A;background:radial-gradient(ellipse at 50% 50%,#F7EBD0 0%,#EFDCB5 100%)}.logo img{display:block;max-width:100%;max-height:100%;object-fit:contain}.logo b{font-size:30px;line-height:1;font-weight:800;font-style:italic;text-transform:uppercase;text-align:center;color:#54402F;overflow-wrap:anywhere}.empty .logo{opacity:.35}
 </style>
 </head>
 <body>
@@ -57,14 +58,20 @@ function money(p){ var n = Number(p); return n > 0 ? '$' + n.toFixed(2) : ''; }
 function pct(a){ var n = parseFloat(String(a).replace(/[^0-9.]/g, '')); return n ? n + '%' : ''; }
 function isNew(t){ var ms = t ? (typeof t === 'number' ? t : Date.parse(t)) : 0; return ms > 0 && Date.now() - ms < NEW_DAYS * 864e5; }
 
+/* Brewery logos live in logos/. Match on part of the brewery name; anything without a logo shows the brewery name instead. */
+var LOGOS = [['trophy','trophy'],['burlington','burlington'],['bottlelogic','bottlelogic'],['incendiary','incendiary'],['oaklyn','oaklyn'],['shacksbury','shacksbury'],['edmund','edmunds'],['widowmaker','widowmaker']];
+function logoFor(name){ var k = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, ''); for(var i = 0; i < LOGOS.length; i++) if(k.indexOf(LOGOS[i][0]) >= 0) return 'logos/' + LOGOS[i][1] + '.png'; return ''; }
+function logoCell(b){ var src = logoFor(b.brewery);
+  return '<div class="logo">' + (src ? '<img alt="' + esc(b.brewery) + '" src="' + src + '" onerror="this.outerHTML=\'<b>' + esc(b.brewery).replace(/'/g, '') + '</b>\'">' : '<b>' + esc(b.brewery) + '</b>') + '</div>'; }
+
 function card(b, n){
   var num = String(n).padStart(2, '0');
-  if(!b) return '<div class="chrome empty"><div class="card"><div class="tapcol"><div class="tapbtn"><span>TAP</span><span>' + num + '</span></div></div><div class="mid"><div class="name">Pouring soon</div></div></div></div>';
-  var len = String(b.beer).length, size = len > 32 ? 34 : len > 24 ? 42 : 50;
+  if(!b) return '<div class="chrome empty"><div class="card"><div class="tapcol"><div class="tapbtn"><span>TAP</span><span>' + num + '</span></div></div><div class="logo"></div><div class="mid"><div class="name">Pouring soon</div></div></div></div>';
+  var len = String(b.beer).length, size = len > 32 ? 30 : len > 22 ? 38 : 46;
   var where = esc(b.brewery) + (b.city ? ' — ' + esc(b.city) : '');
   var meta = [esc(b.style), pct(b.abv) ? pct(b.abv) + ' ABV' : ''].filter(Boolean).join('  ·  ');
   return '<div class="chrome"><div class="card"><div class="tapcol"><div class="tapbtn"><span>TAP</span><span>' + num + '</span></div></div>' +
-    '<div class="mid"><div class="name" style="font-size:' + size + 'px">“' + esc(b.beer) + '”</div>' +
+    logoCell(b) + '<div class="mid"><div class="name" style="font-size:' + size + 'px">“' + esc(b.beer) + '”</div>' +
     '<div class="brew"><div><span>' + where + '</span>' + (isNew(b.tappedAt) ? '<span class="new">NEW</span>' : '') + '</div></div>' +
     '<div class="style">' + meta + '</div></div><div class="price">' + money(b.price) + '</div></div></div>';
 }
@@ -78,9 +85,10 @@ function draw(list){
 }
 /* Long names or towns shrink until they fit their box, whichever font the screen ends up with. */
 function fitText(){
-  document.querySelectorAll('.name').forEach(function(el){ var f = parseFloat(el.style.fontSize) || 40; while(el.scrollWidth > el.clientWidth + 1 && f > 22){ f -= 2; el.style.fontSize = f + 'px'; } });
+  document.querySelectorAll('.name').forEach(function(el){ var f = parseFloat(el.style.fontSize) || 40; while(el.scrollWidth > el.clientWidth + 1 && f > 16){ f -= 2; el.style.fontSize = f + 'px'; } });
   document.querySelectorAll('.brew div').forEach(function(el){ var f = 24, need = function(){ var w = 56; for(var i = 0; i < el.children.length; i++) w += el.children[i].offsetWidth + (i ? 12 : 0); return w; };
     while(need() > el.clientWidth && f > 15){ f -= 1; el.style.fontSize = f + 'px'; } });
+  document.querySelectorAll('.logo b').forEach(function(el){ var f = 30; while((el.scrollHeight > el.parentNode.clientHeight - 16 || el.scrollWidth > el.clientWidth + 1) && f > 14){ f -= 2; el.style.fontSize = f + 'px'; } });
   document.querySelectorAll('.style').forEach(function(el){ var f = 26; while(el.scrollWidth > el.parentNode.clientWidth - 40 && f > 16){ f -= 1; el.style.fontSize = f + 'px'; } });
 }
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ var g = document.getElementById('grid'); if(g.children.length) { draw(window.__last || []); } });
