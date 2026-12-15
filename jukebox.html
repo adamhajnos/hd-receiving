@@ -42,6 +42,7 @@ html,body{margin:0;height:100%;background:#110908;overflow:hidden;cursor:none}
 <script>
 /* Live tap list for the shop monitor (1920x1080). Reads the same Sheet the iPads save to. */
 var FEED = 'https://script.google.com/macros/s/AKfycbzlu0sZz66b8t60AaQrIfXmo_UgzG6ZApjbYo3lHthgni2bigzNPYmaro-_uH-qaRrNTA/exec?feed=taps';
+var VER = 'j2'; /* bump this on every change: open screens reload themselves within 2 minutes */
 var TAPS = 12, NEW_DAYS = 4, POLL_MS = 60000, CK = 'hd.jukebox.last';
 
 function fit(){ var de = document.documentElement, w = de.clientWidth || innerWidth, h = de.clientHeight || innerHeight, s = Math.min(w/1920, h/1080), st = document.getElementById('stage');
@@ -110,6 +111,10 @@ try{ var last = JSON.parse(localStorage.getItem(CK) || 'null'); if(last) draw(la
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ play(); lock(); } });
   addEventListener('click', play); addEventListener('keydown', play); })();
 load(); setInterval(load, POLL_MS);
+/* Reload when a newer version of this page is published (checks every 2 minutes). */
+setInterval(function(){ fetch('jukebox.html?v=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.text(); }).then(function(t){
+  var m = t.match(/var VER = '([^']+)'/); if(m && m[1] !== VER) location.reload(); }).catch(function(){}); }, 120000);
+
 setTimeout(function(){ location.reload(); }, 6 * 3600 * 1000); /* fresh page every few hours so a long-running screen never goes stale */
 </script>
 </body>
