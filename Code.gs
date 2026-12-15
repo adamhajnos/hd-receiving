@@ -462,7 +462,12 @@ function logEntry_(req, who) {
     var now = new Date();
     var tz = ss.getSpreadsheetTimeZone();
     var date = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
-    sheet_(ss, 'Log').appendRow([now, date, who, task, summary, JSON.stringify(Object.assign({}, d, { photo: d.photo ? '(photo)' : '' }))]);
+    // Received-stock invoice photos are kept in "HD Ops Photos"; the Log row stores the link. A photo problem never blocks the log entry.
+    var photoNote = d.photo ? '(photo)' : '';
+    if (d.photo && (task === 'kegrecv' || task === 'stockrecv')) {
+      try { photoNote = saveIssuePhoto_(String(d.photo), now, tz, 'invoice'); } catch (e) { photoNote = '(photo not saved: ' + String(e.message || e).slice(0, 60) + ')'; }
+    }
+    sheet_(ss, 'Log').appendRow([now, date, who, task, summary, JSON.stringify(Object.assign({}, d, { photo: photoNote }))]);
 
     if (task === 'opening' || task === 'closing') {
       var amounts = Object.keys(d.amounts || {}).map(function (k) { return clean_(k) + ': ' + money_(d.amounts[k]); }).join('; ');
@@ -607,11 +612,11 @@ function requestEntry_(d, who, now, tz) {
   addRequests_(ss_(), 'Store', shop, who, d, now, false);
 }
 
-function saveIssuePhoto_(b64, now, tz) {
+function saveIssuePhoto_(b64, now, tz, prefix) {
   if (b64.length > 4000000) throw new Error('Photo too large');
   var it = DriveApp.getFoldersByName('HD Ops Photos');
   var folder = it.hasNext() ? it.next() : DriveApp.createFolder('HD Ops Photos');
-  var name = 'issue-' + Utilities.formatDate(now, tz, 'yyyy-MM-dd-HHmmss') + '.jpg';
+  var name = (prefix || 'issue') + '-' + Utilities.formatDate(now, tz, 'yyyy-MM-dd-HHmmss') + '.jpg';
   return folder.createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', name)).getUrl();
 }
 
