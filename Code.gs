@@ -210,23 +210,32 @@ function kegSave_(list, who, raw) {
   if (!Array.isArray(list) || list.length > 400) throw new Error('Bad keg list');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var old = {}, prev = kegLoad_(), first = prev.length === 0, now = Date.now();
-    prev.forEach(function (k) { old[k.key] = k; });
-    var rows = list.map(function (k) {
-      var n = {}; Object.keys(k || {}).forEach(function (f) { var v = k[f]; n[f] = typeof v === 'string' ? clean_(v) : v; });
-      var o = old[n.key];
-      if (o) ['city', 'style', 'abv', 'ibu'].forEach(function (f) { if (!n[f] && o[f]) n[f] = o[f]; }); // keep details a screen didn't send
-      // "NEW" clock: starts when a keg goes from not-on-tap to on-tap. Moving between taps doesn't restart it.
-      if (raw) { /* save tappedAt exactly as given (used by resetNewBadges) */ }
-      else if (n.status === 'tap') n.tappedAt = (o && o.status === 'tap') ? (o.tappedAt || '') : (first ? (n.tappedAt || '') : now);
-      else if (o && o.tappedAt) n.tappedAt = o.tappedAt;
-      return [n.key, n.beer, n.brewery, n.city || '', n.style || '', n.abv || '', n.ibu || '', n.price == null ? '' : n.price, n.status, n.tap || '', n.tappedAt ? new Date(n.tappedAt) : '', n.days || 0, n.supplier || '', JSON.stringify(n)];
-    });
-    var sh = kegSheet_(), last = sh.getLastRow();
-    if (last > 1) sh.getRange(2, 1, last - 1, TABS.Kegs.length).clearContent();
-    if (rows.length) sh.getRange(2, 1, rows.length, TABS.Kegs.length).setValues(rows);
-    return rows.length;
+    // An iPad saves its whole list. Kegs the script added from order emails (they have an oid) that this iPad has not
+    // pulled yet are kept, so a save from an older copy never drops them. Screens never delete a keg with an oid; they change its status.
+    var prev = kegLoad_(), seen = {};
+    list.forEach(function (k) { if (k && k.oid) seen[k.oid] = 1; });
+    var keep = prev.filter(function (k) { return k.oid && !seen[k.oid]; });
+    return kegWrite_(list.concat(keep), prev, raw);
   } finally { lock.releaseLock(); }
+}
+/** Writes the list to the Kegs tab. Call only while holding the script lock. */
+function kegWrite_(list, prev, raw) {
+  var old = {}, first = prev.length === 0, now = Date.now();
+  prev.forEach(function (k) { old[k.key] = k; });
+  var rows = list.map(function (k) {
+    var n = {}; Object.keys(k || {}).forEach(function (f) { var v = k[f]; n[f] = typeof v === 'string' ? clean_(v) : v; });
+    var o = old[n.key];
+    if (o) ['city', 'style', 'abv', 'ibu'].forEach(function (f) { if (!n[f] && o[f]) n[f] = o[f]; }); // keep details a screen didn't send
+    // "NEW" clock: starts when a keg goes from not-on-tap to on-tap. Moving between taps doesn't restart it.
+    if (raw) { /* save tappedAt exactly as given (used by resetNewBadges) */ }
+    else if (n.status === 'tap') n.tappedAt = (o && o.status === 'tap') ? (o.tappedAt || '') : (first ? (n.tappedAt || '') : now);
+    else if (o && o.tappedAt) n.tappedAt = o.tappedAt;
+    return [n.key, n.beer, n.brewery, n.city || '', n.style || '', n.abv || '', n.ibu || '', n.price == null ? '' : n.price, n.status, n.tap || '', n.tappedAt ? new Date(n.tappedAt) : '', n.days || 0, n.supplier || '', JSON.stringify(n)];
+  });
+  var sh = kegSheet_(), last = sh.getLastRow();
+  if (last > 1) sh.getRange(2, 1, last - 1, TABS.Kegs.length).clearContent();
+  if (rows.length) sh.getRange(2, 1, rows.length, TABS.Kegs.length).setValues(rows);
+  return rows.length;
 }
 function kegPublic_() {
   return kegLoad_().filter(function (k) { return k.status === 'tap' && k.tap; }).sort(function (a, b) { return a.tap - b.tap; }).map(function (k) {
@@ -329,7 +338,7 @@ function beerInfo_(req) {
 
 /** Run once from the editor: fills blank style / ABV / IBU / city for kegs on deck or on tap. Only blanks are filled; unsure matches are flagged (infoGuess) for a check. */
 function backfillBeerInfo() {
-  var list = kegLoad_(), todo = list.filter(function (k) { return (k.status === 'tap' || k.status === 'deck') && (!k.style || !k.abv || !k.city); }), filled = 0;
+  var list = kegLoad_(), todo = list.filter(function (k) { return (k.status === 'tap' || k.status === 'deck' || k.status === 'ordered') && (!k.style || !k.abv || !k.city); }), filled = 0;
   for (var i = 0; i < todo.length; i += 40) {
     var chunk = todo.slice(i, i + 40), info = beerInfo_({ kegs: chunk });
     chunk.forEach(function (k, j) {
@@ -343,6 +352,165 @@ function backfillBeerInfo() {
   }
   kegSave_(list, 'backfill', true);
   Logger.log(todo.length + ' kegs looked up, ' + filled + ' got a style');
+}
+
+/* ---------- Beer orders by email -> "Expected" in the Beer menu ----------
+ * Adam's supplier order emails BCC the shop inbox. Every 30 minutes ingestBeerOrders() reads new ones (sent after the
+ * Script Property BEER_ORDER_SINCE), asks Gemini which kegs were ordered, and adds them to the Kegs list with status "ordered".
+ * Backstage shows them under Beer menu > Expected; receiving the keg moves it to On deck.
+ * Each message is read once: the BeerOrderMail tab keeps one row per message (what was added, or why it was skipped).
+ * Only emails to an address (or company domain) listed in the Suppliers tab count. Cans, samples, empties and questions are ignored.
+ * Setup: run installBeerOrderTrigger() once from the editor (it also loads this week's orders).
+ */
+var BO = { from: ['adamh@hunkydoryvinyl.com', 'adamhajnos@gmail.com', 'forrest@hunkydoryvinyl.com'],
+  head: ['Read at', 'Sent', 'To', 'Subject', 'Supplier', 'Kegs added', 'Note', 'Message ID'] };
+function boSheet_() {
+  var ss = ss_(), sh = ss.getSheetByName('BeerOrderMail');
+  if (!sh) { sh = ss.insertSheet('BeerOrderMail'); sh.getRange(1, 1, 1, BO.head.length).setValues([BO.head]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+/** Suppliers tab rows: {name, emails:{}, domains:{}, terms}. Free-mail domains match only by full address. */
+function boSuppliers_() {
+  var sh = ss_().getSheetByName('Suppliers'); if (!sh || sh.getLastRow() < 2) return [];
+  var free = /^(gmail|yahoo|hotmail|outlook|icloud|aol)\./;
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().map(function (r) {
+    var o = { name: String(r[0] || '').trim(), emails: {}, domains: {}, terms: String(r[6] || '').slice(0, 600) };
+    (String(r[2] || '').toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]+/g) || []).forEach(function (e) {
+      o.emails[e] = 1; var d = e.split('@')[1]; if (!free.test(d) && !/sendinblue|brevosend|ccsend|icontact/.test(d)) o.domains[d] = 1; });
+    return o;
+  }).filter(function (o) { return o.name; });
+}
+function boSupplierFor_(to, sups) {
+  var addrs = String(to || '').toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]+/g) || [], hit = null;
+  addrs.forEach(function (a) { sups.forEach(function (s) { if (!hit && (s.emails[a] || s.domains[a.split('@')[1]])) hit = s; }); });
+  return hit;
+}
+/** The new part of an email: drops quoted replies and signatures' history. */
+function boBody_(txt) {
+  var s = String(txt || '').replace(/\r/g, '');
+  var cut = s.search(/\n\s*(On .{0,200}wrote:|-{2,} ?Original Message|_{10,}|From: .{0,200}\n\s*Sent: )/);
+  if (cut > 0) s = s.slice(0, cut);
+  return s.split('\n').filter(function (l) { return !/^\s*>/.test(l); }).join('\n').trim().slice(0, 4000);
+}
+function geminiText_(prompt) {
+  var props = PropertiesService.getScriptProperties(), key = props.getProperty('GEMINI_KEY');
+  if (!key) throw new Error('GEMINI_KEY is not set');
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash') + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) });
+  if (res.getResponseCode() !== 200) throw new Error('Reader error ' + res.getResponseCode());
+  var cand = (JSON.parse(res.getContentText()).candidates || [])[0] || {};
+  var m = ((cand.content || {}).parts || []).map(function (c) { return c.text || ''; }).join('').match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('No JSON from reader');
+  return JSON.parse(m[0]);
+}
+function boRead_(sup, subject, body, sent) {
+  var tz = 'America/New_York', day = Utilities.formatDate(sent, tz, 'EEEE yyyy-MM-dd');
+  return geminiText_('This email was sent on ' + day + ' by Adam at Hunky Dory Raleigh (a record shop with a 12-tap beer bar in Raleigh, NC) to a beer supplier, ' + sup.name + '. ' +
+    'The supplier\'s known delivery terms: ' + (sup.terms || 'unknown') + '\n\n' +
+    'Return ONLY JSON: {"kegs":[{"beer":string,"brewery":string,"size":string,"qty":number,"cost":number,"deposit":number,"note":string}],"cancel":[{"beer":string,"brewery":string}],"delivery":string}. ' +
+    'kegs: only kegs Adam is ordering in this email (1/6 bbl or sixtel, 1/4 bbl, 1/2 bbl or half barrel). Leave out cans, cases, packs, bottles, samples, empties being picked up, and beers he only asks about without ordering. ' +
+    'beer is the beer name only (no size or style). brewery is the brewery that makes it (for a brewery selling direct, that is the supplier itself; short form, like "Incendiary"). size like "1/6 bbl". qty is how many kegs of it (usually 1). ' +
+    'cost is the keg price in dollars only if the email states it, never including a deposit; else 0. deposit is the deposit per keg if stated, else 0. ' +
+    'note is under 50 characters and only when the order is conditional, like "If available" or "Else Mind Your Stein"; else "". If he names a fallback beer for when the first is unavailable, list only the first beer and put the fallback in note. ' +
+    'cancel: kegs from an earlier order he now says to drop, pass on or cancel. ' +
+    'delivery: the expected delivery date as YYYY-MM-DD. Use the day stated in the email (like "Thu/Fri delivery" means the first such day after the send date). If none is stated, use the next delivery day from the supplier terms after the send date. Use "" if it cannot be worked out.\n\n' +
+    'Subject: ' + subject + '\n\n' + body);
+}
+/** Adds ordered kegs (and cancels) to the Kegs list. Returns the names added. */
+function boApply_(found, sup, msgId, sent) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var prev = kegLoad_(), list = prev.slice(), added = [], now = Date.now();
+    var eta = /^\d{4}-\d{2}-\d{2}$/.test(String(found.delivery || '')) ? found.delivery : '';
+    (found.cancel || []).forEach(function (c) {
+      var bk = beerKey_(c && c.beer); if (!bk) return;
+      list.forEach(function (k) { if (k.status === 'ordered' && beerKey_(k.beer) === bk) { k.status = 'cancelled'; k.cancelledAt = now; added.push('cancelled ' + k.beer); } });
+    });
+    (found.kegs || []).slice(0, 12).forEach(function (g) {
+      var beer = clean_(g && g.beer).slice(0, 80), brewery = clean_(g && g.brewery).slice(0, 80) || sup.name; if (!beer) return;
+      var bk = beerKey_(beer), qty = Math.max(1, Math.min(4, Math.round(Number(g.qty) || 1)));
+      var open = list.filter(function (k) { return k.status === 'ordered' && beerKey_(k.beer) === bk; });
+      open.forEach(function (k) { // already expected: fill in what this email adds
+        if (!k.cost && g.cost > 0) k.cost = Number(g.cost); if (!k.deposit && g.deposit > 0) k.deposit = Number(g.deposit); if (eta) k.eta = eta; });
+      var past = null; prev.forEach(function (k) { if (beerKey_(k.beer) === bk && k.status !== 'ordered' && k.status !== 'cancelled') past = k; });
+      for (var i = open.length; i < qty; i++) {
+        var size = clean_(g.size).slice(0, 20) || '1/6 bbl';
+        var k = { key: (past ? past.beer : beer) + '|' + (past ? past.brewery : brewery), beer: past ? past.beer : beer, brewery: past ? past.brewery : brewery,
+          city: past ? past.city || '' : '', style: past ? past.style || '' : '', abv: past ? past.abv || '' : '', ibu: past ? past.ibu || '' : '',
+          price: (past && /1\/2|half/i.test(size)) ? past.price || null : null, status: 'ordered', tap: null, days: 0, lastTap: null,
+          size: size, supplier: sup.name, eta: eta, cost: Number(g.cost) > 0 ? Number(g.cost) : 0, deposit: Number(g.deposit) > 0 ? Number(g.deposit) : 0,
+          note: clean_(g.note).slice(0, 60), orderedAt: sent.getTime(), src: 'email', msg: msgId, oid: 'o' + msgId.slice(-8) + '-' + bk.slice(0, 12) + '-' + i };
+        list.push(k); added.push(beer + (size ? ' ' + size.replace(/\s*bbl/i, '') : ''));
+      }
+    });
+    if (added.length) kegWrite_(list, prev, false);
+    return added;
+  } finally { lock.releaseLock(); }
+}
+function ingestBeerOrders() {
+  var props = PropertiesService.getScriptProperties(), since = Number(props.getProperty('BEER_ORDER_SINCE') || 0);
+  if (!since) return; // not switched on yet: run installBeerOrderTrigger()
+  var sh = boSheet_(), seen = {}, sups = boSuppliers_(), ss = ss_();
+  if (sh.getLastRow() > 1) sh.getRange(2, 8, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { seen[r[0]] = 1; });
+  var threads = GmailApp.search('from:(' + BO.from.join(' OR ') + ') newer_than:5d', 0, 50), n = 0;
+  threads.forEach(function (t) {
+    t.getMessages().forEach(function (m) {
+      var id = m.getId(); if (seen[id] || n >= 15) return;
+      var sent = m.getDate(); if (sent.getTime() < since) return;
+      var from = String(m.getFrom()).toLowerCase(); if (!BO.from.some(function (a) { return from.indexOf(a) >= 0; })) return;
+      seen[id] = 1; n++;
+      var to = m.getTo() + ', ' + m.getCc(), sup = boSupplierFor_(to, sups), row = [new Date(), sent, String(to).slice(0, 200), m.getSubject(), sup ? sup.name : '', '', '', id];
+      if (!sup) { row[6] = 'Not to a supplier'; sh.appendRow(row); return; }
+      try {
+        var added = boApply_(boRead_(sup, m.getSubject(), boBody_(m.getPlainBody()), sent), sup, id, sent);
+        row[5] = added.join(', '); row[6] = added.length ? '' : 'No kegs ordered';
+        if (added.length) sheet_(ss, 'Log').appendRow([new Date(), Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'), 'Order email', 'keg',
+          'Expected from ' + sup.name + ': ' + added.join(', '), JSON.stringify({ action: 'ordered', supplier: sup.name, msg: id })]);
+      } catch (e) { row[6] = 'Could not read: ' + String(e.message || e).slice(0, 120); delete seen[id]; sh.appendRow(row); return; }
+      sh.appendRow(row);
+    });
+  });
+}
+/** Run once from the editor: loads this week's orders (sent before the switch-on), then reads new order emails every 30 minutes. */
+function installBeerOrderTrigger() {
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('BEER_ORDER_SINCE')) props.setProperty('BEER_ORDER_SINCE', String(Date.parse('2026-12-15T19:45:00Z')));
+  seedExpectedOrders();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'ingestBeerOrders') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('ingestBeerOrders').timeBased().everyMinutes(30).create();
+  ingestBeerOrders();
+}
+/** Orders emailed 12/13 to 12/15, before the email reader was switched on. Safe to run again: each keg is added once. */
+function seedExpectedOrders() {
+  var S = [ // beer, brewery, size, supplier, due, cost, deposit, note
+    ['Tropical Lightning IPA', 'Wilmington', '1/2 bbl', 'Wilmington Brewing Company', '2026-12-16', 240, 0, ''],
+    ['Taco Life', 'Wilmington', '1/6 bbl', 'Wilmington Brewing Company', '2026-12-16', 72, 0, ''],
+    ['Life Flows On', 'Divine Barrel', '1/6 bbl', 'Divine Barrel Brewing', '2026-12-16', 0, 0, 'Price not confirmed'],
+    ['Beer Flavored Beer', 'Divine Barrel', '1/6 bbl', 'Divine Barrel Brewing', '2026-12-16', 0, 0, 'Price not confirmed'],
+    ['Tangie Dream', 'Incendiary', '1/6 bbl', 'Incendiary Brewing', '2026-12-17', 94, 50, ''],
+    ['SHIfT', 'Incendiary', '1/6 bbl', 'Incendiary Brewing', '2026-12-17', 107, 50, ''],
+    ['Gingersnap Apple Atcha', 'DSSOLVR', '1/6 bbl', 'DSSOLVR', '2026-12-18', 135, 0, ''],
+    ['Thank You For Existing', 'DSSOLVR', '1/6 bbl', 'DSSOLVR', '2026-12-18', 135, 0, ''],
+    ['Depth of Field', 'Edit Beer', '1/6 bbl', 'Edit Beer Co.', '2026-12-18', 90, 30, ''],
+    ['Unusual Frequency #16', 'Fonta Flora', '1/6 bbl', 'Artisan Beverage Group', '2026-12-18', 145, 30, 'Thu or Fri']
+  ];
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var prev = kegLoad_(), list = prev.slice(), have = {}, n = 0, at = Date.parse('2026-12-14T17:00:00Z');
+    list.forEach(function (k) { if (k.oid) have[k.oid] = 1; });
+    S.forEach(function (r, i) {
+      var oid = 'seed1215-' + i; if (have[oid]) return;
+      var bk = beerKey_(r[0]), past = null; prev.forEach(function (k) { if (beerKey_(k.beer) === bk && k.status !== 'ordered' && k.status !== 'cancelled') past = k; });
+      list.push({ key: (past ? past.beer : r[0]) + '|' + (past ? past.brewery : r[1]), beer: past ? past.beer : r[0], brewery: past ? past.brewery : r[1],
+        city: past ? past.city || '' : '', style: past ? past.style || '' : '', abv: past ? past.abv || '' : '', ibu: past ? past.ibu || '' : '',
+        price: (past && r[2] === '1/2 bbl') ? past.price || null : null, status: 'ordered', tap: null, days: 0, lastTap: null,
+        size: r[2], supplier: r[3], eta: r[4], cost: r[5], deposit: r[6], note: r[7], orderedAt: at, src: 'email', oid: oid });
+      n++;
+    });
+    if (n) kegWrite_(list, prev, false);
+    Logger.log(n + ' expected kegs added');
+  } finally { lock.releaseLock(); }
 }
 
 /** Prompt for drink (cans) or snack delivery invoices. Returns {supplier, invoice, items:[{product,brand,type,qty,unit}]}. */
