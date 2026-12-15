@@ -171,3 +171,20 @@ s=s.replace("Today is view only. Other screens start empty.","Today and Trove ar
 s=s.replace("Real data only. Bar and Today come from the Ops Log (view only). Other screens start empty. Nothing is saved.","Real data only. Bar, Today and Trove come from the Ops Log (view only). Other screens start empty. Nothing is saved.")
 s=s.replace("taps and today’s log from the Ops Log (view only). Other screens start empty. Nothing is saved.","taps, today’s log and the Trove from the Ops Log (view only). Other screens start empty. Nothing is saved.")
 open(dst,'w').write(s); print('ok6')
+# ---------- stage 7: Customers from Square (view only; never saved on the iPad) ----------
+s=open(dst).read()
+cust=r"""
+/* ---------- Customers: Square customer list, view only. Loaded after sign-in, kept in memory only. ---------- */
+async function loadCust(){try{const j=await api('customers');S.cust=(j.customers||[]).map(c=>({id:c.id,name:c.name||c.email||c.phone||'Square customer',phone:c.phone||'',email:c.email||'',live:1}));S.custLive=Date.now();render()}catch(e){}}
+"""
+rep2("const _ld=loadKegs;",cust+"\nconst _ld=loadKegs;")
+rep2("loadKegs=async q=>{await Promise.all([_ld(q),loadToday(),loadTrove()])};","loadKegs=async q=>{await Promise.all([_ld(q),loadToday(),loadTrove(),loadCust()])};")
+rep2("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};","const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{cust:[]})))}catch(e){}};")
+rep2("'Mirrored from Square, the same list as rewards. Edits save back to Square.'","(S.custLive?`${S.cust.length} customers from Square · view only`:'Loading from Square…')")
+rep2("""<div class="g2" style="margin-top:10px"><div><p style="font-size:14px;color:var(--mut)">eGift balance (store credit)</p>""","""${c.live?'':`<div class="g2" style="margin-top:10px"><div><p style="font-size:14px;color:var(--mut)">eGift balance (store credit)</p>""")
+rep2("""<p class="cred">${c.pts||0} pts</p></div></div>""","""<p class="cred">${c.pts||0} pts</p></div></div>`}""")
+rep2("""<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn p" data-a="newreq\"""","""${c.live?'<p class="why" style="margin-top:6px">From Square, view only. Change customer details in Square.</p>':''}<div style="display:${c.live?'none':'flex'};gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn p" data-a="newreq\"""")
+rep2("Customers aren’t connected in this test copy yet.","${S.cust.length?'Pick someone from the list.':S.custLive?'No Square customers found.':'Loading customers from Square…'}")
+rep2(">No customers yet</h2>",">${S.cust.length?'Customers':'No customers yet'}</h2>")
+rep2("function signOut(err){localStorage.removeItem(PINK);","function signOut(err){localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;")
+open(dst,'w').write(s); print('ok7')

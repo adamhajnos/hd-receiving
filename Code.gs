@@ -6,7 +6,8 @@
  * Security model: every request needs a staff PIN listed in the "Staff" tab.
  * The server looks up the name from the PIN and stamps it on every entry.
  * The tablet can only append rows and read a PII-free "today" feed.
- * Customer names and phone numbers are never sent back to the tablet.
+ * Customer names and phone numbers are never written to the sheet logs; the only exception is the
+ * 'customers' action (Adam, 12/15/2026): Square's customer list, view only, for any signed-in PIN.
  */
 
 // The sheet this script works on. Leave blank when the script is bound to the sheet (Extensions > Apps Script).
@@ -74,6 +75,7 @@ function doPost(e) {
     else if (req.action === 'coverset') out = { ok: true, saved: coverSet_(req.entries) };
     else if (req.action === 'registerlog') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, counts: registerLog_() }; }
     else if (req.action === 'supplystate') out = { ok: true, state: supplyState_() };
+    else if (req.action === 'customers') out = { ok: true, customers: squareCustomers_() };
     else if (req.action === 'today') out = { ok: true, entries: todayEntries_(), note: latestNote_() };
     else if (req.action === 'log') { var res = logEntry_(req, who) || {}; out = { ok: true, code: res.code || '', square: res.square || null }; }
     else if (req.action === 'expected') out = { ok: true, lines: expectedLines_(), map: upcMap_() };
@@ -2299,6 +2301,23 @@ function staffMail_(req, who) {
 }
 
 /** Store credit page: every active Square gift card, grouped by the customer it is linked to, plus loyalty points. Managers only. */
+/** Square customer directory for Backstage v2 (view only). Cached 10 min so screens open fast. */
+function squareCustomers_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('sqcust');
+  if (hit) return JSON.parse(hit);
+  var out = [], cur = '', n = 0;
+  do {
+    var j = sq_('POST', '/v2/customers/search', { limit: 100, cursor: cur || undefined });
+    (j.customers || []).forEach(function (c) {
+      out.push({ id: c.id, name: ((c.given_name || '') + ' ' + (c.family_name || '')).trim() || c.company_name || '', phone: c.phone_number || '', email: c.email_address || '' });
+    });
+    cur = j.cursor || ''; n++;
+  } while (cur && n < 60);
+  out.sort(function (a, b) { return (a.name || a.email).toLowerCase() < (b.name || b.email).toLowerCase() ? -1 : 1; });
+  try { var txt = JSON.stringify(out); if (txt.length < 95000) cache.put('sqcust', txt, 600); } catch (e) { /* too big to cache */ }
+  return out;
+}
+
 function creditList_() {
   var cards = [], cur = '', n = 0;
   do {
