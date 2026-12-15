@@ -306,47 +306,32 @@ function scanInvoice_(req) {
 }
 
 /**
- * Looks up style, ABV, IBU and brewery city for up to 10 kegs using Gemini with Google Search (Untappd first, then the brewery site).
- * Input req.kegs = [{beer, brewery}]. Returns an array in the same order: {style, abv, ibu, city, sure}. sure=false means a best guess for Adam to check.
- * Same GEMINI_KEY as invoice scans. Capped at 30 lookups a day.
+ * Beer details come from the "BeerInfo" tab (Beer, Brewery, Style, ABV, IBU, City, Source, Added), which Claude fills from rep emails and order emails.
+ * Input req.kegs = [{beer, brewery}]. Returns an array in the same order: {style, abv, ibu, city, sure}. Beers not in the tab come back blank, never guessed.
  */
+function beerKey_(s) {
+  return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/\(.*?\)/g, ' ').replace(/\b(brewing|brewery|brewers|beer|company|co|inc|the)\b/g, ' ').replace(/[^a-z0-9]/g, '');
+}
 function beerInfo_(req) {
-  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
-  if (!key) throw new Error('Beer lookup is not set up yet');
-  var list = (req.kegs || []).slice(0, 10).map(function (k) { return { beer: clean_(k && k.beer).slice(0, 80), brewery: clean_(k && k.brewery).slice(0, 80) }; });
+  var list = (req.kegs || []).slice(0, 40).map(function (k) { return { beer: clean_(k && k.beer).slice(0, 80), brewery: clean_(k && k.brewery).slice(0, 80) }; });
   if (!list.length) return [];
-  var cache = CacheService.getScriptCache(), day = 'infos' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd');
-  var n = Number(cache.get(day) || 0);
-  if (n >= 30) throw new Error('Too many beer lookups today');
-  cache.put(day, String(n + 1), 86400);
-  var prompt = 'Use web search to find details for each of these beers (look on Untappd first, then the brewery website). Return ONLY a JSON array with one object per beer, in the same order: ' +
-    '{"style":string,"abv":number|null,"ibu":number|null,"city":string,"sure":boolean}. ' +
-    'style is written the way Untappd shows it, like "IPA - New England / Hazy" or "Pilsner - German". city is the brewery city and state abbreviation, like "Raleigh, NC". ' +
-    'sure is true only when you found this exact beer from this exact brewery. If you cannot find it, use empty strings, null numbers and sure false. Never invent values. Beers (beer | brewery):\n' +
-    list.map(function (k, i) { return (i + 1) + '. ' + k.beer + ' | ' + k.brewery; }).join('\n');
-  var model = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
-  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-goog-api-key': key },
-    payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } })
-  });
-  if (res.getResponseCode() !== 200) throw new Error('Lookup error ' + res.getResponseCode());
-  var cand = (JSON.parse(res.getContentText()).candidates || [])[0] || {};
-  var txt = ((cand.content || {}).parts || []).map(function (c) { return c.text || ''; }).join('');
-  var m = txt.match(/\[[\s\S]*\]/);
-  if (!m) throw new Error('Could not read the lookup');
-  var arr = JSON.parse(m[0]);
-  return list.map(function (k, i) {
-    var o = arr[i] || {}, abv = Number(o.abv), ibu = Number(o.ibu);
-    return { style: clean_(o.style).slice(0, 60), abv: abv > 0 && abv < 30 ? abv : '', ibu: ibu > 0 && ibu < 150 ? ibu : '', city: clean_(o.city).slice(0, 60), sure: o.sure === true };
+  var sh = ss_().getSheetByName('BeerInfo'), rows = (sh && sh.getLastRow() > 1) ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [];
+  var idx = {};
+  rows.forEach(function (r) { var bk = beerKey_(r[0]); if (bk) (idx[bk] = idx[bk] || []).push({ brew: beerKey_(r[1]), style: r[2], abv: r[3], ibu: r[4], city: r[5] }); });
+  return list.map(function (k) {
+    var c = idx[beerKey_(k.beer)] || [], bw = beerKey_(k.brewery), hit = null;
+    c.forEach(function (x) { if (!hit && (x.brew === bw || (bw && x.brew && (x.brew.indexOf(bw) >= 0 || bw.indexOf(x.brew) >= 0)))) hit = x; });
+    if (!hit) return { style: '', abv: '', ibu: '', city: '', sure: false };
+    var abv = Number(hit.abv), ibu = Number(hit.ibu);
+    return { style: clean_(hit.style).slice(0, 60), abv: abv > 0 && abv < 30 ? abv : '', ibu: ibu > 0 && ibu < 150 ? ibu : '', city: clean_(hit.city).slice(0, 60), sure: true };
   });
 }
 
 /** Run once from the editor: fills blank style / ABV / IBU / city for kegs on deck or on tap. Only blanks are filled; unsure matches are flagged (infoGuess) for a check. */
 function backfillBeerInfo() {
   var list = kegLoad_(), todo = list.filter(function (k) { return (k.status === 'tap' || k.status === 'deck') && (!k.style || !k.abv || !k.city); }), filled = 0;
-  for (var i = 0; i < todo.length; i += 5) {
-    var chunk = todo.slice(i, i + 5), info = beerInfo_({ kegs: chunk });
+  for (var i = 0; i < todo.length; i += 40) {
+    var chunk = todo.slice(i, i + 40), info = beerInfo_({ kegs: chunk });
     chunk.forEach(function (k, j) {
       var o = info[j]; if (!o) return;
       if (!k.style && o.style) { k.style = o.style; filled++; }
