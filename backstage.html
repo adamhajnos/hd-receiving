@@ -2684,8 +2684,11 @@ function toast(m,ms){ const t=document.createElement('div'); t.className='toast'
 async function submit(task, summary, data, stay, msg){
   if(S.busy) return false; /* a second tap while the first is saving would log it twice */
   S.busy=true; S.err=''; const sub=document.getElementById('sub'); if(sub) sub.disabled=true;
+  /* received invoices carry one id until they save, so a retry after a dropped connection is not logged twice */
+  const rcv=(task==='kegrecv'||task==='stockrecv'); if(rcv){ if(!S.rid) S.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,8); data=Object.assign({},data,{rid:S.rid}); }
   try{
     S.lastRes=await api('log',{who:S.who,task,summary,data});
+    if(rcv) S.rid=null;
     S.busy=false; S.confirm=false; if(task==='opening'||task==='closing') await refreshFeed(); if(!stay) S.view='home'; render(); if(task!=='opening'&&task!=='closing') bgFeed(); if(!stay) toast(msg||'Logged ✓'); const sq=S.lastRes&&S.lastRes.square; if(task==='record'&&sq&&!sq.ok) setTimeout(()=>toast('Saved, but Square did not update: '+sq.note+'. Tell Adam.'),400); return true;
   }catch(e){
     S.busy=false; if(/PIN/.test(e.message)){ logout(); return false; } S.err='Couldn’t save. Check the wifi and try again.';

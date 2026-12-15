@@ -462,6 +462,15 @@ function logEntry_(req, who) {
     var now = new Date();
     var tz = ss.getSpreadsheetTimeZone();
     var date = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+    // A retry after a dropped connection must not log a received invoice twice: skip it if this request id is already in the recent Log.
+    if (d.rid && (task === 'kegrecv' || task === 'stockrecv')) {
+      var lg = sheet_(ss, 'Log'), ln = lg.getLastRow();
+      if (ln > 1) {
+        var from = Math.max(2, ln - 79), recent = lg.getRange(from, 6, ln - from + 1, 1).getValues();
+        var needle = '"rid":' + JSON.stringify(String(d.rid));
+        for (var ri = 0; ri < recent.length; ri++) { if (String(recent[ri][0]).indexOf(needle) >= 0) return { dup: true }; }
+      }
+    }
     // Received-stock invoice photos are kept in "HD Ops Photos"; the Log row stores the link. A photo problem never blocks the log entry.
     var photoNote = d.photo ? '(photo)' : '';
     if (d.photo && (task === 'kegrecv' || task === 'stockrecv')) {
