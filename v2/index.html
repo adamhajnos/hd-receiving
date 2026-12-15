@@ -206,7 +206,7 @@ label.f textarea{padding:12px 14px;min-height:80px}
 </head>
 <body>
 <div id="sb">
-  <span class="tag">v2 test</span><span id="livemsg">Real data only. Bar saves to the Ops Log and Square. Today is view only. Other screens start empty.</span>
+  <span class="tag">v2 test</span><span id="livemsg">Real data only. Bar saves to the Ops Log and Square. Today and Trove are view only. Other screens start empty.</span>
   <div class="seg" role="group" aria-label="View">
     <button data-a="view" data-v="ipad" aria-pressed="true">Shop iPad</button>
     <button data-a="view" data-v="phone" aria-pressed="false">Manager phone</button>
@@ -569,7 +569,7 @@ function find(){
 function irow(t){const age=t.st==='waiting'?`<span class="pill ${S.now-t.at>24?'o':''}">${ago(t.at)}</span>`:`<b>${t.price!=null?money(t.price):''}</b>`;
  return `<button class="row irow" data-a="item" data-id="${t.id}"><span class="cov" aria-hidden="true" style="background:${t.kind==='New'?(catBy(t.upc)||{}).col||'#E8E1D4':t.kind==='Trove'?'#E9D9B8':'#DAD6CE'}">${esc(t.artist.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><span class="it"><b>${esc(nm(t))}</b><span class="s"><span class="fchip">${KINDL[t.kind]}</span> <span class="fchip">${FMTN[t.fmt]||t.fmt}</span> ${t.genre?esc(t.genre)+' · ':''}${t.qty>1?t.qty+' copies · ':''}${t.st==='hold'?'On hold for '+esc(t.holdFor):t.st==='sold'?'Sold '+ago(t.sold)+' ago':esc(t.where)} ${sqPill(t)}</span></span>${age}</button>`}
 function records(){
- if(!isMgr()){const R=S.trove.filter(t=>LIVE(t)).sort((a,b)=>b.at-a.at).slice(0,5);
+ if(!isMgr()){const R=S.trove.filter(t=>LIVE(t)&&!t.live).sort((a,b)=>b.at-a.at).slice(0,5);
   return header('Inventory','What are you adding?')+`<div class="tiles">${CATS.map(([k,l,icn])=>`<button class="tile" data-a="addcat" data-v="${k}"><span class="ti">${ic(icn,40,2)}</span><b>${k}</b></button>`).join('')}</div>
   <p class="why" style="text-align:center;margin:10px 0 18px">Pick one. It sets the Square category, then you scan or take a photo.</p>
   <section class="card"><div class="ch"><h2>Recently added</h2><span>last ${R.length}</span></div>${R.map(t=>`<div class="row srow"><span class="it"><b>${esc(nm(t))}</b><span class="s"><span class="fchip">${sqCat(t)}</span>${MUSIC(t.cat||'Record')&&!['Merch','Snack','Other'].includes(t.kind)?` <span class="fchip">${KINDL[t.kind]}</span>`:''} ${t.price!=null?money(t.price)+(t.where?' · '+esc(t.where):''):'Waiting on Bell for a price'} · ${ago(t.at)} ago</span></span><span class="acts">${t.code?`<button class="btn" data-a="relabel" data-id="${t.id}">Reprint label</button>`:''}<button class="btn" data-a="item" data-id="${t.id}">Fix</button></span></div>`).join('')}</section>
@@ -583,7 +583,7 @@ function records(){
  else{const T=S.trove.filter(t=>S.now-t.at<24&&LIVE(t)&&t.st!=='waiting').sort((a,b)=>b.at-a.at),P=S.trove.filter(t=>t.sq==='problem'&&LIVE(t));
   body=`${P.length&&isMgr()?`<section class="card"><div class="ch"><h2 style="color:var(--late)">Square problem · ${P.length}</h2><span>fix so it can be sold</span></div>${P.map(irow).join('')}</section>`:''}
   ${(()=>{const V=S.ainv.filter(v=>v.st==='open'||(aMiss(v).length&&!(v.credit&&v.credit.st==='sent'))).sort((a,b)=>a.at-b.at),A=S.aside||[];return V.length||A.length?`<section class="card"><div class="ch"><h2>Alliance orders</h2><span>invoiced vs received</span><button class="btn" data-a="arecvgo" style="margin-left:auto">Add stock</button></div>${V.map(v=>{const m=aMissN(v),due=S.now-v.at>=CWIN()*24;return `<div class="row srow"><span class="it"><b>Invoice ${v.no} · ${aGot(v)} of ${aTot(v)} received</b><span class="s">${m?`<span class="pill ${due?'l':'w'}">${m} missing</span> `:''}emailed ${ago(v.at)} ago${m?(due?' · credit email ready':` · credit email in ${Math.ceil((CWIN()*24-(S.now-v.at))/24)} days`):''}</span></span><button class="btn ${m&&due?'p':''}" data-a="ainv" data-id="${v.id}">${m&&due?'Check credit email':'Details'}</button></div>`}).join('')}${A.length?`<div class="row srow"><span class="it"><b>Set aside by staff · ${A.length}</b><span class="s">${A.map(x=>esc(x.t)).join(' · ')}</span></span></div>`:''}</section>`:''})()}
-  <section class="card"><div class="ch"><h2>Waiting on Bell · ${W.length}</h2><span>${W.length?'oldest first · '+ago(Math.min(...W.map(t=>t.at))):''}</span>${isBell()&&W.length?`<button class="btn p" data-a="price" style="margin-left:auto">Price them</button>`:''}</div>${W.sort((a,b)=>a.at-b.at).map(irow).join('')||'<p class="empty">Nothing waiting.</p>'}</section>
+  ${troveHome()}<section class="card"><div class="ch"><h2>Waiting on Bell · ${W.length}</h2><span>${W.length?'oldest first · '+ago(Math.min(...W.map(t=>t.at))):''}</span>${isBell()&&W.length?`<button class="btn p" data-a="price" style="margin-left:auto">Price them</button>`:''}</div>${W.sort((a,b)=>a.at-b.at).map(irow).join('')||'<p class="empty">Nothing waiting.</p>'}</section>
   <section class="card"><div class="ch"><h2>Added today · ${T.length}</h2></div>${T.map(irow).join('')||'<p class="empty">Nothing added yet today.</p>'}</section>
   <p class="why">Used records under $20 go straight in the bins at the bin price and aren't tracked here (yet). Everything else is searchable above.</p>`}
  return header('Inventory','Everything we have for sale. Square is the master copy.',right)+
@@ -1275,7 +1275,7 @@ function mapKeg(k,i){const st=k.status==='tap'?'tap':k.status==='deck'?'deck':k.
  const at=hrs(st==='tap'?k.tappedAt:(k.arrivedAt||k.kickedAt||k.tappedAt));const pr=+k.price;
  return {rkey:k.key,rst:k.status,roid:k.oid||'',id:'L'+(k.oid||((k.key||i)+'|'+k.status+'|'+(k.tap||''))),brew:k.brewery||'',name:k.beer||'(no name)',size:kSize(k.size),cost:+k.cost||0,abv:k.abv===''||k.abv==null?'':+k.abv,style:k.style||'',st,tap:st==='tap'?+k.tap||null:null,price:pr>0?pr:0,sq:k.sqid||k.sq?'synced':'none',sqp:pr||0,sup:k.supplier||k.brewery||'',inv:'',at,tapped:at,live:1}}
 function setLive(msg){const n=document.getElementById('livemsg');if(n)n.textContent=msg}
-var loadKegs=async function(quiet){try{const j=await api('kegload');S.raw=j.list||[];applyRaw(S.raw);const L=S.kegs;S.sent=[];S.kegsLive=Date.now();save();render();setLive(`Real data only. Bar (${L.filter(k=>k.st==='tap').length} on tap) saves to the Ops Log and Square. Today is view only. Other screens start empty.`);if(!quiet)toast('Refreshed from the Ops Log.')}
+var loadKegs=async function(quiet){try{const j=await api('kegload');S.raw=j.list||[];applyRaw(S.raw);const L=S.kegs;S.sent=[];S.kegsLive=Date.now();save();render();setLive(`Real data only. Bar (${L.filter(k=>k.st==='tap').length} on tap) saves to the Ops Log and Square. Today and Trove are view only. Other screens start empty.`);if(!quiet)toast('Refreshed from the Ops Log.')}
  catch(e){if(/PIN/i.test(e.message)){signOut('Your PIN didn’t work. Try again.');return}setLive('Couldn’t reach the Ops Log (check the wifi). Tap Refresh to try again.')}}
 function signOut(err){localStorage.removeItem(PINK);document.getElementById('pine').textContent=err||'';document.getElementById('pin').classList.add('on');setTimeout(()=>document.getElementById('pini').focus(),50)}
 document.getElementById('pinf').addEventListener('submit',async e=>{e.preventDefault();const p=document.getElementById('pini').value.trim(),er=document.getElementById('pine');er.textContent='Checking…';
@@ -1356,7 +1356,17 @@ function expBody(){const X=S.kexp||[];if(!X.length)return '<p class="empty card"
 function empBody(){const E=S.kegs.filter(k=>k.st==='empty');if(!E.length)return '<p class="empty card">No empties waiting.</p>';
  return `<section class="card taps">${E.map(k=>`<div class="tr er"><span class="tn q">${ic('keg',16)}</span><div class="tb"><b>${esc(k.name)}</b><small>${esc(k.brew)}${k.sup&&bkey(k.sup)!==bkey(k.brew)?' · '+esc(k.sup):''} · ${k.size}</small><em>Waiting for pickup</em></div><span class="acts"><button class="btn" data-a="kback" data-id="${k.id}">Undo kick</button><button class="btn p kb" data-a="kpicked" data-id="${k.id}">Picked up</button></span></div>`).join('')}</section><p style="color:var(--mut);font-size:14px">Tap Picked up when the driver takes the keg. Kicked by mistake? Undo puts it back.</p>`}
 
-const _ld=loadKegs;loadKegs=async q=>{await Promise.all([_ld(q),loadToday()])};
+
+/* ---------- Trove: real records from the Ops Log Trove tab (view only) ---------- */
+async function loadTrove(){try{const j=await api('trove');const L=(j.items||[]).filter(t=>/^(active|backfill|)$/i.test(String(t.status||'').trim()));
+ S.trove=L.map(t=>({id:t.code,code:t.code,kind:'Trove',artist:t.artist||'',title:t.title||'',fmt:'LP',cond:'',genre:t.genre||'',price:t.price===''||t.price==null?null:+t.price,where:t.location||'',st:'floor',trst:t.status||'Active',listed:t.listed||'',sq:'none',at:-1e6,by:'',live:1}));S.troveLive=Date.now();save();render()}catch(e){}}
+A.iqset=b=>{S.iq=b.dataset.v;S.if='';render()};
+const _item=A.item;A.item=b=>{const t=S.trove.find(x=>x.id===b.dataset.id);if(!t||!t.live)return _item(b);
+ modal(`<h2>${esc(t.title||t.artist)}</h2><p style="font-size:19px">${esc(t.artist)}</p><dl class="dl"><dt>Code</dt><dd>${esc(t.code)}</dd><dt>Price</dt><dd>${t.price!=null?money(t.price):'No price'}</dd><dt>Where</dt><dd>${esc(t.where)}</dd><dt>Status</dt><dd>${esc(t.trst)}</dd>${t.genre?`<dt>Genre</dt><dd>${esc(t.genre)}</dd>`:''}${t.listed?`<dt>Listed on</dt><dd>${esc(t.listed)}</dd>`:''}</dl><p class="why">From the Trove tab, as of the last scan. Edit, move or remove it in the regular Backstage for now.</p><div class="x"><button class="btn p" data-a="close">Done</button></div>`)};
+function troveHome(){const L=S.trove.filter(t=>t.live);if(!L.length)return '';const G={};L.forEach(t=>{(G[t.where]=G[t.where]||[]).push(t)});const tot=L.reduce((a,t)=>a+(t.price||0),0);
+ return `<section class="card"><div class="ch"><h2>Trove · ${L.length}</h2><span>${money(tot)} on the tags · from the last full scan</span></div>${Object.keys(G).map(w=>`<button class="row irow" data-a="iqset" data-v="${esc(w)}"><span class="cov" aria-hidden="true" style="background:#E9D9B8">${G[w].length}</span><span class="it"><b>${esc(w)}</b><span class="s">${G[w].length} record${G[w].length>1?'s':''} · ${money(G[w].reduce((a,t)=>a+(t.price||0),0))}</span></span><b>›</b></button>`).join('')}</section>`}
+
+const _ld=loadKegs;loadKegs=async q=>{await Promise.all([_ld(q),loadToday(),loadTrove()])};
 A.reload=()=>loadKegs(false);
 A.signout=()=>signOut('');
 const _reset=A.reset;A.reset=()=>{_reset();if(localStorage.getItem(PINK))loadKegs(true)};

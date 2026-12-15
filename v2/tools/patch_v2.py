@@ -128,21 +128,46 @@ const _ld=loadKegs;loadKegs=async q=>{await Promise.all([_ld(q),loadToday()])};
 A.reload=()=>loadKegs(false);""")
 rep2("async function loadKegs(quiet)","var loadKegs=async function(quiet)")
 open(dst,'w').write(s); print('ok3')
-# ---------- stage 4: beer screens save to the real Kegs tab ----------
-s=open(dst).read()
-rep2("return {id:'L'+(k.key||i),","return {rkey:k.key,rst:k.status,roid:k.oid||'',id:'L'+(k.oid||((k.key||i)+'|'+k.status+'|'+(k.tap||''))),")
-rep2("const at=hrs(k.tappedAt||k.lastTap||k.added||k.received);","const at=hrs(st==='tap'?k.tappedAt:(k.arrivedAt||k.kickedAt||k.tappedAt));")
-rep2("const L=(j.list||[]).map(mapKeg).filter(Boolean);S.kegs=L;","S.raw=j.list||[];applyRaw(S.raw);const L=S.kegs;")
-rep2("const tabs=[['taps',`Taps · ${T.length}/${S.taps}`],['queue',`Queue · ${Q.length}`],['empties',`Empties · ${E.length}`],...(mgr()?[",
-     "const tabs=[['taps',`Taps · ${T.length}/${S.taps}`],['queue',`Queue · ${Q.length}`],...(S.kegsLive?[['expected',`Expected · ${(S.kexp||[]).length}`]]:[]),['empties',`Empties · ${E.length}`],...(mgr()&&!S.kegsLive?[")
-rep2("if(bt==='order')body=orderTab(T,Q);","if(bt==='order')body=orderTab(T,Q);if(S.kegsLive&&bt==='expected')body=expBody();if(S.kegsLive&&bt==='empties')body=empBody();if(S.kegsLive&&bt==='order')body=expBody();")
-rep2("<span class=\"pill ok\">Live from the Ops Log · view only</span>","<span class=\"pill ok\">Live · saves to the Ops Log</span>")
-rep2("Real data only. Bar and Today come from the Ops Log (view only). Other screens start empty. Nothing is saved.","Real data only. Bar saves to the Ops Log and Square. Today is view only. Other screens start empty.")
-rep2("setLive(`Real data only: ${L.filter(k=>k.st==='tap').length} taps and today’s log from the Ops Log (view only). Other screens start empty. Nothing is saved.`)",
-     "setLive(`Real data only. Bar (${L.filter(k=>k.st==='tap').length} on tap) saves to the Ops Log and Square. Today is view only. Other screens start empty.`)")
-rep2("This test copy only reads the kegs. It doesn't change the sheet or Square.","Beer changes here save to the Ops Log and Square, just like the regular Backstage.")
-rep2("const _ld=loadKegs;",open('/home/user/tools/kegs_live.js').read()+"\nconst _ld=loadKegs;")
-open(dst,'w').write(s); print('ok4')
+import os
+if not os.environ.get('NOBEER'):
+    # ---------- stage 4: beer screens save to the real Kegs tab ----------
+    s=open(dst).read()
+    rep2("return {id:'L'+(k.key||i),","return {rkey:k.key,rst:k.status,roid:k.oid||'',id:'L'+(k.oid||((k.key||i)+'|'+k.status+'|'+(k.tap||''))),")
+    rep2("const at=hrs(k.tappedAt||k.lastTap||k.added||k.received);","const at=hrs(st==='tap'?k.tappedAt:(k.arrivedAt||k.kickedAt||k.tappedAt));")
+    rep2("const L=(j.list||[]).map(mapKeg).filter(Boolean);S.kegs=L;","S.raw=j.list||[];applyRaw(S.raw);const L=S.kegs;")
+    rep2("const tabs=[['taps',`Taps · ${T.length}/${S.taps}`],['queue',`Queue · ${Q.length}`],['empties',`Empties · ${E.length}`],...(mgr()?[",
+         "const tabs=[['taps',`Taps · ${T.length}/${S.taps}`],['queue',`Queue · ${Q.length}`],...(S.kegsLive?[['expected',`Expected · ${(S.kexp||[]).length}`]]:[]),['empties',`Empties · ${E.length}`],...(mgr()&&!S.kegsLive?[")
+    rep2("if(bt==='order')body=orderTab(T,Q);","if(bt==='order')body=orderTab(T,Q);if(S.kegsLive&&bt==='expected')body=expBody();if(S.kegsLive&&bt==='empties')body=empBody();if(S.kegsLive&&bt==='order')body=expBody();")
+    rep2("<span class=\"pill ok\">Live from the Ops Log · view only</span>","<span class=\"pill ok\">Live · saves to the Ops Log</span>")
+    rep2("Real data only. Bar and Today come from the Ops Log (view only). Other screens start empty. Nothing is saved.","Real data only. Bar saves to the Ops Log and Square. Today is view only. Other screens start empty.")
+    rep2("setLive(`Real data only: ${L.filter(k=>k.st==='tap').length} taps and today’s log from the Ops Log (view only). Other screens start empty. Nothing is saved.`)",
+         "setLive(`Real data only. Bar (${L.filter(k=>k.st==='tap').length} on tap) saves to the Ops Log and Square. Today is view only. Other screens start empty.`)")
+    rep2("This test copy only reads the kegs. It doesn't change the sheet or Square.","Beer changes here save to the Ops Log and Square, just like the regular Backstage.")
+    rep2("const _ld=loadKegs;",open('/home/user/tools/kegs_live.js').read()+"\nconst _ld=loadKegs;")
+    open(dst,'w').write(s); print('ok4')
 s=open(dst).read()
 rep2("ABV and style aren't on invoices, so Backstage looks them up online (Untappd, brewery sites). Check each line against the paper.","Check each line against the paper. If a keg was on Expected, it moves to the Queue with its order details.")
 open(dst,'w').write(s); print('ok5')
+# ---------- stage 6: Trove from the Ops Log (read only) ----------
+s=open(dst).read()
+trove=r"""
+/* ---------- Trove: real records from the Ops Log Trove tab (view only) ---------- */
+async function loadTrove(){try{const j=await api('trove');const L=(j.items||[]).filter(t=>/^(active|backfill|)$/i.test(String(t.status||'').trim()));
+ S.trove=L.map(t=>({id:t.code,code:t.code,kind:'Trove',artist:t.artist||'',title:t.title||'',fmt:'LP',cond:'',genre:t.genre||'',price:t.price===''||t.price==null?null:+t.price,where:t.location||'',st:'floor',trst:t.status||'Active',listed:t.listed||'',sq:'none',at:-1e6,by:'',live:1}));S.troveLive=Date.now();save();render()}catch(e){}}
+A.iqset=b=>{S.iq=b.dataset.v;S.if='';render()};
+const _item=A.item;A.item=b=>{const t=S.trove.find(x=>x.id===b.dataset.id);if(!t||!t.live)return _item(b);
+ modal(`<h2>${esc(t.title||t.artist)}</h2><p style="font-size:19px">${esc(t.artist)}</p><dl class="dl"><dt>Code</dt><dd>${esc(t.code)}</dd><dt>Price</dt><dd>${t.price!=null?money(t.price):'No price'}</dd><dt>Where</dt><dd>${esc(t.where)}</dd><dt>Status</dt><dd>${esc(t.trst)}</dd>${t.genre?`<dt>Genre</dt><dd>${esc(t.genre)}</dd>`:''}${t.listed?`<dt>Listed on</dt><dd>${esc(t.listed)}</dd>`:''}</dl><p class="why">From the Trove tab, as of the last scan. Edit, move or remove it in the regular Backstage for now.</p><div class="x"><button class="btn p" data-a="close">Done</button></div>`)};
+function troveHome(){const L=S.trove.filter(t=>t.live);if(!L.length)return '';const G={};L.forEach(t=>{(G[t.where]=G[t.where]||[]).push(t)});const tot=L.reduce((a,t)=>a+(t.price||0),0);
+ return `<section class="card"><div class="ch"><h2>Trove · ${L.length}</h2><span>${money(tot)} on the tags · from the last full scan</span></div>${Object.keys(G).map(w=>`<button class="row irow" data-a="iqset" data-v="${esc(w)}"><span class="cov" aria-hidden="true" style="background:#E9D9B8">${G[w].length}</span><span class="it"><b>${esc(w)}</b><span class="s">${G[w].length} record${G[w].length>1?'s':''} · ${money(G[w].reduce((a,t)=>a+(t.price||0),0))}</span></span><b>›</b></button>`).join('')}</section>`}
+"""
+rep2("const _ld=loadKegs;",trove+"\nconst _ld=loadKegs;")
+rep2("loadKegs=async q=>{await Promise.all([_ld(q),loadToday()])};","loadKegs=async q=>{await Promise.all([_ld(q),loadToday(),loadTrove()])};")
+# manager home: Trove summary first
+rep2("<section class=\"card\"><div class=\"ch\"><h2>Waiting on Bell · ${W.length}</h2>","${troveHome()}<section class=\"card\"><div class=\"ch\"><h2>Waiting on Bell · ${W.length}</h2>")
+# staff 'recently added' must not list Trove rows with made-up dates
+rep2("const R=S.trove.filter(t=>LIVE(t)).sort((a,b)=>b.at-a.at).slice(0,5);","const R=S.trove.filter(t=>LIVE(t)&&!t.live).sort((a,b)=>b.at-a.at).slice(0,5);")
+rep2("Bar saves to the Ops Log and Square. Today is view only. Other screens start empty.","Bar saves to the Ops Log and Square. Today and Trove are view only. Other screens start empty.") if "Bar saves to the Ops Log and Square. Today is view only." in s else None
+s=s.replace("Today is view only. Other screens start empty.","Today and Trove are view only. Other screens start empty.")
+s=s.replace("Real data only. Bar and Today come from the Ops Log (view only). Other screens start empty. Nothing is saved.","Real data only. Bar, Today and Trove come from the Ops Log (view only). Other screens start empty. Nothing is saved.")
+s=s.replace("taps and today’s log from the Ops Log (view only). Other screens start empty. Nothing is saved.","taps, today’s log and the Trove from the Ops Log (view only). Other screens start empty. Nothing is saved.")
+open(dst,'w').write(s); print('ok6')
