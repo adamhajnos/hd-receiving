@@ -306,10 +306,27 @@ function scanInvoice_(req) {
 }
 
 /**
- * Looks up style, ABV, IBU and brewery city for up to 10 kegs using Gemini with Google Search (Untappd first, then the brewery site).
+ * Looks up style, ABV, IBU and brewery city for up to 10 kegs WITHOUT Gemini's paid search tool:
+ * 1) web search result snippets (DuckDuckGo HTML) for "brewery beer untappd", 2) Open Brewery DB for the brewery city, 3) plain Gemini (free) reads those snippets and returns the details.
  * Input req.kegs = [{beer, brewery}]. Returns an array in the same order: {style, abv, ibu, city, sure}. sure=false means a best guess for Adam to check.
  * Same GEMINI_KEY as invoice scans. Capped at 30 lookups a day.
  */
+function beerSnippets_(brewery, beer) {
+  try {
+    var r = UrlFetchApp.fetch('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(brewery + ' ' + beer + ' beer untappd'), { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15' } });
+    if (r.getResponseCode() !== 200) return '';
+    var html = r.getContentText(), out = [], re = /class="result__(?:a|snippet)"[^>]*>([\s\S]*?)<\/a>/g, m;
+    while ((m = re.exec(html)) && out.length < 12) out.push(m[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim());
+    return out.join(' | ').slice(0, 1800);
+  } catch (e) { return ''; }
+}
+function breweryCity_(brewery) {
+  try {
+    var r = UrlFetchApp.fetch('https://api.openbrewerydb.org/v1/breweries/search?per_page=3&query=' + encodeURIComponent(brewery), { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return '';
+    return (JSON.parse(r.getContentText()) || []).map(function (b) { return b.name + ' - ' + b.city + ', ' + b.state_province; }).join('; ');
+  } catch (e) { return ''; }
+}
 function beerInfo_(req) {
   var key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
   if (!key) throw new Error('Beer lookup is not set up yet');
@@ -319,16 +336,18 @@ function beerInfo_(req) {
   var n = Number(cache.get(day) || 0);
   if (n >= 30) throw new Error('Too many beer lookups today');
   cache.put(day, String(n + 1), 86400);
-  var prompt = 'Use web search to find details for each of these beers (look on Untappd first, then the brewery website). Return ONLY a JSON array with one object per beer, in the same order: ' +
+  var blocks = list.map(function (k, i) {
+    return (i + 1) + '. BEER: ' + k.beer + ' | BREWERY: ' + k.brewery + '\n   Brewery directory: ' + breweryCity_(k.brewery) + '\n   Search results: ' + beerSnippets_(k.brewery, k.beer);
+  }).join('\n\n');
+  var prompt = 'For each numbered beer, read ONLY the search results and brewery directory text given and return a JSON array with one object per beer in the same order: ' +
     '{"style":string,"abv":number|null,"ibu":number|null,"city":string,"sure":boolean}. ' +
     'style is written the way Untappd shows it, like "IPA - New England / Hazy" or "Pilsner - German". city is the brewery city and state abbreviation, like "Raleigh, NC". ' +
-    'sure is true only when you found this exact beer from this exact brewery. If you cannot find it, use empty strings, null numbers and sure false. Never invent values. Beers (beer | brewery):\n' +
-    list.map(function (k, i) { return (i + 1) + '. ' + k.beer + ' | ' + k.brewery; }).join('\n');
+    'sure is true only when the text clearly describes this exact beer from this exact brewery. If the text does not say, use an empty string or null and sure false. Never invent values.\n\n' + blocks;
   var model = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
   var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { 'x-goog-api-key': key },
-    payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } })
+    payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } })
   });
   if (res.getResponseCode() !== 200) throw new Error('Lookup error ' + res.getResponseCode());
   var cand = (JSON.parse(res.getContentText()).candidates || [])[0] || {};
