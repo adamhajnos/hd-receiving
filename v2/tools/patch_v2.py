@@ -212,3 +212,91 @@ s=open(dst).read()
 rep2("function clist(L){return L.map(","function clist(L){const more=L.length-60;return L.slice(0,60).map(")
 rep2("""open`:''}</small></button>`}).join('')||'<p class="empty">No one found.</p>'}""","""open`:''}</small></button>`}).join('')+(more>0?`<p class="empty">${more.toLocaleString()} more. Type a name, phone or email to narrow it down.</p>`:'')||'<p class="empty">No one found.</p>'}""")
 open(dst,'w').write(s); print('ok7c')
+# ---------- stage 8: Adam's 12/15 change queue ----------
+s=open(dst).read()
+# icons
+rep2("const ic=(n,s=22,w=2)=>","I.book='<path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z\"/><path d=\"M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5\"/>';I.clip='<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>';\nconst ic=(n,s=22,w=2)=>")
+# 1. Queue -> On deck
+for a,b in [("days in the queue","days on deck"),("'Oldest in the queue.'","'Oldest on deck.'"),("`Queue · ${Q.length}`","`On deck · ${Q.length}`"),(">From queue<",">From on deck<"),("Queue is empty. Receive kegs to fill it.","Nothing on deck. Receive kegs to fill it."),("${Q.length} in the queue","${Q.length} on deck"),("it moves to the Queue","it moves to On deck"),("to the queue</button>","to On deck</button>"),("Tap Add to the queue.","Tap Add to On deck."),("'Bar > Queue.'","'Bar > On deck.'"),("duplicate kegs in the queue","duplicate kegs on deck"),("kegs in the queue</b>","kegs on deck</b>"),("moves the keg to the Queue","moves the keg to On deck")]:
+    rep2(a,b)
+# 2. the featured "Put on next" keg is not listed again below it; numbers are plain (1, 2, 3)
+rep2("""function callout(){
+ const T=S.kegs.filter(k=>k.st==='tap'),Q=S.kegs.filter(k=>k.st==='deck').sort((a,b)=>a.at-b.at),c=mix(T),G=gaps(c);
+ const pick=G.map(g=>Q.find(k=>fam(k)===g.f)).find(Boolean)||Q[0];""","""function nextPick(){const T=S.kegs.filter(k=>k.st==='tap'),Q=S.kegs.filter(k=>k.st==='deck').sort((a,b)=>a.at-b.at),G=gaps(mix(T));return G.map(g=>Q.find(k=>fam(k)===g.f)).find(Boolean)||Q[0]}
+function callout(){
+ const T=S.kegs.filter(k=>k.st==='tap'),c=mix(T),G=gaps(c);
+ const pick=nextPick();""")
+rep2("""if(bt==='queue')body=callout()+(Q.length?`<section class="card taps">${Q.map((k,i)=>brow(k,{t:'Q'+(i+1),cls:'q'}""","""const PK=nextPick(),QL=Q.filter(k=>k!==PK);
+ if(bt==='queue')body=callout()+(Q.length?`${QL.length?`<section class="card taps">${QL.map((k,i)=>brow(k,{t:i+2,cls:'q'}""")
+rep2("""</button>`)).join('')}</section>${free?'':`<p class="lk nf">All ${S.taps} taps are full.""","""</button>`)).join('')}</section>`:''}${free?'':`<p class="lk nf">All ${S.taps} taps are full.""")
+rep2("Oldest first. The suggestion above picks for the flavor gap instead.","The rest, oldest first. The pick above fills a flavor gap, so it can jump the line.")
+# 4. Bar: Receive keg is the same tile as on Inventory, left, above the tabs
+rep2(""",`<button class="btn p" data-a="recv">Receive kegs</button>`)+
+ `<div class="seg" role="tablist\"""",""")+
+ `<div class="tiles t4"><button class="tile" data-a="recv"><span class="ti">${ic('keg',40,2)}</span><b>Receive keg</b></button></div><div class="seg" role="tablist\"""")
+rep2(".backb{",".tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.tiles.t4{grid-template-columns:repeat(2,minmax(0,1fr))}}.qtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.qtiles .tile{min-height:116px}.qtiles .tile b{font-size:19px}.qtiles .ti{width:56px;height:56px;border-radius:14px}.supg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;padding:0 16px 8px}@media(max-width:800px){.supg{grid-template-columns:minmax(0,1fr)}}.supr{display:flex;align-items:center;gap:10px;min-height:60px;border-top:1px solid var(--line)}.supr>span{flex:1;min-width:0;display:flex;flex-direction:column}.supr small{font-size:13px;color:var(--mut)}.supr .btn{min-height:44px;font-size:15px}.supr .btn:disabled{opacity:.55}.suph{grid-column:1/-1;padding:14px 0 4px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.pkh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#FAFAF8;border-top:1px solid var(--line)}.pkh:first-child{border-top:0}.pkh>div{flex:1;min-width:0}.pkh small{display:block;font-size:13px;color:var(--mut)}.btn.gl{display:inline-flex;align-items:center;gap:8px}\n.backb{")
+# 4/5. Inventory: Beer + Supplies tiles (staff), buttons (manager), supplies section on both
+rep2("""return header('Inventory','What are you adding?')+`<div class="tiles">${CATS.map(([k,l,icn])=>`<button class="tile" data-a="addcat" data-v="${k}"><span class="ti">${ic(icn,40,2)}</span><b>${k}</b></button>`).join('')}</div>""","""return header('Inventory','What are you adding?')+`<div class="tiles t4">${CATS.map(([k,l,icn])=>`<button class="tile" data-a="addcat" data-v="${k}"><span class="ti">${ic(icn,40,2)}</span><b>${k}</b></button>`).join('')}<button class="tile" data-a="recv"><span class="ti">${ic('keg',40,2)}</span><b>Beer</b></button><button class="tile" data-a="supgo"><span class="ti">${ic('clip',40,2)}</span><b>Supplies</b></button></div>""")
+rep2("Pick one. It sets the Square category, then you scan or take a photo.","Records, CDs, tapes, merch, snacks: pick one, then scan or take a photo. Beer opens Receive keg.")
+rep2("""<p class="why" style="margin-top:10px">Looking for something, or need to hold it for a customer? Use <button class="lnk" data-a="go" data-v="find">Find</button>.</p>`}""","""<p class="why" style="margin-top:10px">Looking for something, or need to hold it for a customer? Use <button class="lnk" data-a="go" data-v="find">Find</button>.</p>${supHTML()}`}""")
+rep2("""<button class="btn" data-a="ubulk">Bulk add used</button>""","""<button class="btn gl" data-a="recv">${ic('keg',18)}Beer</button><button class="btn gl" data-a="supgo">${ic('clip',18)}Supplies</button><button class="btn" data-a="ubulk">Bulk add used</button>""")
+# 6. Help: Full guide stands out
+rep2("""<a class="btn" href="https://claude.ai/artifact/UsT5i52u3fuT3LQHNP2V6R" target="_blank" rel="noopener">Full guide</a>""","""<a class="btn p gl" style="color:#fff;min-height:56px;font-size:17px;padding:0 20px" href="https://claude.ai/artifact/UsT5i52u3fuT3LQHNP2V6R" target="_blank" rel="noopener">${ic('book',22,2.2)}Full guide</a>""")
+# 7. Today: quick links as tiles; no Waiting on Bell
+rep2(""" <div class="g2">
+  <button class="qa" data-a="arecvgo"><i>${ic('rec')}</i>Add records</button>
+  <button class="qa" data-a="newreq"><i>${ic('msg')}</i>New request</button>
+  <button class="qa" data-a="drop"><i>${ic('box')}</i>Log drop-off</button>
+  <button class="qa" data-a="shiftnote"><i>${ic('note')}</i>Shift note</button>
+ </div>
+ ${bellBox()}""",""" <div class="tiles qtiles">
+  <button class="tile" data-a="arecvgo"><span class="ti">${ic('rec',30,2)}</span><b>Add records</b></button>
+  <button class="tile" data-a="newreq"><span class="ti">${ic('msg',30,2)}</span><b>New request</b></button>
+  <button class="tile" data-a="drop"><span class="ti">${ic('box',30,2)}</span><b>Log drop-off</b></button>
+  <button class="tile" data-a="shiftnote"><span class="ti">${ic('note',30,2)}</span><b>Shift note</b></button>
+ </div>""")
+# 3 + 5: data, empties grouped by supplier with Email rep to pick up, office supplies
+js=r"""
+/* ---------- Office supplies (from v1 Backstage). Anyone can request; Request greys out for 7 days after the last request. ---------- */
+const SUPL={General:['Clear tape','Blue tape','Sticky notes','Black markers','Pens','Chalk markers','Paper clips'],Register:['Checks','Cash','Change','Money sleeves','Drop-off sheets','Gift cards','Business cards'],Player:['Needle','Gel'],Bathroom:['Toilet paper','Dispenser paper towels','Room spray','Dispenser soap'],Bar:['Cups','Clean rags','Paper towels','Wipes','Acid solution','Soap'],Cleaning:['Multi-purpose cleaner','Duster sleeves','Swiffer pads','Trash bags','Record cleaner ingredients'],Records:['Bags','Outer sleeves','Inner sleeves','XL sleeves','Genre tabs','Price gun labels','Avery 8161 labels'],Shipping:['Packing tape','Printer paper','Padding material','Printer ink']};
+S.supOpen=S.supOpen||{};S.supLast=S.supLast||{};
+async function loadSup(){try{const j=await api('supplystate');S.supOpen=j.state||{};S.supLast=j.last||{};if(S.tab==='records')render()}catch(e){}}
+const sDate=ts=>new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function supRow(n){const o=S.supOpen[n],l=S.supLast[n],ms=l?Date.now()-new Date(l.ts).getTime():1e15,left=Math.ceil((7*864e5-ms)/864e5),grey=left>0;
+ return `<div class="supr"><span><b>${esc(n)}</b>${l?`<small>Requested ${sDate(l.ts)}${l.who?' by '+esc(l.who):''}${o?'':' · restocked'}</small>`:''}</span>${o&&isMgr()?`<button class="lnk" data-a="supdone" data-v="${esc(n)}">Restocked</button>`:''}<button class="btn" data-a="supreq" data-v="${esc(n)}" ${grey?'disabled':''}>${grey?`Requested · again in ${left} day${left===1?'':'s'}`:'Request'}</button></div>`}
+function supHTML(){const nOpen=Object.keys(S.supOpen).length;
+ return `<section class="card" id="supplies" style="margin-top:14px"><div class="ch"><h2>Office supplies</h2><span>${nOpen?nOpen+' requested · ':''}requests go in the evening supplies email</span></div><div class="supg">${Object.keys(SUPL).map(c=>`<div class="suph">${c}</div>${SUPL[c].map(supRow).join('')}`).join('')}</div></section>`}
+A.supgo=()=>{if(S.tab!=='records'){S.tab='records';render()}setTimeout(()=>{const e=document.getElementById('supplies');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},30)};
+A.supreq=async b=>{const n=b.dataset.v;b.disabled=true;try{await api('log',{who:S.person,task:'supplies',summary:'Restock requested: '+n+'. Included in the evening supplies email.',data:{item:n,request:true}});const ts=new Date().toISOString();S.supOpen[n]={ts};S.supLast[n]={ts,who:S.person||''};render();toast(`<b>${esc(n)}</b> requested.`)}catch(e){b.disabled=false;toast('Couldn’t save. Check the wifi and try again.')}};
+A.supdone=async b=>{const n=b.dataset.v;try{await api('log',{who:S.person,task:'supplies',summary:'Restocked: '+n,data:{item:n,cancelled:true}});delete S.supOpen[n];render();toast(`<b>${esc(n)}</b> marked restocked.`)}catch(e){toast('Couldn’t save. Check the wifi and try again.')}};
+
+/* ---------- Empties: Email rep to pick up (shop inbox, CC Adam; once per supplier every 10 days) ---------- */
+const pkKey=s=>String(s||'').toLowerCase().replace(/&/g,'and').replace(/\b(brewing|brewery|brewers|beer|beverage|company|co|inc|the|distributing|east|group|wine|and|spirits)\b/g,' ').replace(/[^a-z0-9]/g,'');
+const pkSame=(a,b)=>{a=pkKey(a);b=pkKey(b);return !!a&&!!b&&(a===b||a.startsWith(b)||b.startsWith(a))};
+S.pk=S.pk||{last:{},who:{}};
+async function loadPick(){const E=S.kegs.filter(k=>k.st==='empty'),sups=[...new Set(E.map(pkSup))];if(!sups.length)return;try{const j=await api('pickupstate',{sups});S.pk={last:j.last||{},who:j.who||{}};if(S.tab==='bar')render()}catch(e){}}
+function pkSup(k){const n=k.sup||k.brew||'Unknown',f=S.kegs.find(x=>x.st==='empty'&&pkKey(x.sup||x.brew||'Unknown')===pkKey(n));return f?(f.sup||f.brew||'Unknown'):n}
+function pkLast(sup){const L=S.pk.last||{};const k=Object.keys(L).find(x=>pkSame(L[x].supplier||x,sup));return k?L[k]:null}
+function pkBtn(sup){const w=(S.pk.who||{})[sup];if(!w)return '<span class="why">Checking…</span>';
+ if(w.rule==='wait')return '<span class="why">Takes empties back with the next order</span>';
+ if(w.rule!=='email')return '<span class="why">No email on file</span>';
+ const l=pkLast(sup),left=l?Math.ceil((10*864e5-(Date.now()-new Date(l.ts).getTime()))/864e5):0;
+ return left>0?`<button class="btn gl" disabled>${ic('mail',18)}Emailed ${sDate(l.ts)} · again in ${left} day${left===1?'':'s'}</button>`:`<button class="btn p gl" data-a="pkmail" data-v="${esc(sup)}">${ic('mail',18)}Email rep to pick up</button>${l?`<small>Last emailed ${sDate(l.ts)}</small>`:''}`}
+function empBody(){const E=S.kegs.filter(k=>k.st==='empty');if(!E.length)return '<p class="empty card">No empties waiting.</p>';
+ const G={};E.forEach(k=>{const s=pkSup(k);(G[s]=G[s]||[]).push(k)});
+ return `<section class="card taps">${Object.keys(G).sort().map(s=>`<div class="pkh"><div><b>${esc(s)}</b><small>${G[s].length} empt${G[s].length===1?'y':'ies'}</small></div>${pkBtn(s)}</div>${G[s].map(k=>`<div class="tr er"><span class="tn q">${ic('keg',16)}</span><div class="tb"><b>${esc(k.name)}</b><small>${esc(k.brew)} · ${k.size}</small><em>Waiting for pickup</em></div><span class="acts"><button class="btn" data-a="kback" data-id="${k.id}">Undo kick</button><button class="btn kb" data-a="kpicked" data-id="${k.id}">Picked up</button></span></div>`).join('')}`).join('')}</section><p style="color:var(--mut);font-size:14px">The email goes from the shop inbox with Adam on CC, and each supplier can be emailed once every 10 days. Tap Picked up when the driver takes the keg. Kicked by mistake? Undo puts it back.</p>`}
+const pkKegs=sup=>S.kegs.filter(k=>k.st==='empty'&&pkSup(k)===sup).map(k=>({beer:k.name,brewery:k.brew,size:k.size}));
+A.pkmail=async b=>{const sup=b.dataset.v;b.disabled=true;
+ try{const j=await api('pickupmail',{supplier:sup,kegs:pkKegs(sup)});const d=j.draft;S.pkSup=sup;
+  modal(`<h2>Email ${esc(d.supplier)} to pick up</h2><dl class="dl"><dt>From</dt><dd>Shop inbox</dd><dt>To</dt><dd>${esc(d.to)}</dd><dt>CC</dt><dd>${esc(d.cc)}</dd><dt>Subject</dt><dd>${esc(d.subject)}</dd></dl><div class="mailb">${esc(d.body)}</div><p class="why" style="margin-top:8px">You can email ${esc(d.supplier)} once every 10 days.</p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="pksend">Send email</button></div>`)}
+ catch(e){toast(esc(e.message||'Couldn’t make the email. Check the wifi.'));b.disabled=false}};
+A.pksend=async b=>{const sup=S.pkSup;b.disabled=true;b.textContent='Sending…';
+ try{const j=await api('pickupmail',{supplier:sup,kegs:pkKegs(sup),send:true});close();const d=j.draft;S.pk.last[pkKey(d.supplier)]={ts:new Date().toISOString(),supplier:d.supplier,who:S.person||''};render();toast(`<b>Email sent</b> to ${esc(d.supplier)}.`)}
+ catch(e){b.disabled=false;b.textContent='Send email';toast(esc(e.message||'Couldn’t send. Check the wifi and try again.'))}};
+"""
+rep2("const _ld=loadKegs;",js+"\nconst _ld=loadKegs;")
+rep2("loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove()])};","loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove(),loadSup()]);loadPick()};")
+open(dst,'w').write(s); print('ok8')
+s=open(dst).read()
+rep2("""aria-pressed="${f===v}">${l}</button>`).join('')}</div><div id="ires">${body}</div>`;""","""aria-pressed="${f===v}">${l}</button>`).join('')}</div><div id="ires">${body}</div>${supHTML()}`;""")
+open(dst,'w').write(s); print('ok8b')

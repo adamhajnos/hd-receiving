@@ -74,7 +74,9 @@ function doPost(e) {
     else if (req.action === 'dropupdate') out = { ok: true, drop: dropUpdate_(req, who) };
     else if (req.action === 'coverset') out = { ok: true, saved: coverSet_(req.entries) };
     else if (req.action === 'registerlog') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, counts: registerLog_() }; }
-    else if (req.action === 'supplystate') out = { ok: true, state: supplyState_() };
+    else if (req.action === 'supplystate') out = { ok: true, state: supplyState_(), last: supplyLast_() };
+    else if (req.action === 'pickupstate') { var pw = {}; (req.sups || []).slice(0, 40).forEach(function (n) { var w = pickupWho_(clean_(n)); pw[n] = { rule: w.rule, supplier: w.supplier }; }); out = { ok: true, last: pickupLast_(), who: pw }; }
+    else if (req.action === 'pickupmail') out = pickupMail_(req, who);
     else if (req.action === 'customers') out = { ok: true, rows: squareCustomers_() };
     else if (req.action === 'today') out = { ok: true, entries: todayEntries_(), note: latestNote_() };
     else if (req.action === 'log') { var res = logEntry_(req, who) || {}; out = { ok: true, code: res.code || '', square: res.square || null }; }
@@ -662,7 +664,7 @@ function logEntry_(req, who) {
   var task = clean_(req.task), summary = clean_(req.summary);
   var d = req.data || {};
   if (['opening', 'closing', 'cash', 'dropoff', 'request', 'note', 'issue', 'record', 'receive',
-       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv', 'beerreq', 'noteclear'].indexOf(task) < 0) throw new Error('Unknown task');
+       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv', 'beerreq', 'noteclear', 'pickupmail'].indexOf(task) < 0) throw new Error('Unknown task');
   if (!who) throw new Error('Missing name');
 
   var lock = LockService.getScriptLock();
@@ -938,6 +940,78 @@ function supplyState_() {
     else if (d.request) state[name] = { need: d.need || [], ts: new Date(r[0]).toISOString() };
   });
   return state;
+}
+
+/** Last restock request time per supply (kept after it is marked restocked), so the iPad can grey out Request for 7 days. */
+function supplyLast_() {
+  var sh = sheet_(ss_(), 'Log'), last = sh.getLastRow(), out = {};
+  if (last < 2) return out;
+  var from = Math.max(2, last - 2999);
+  sh.getRange(from, 1, last - from + 1, 6).getValues().forEach(function (r) {
+    if (r[3] !== 'supplies') return;
+    var d = {}; try { d = JSON.parse(r[5] || '{}'); } catch (e) { return; }
+    var name = clean_(d.item); if (name && d.request) out[name] = { ts: new Date(r[0]).toISOString(), who: String(r[2] || '') };
+  });
+  return out;
+}
+
+/* ---------- Empty kegs: "Email rep to pick up" (Adam, 12/15) ----------
+ * Sent from the shop account, CC Adam only. One email per supplier every 10 days (checked here, not just on the iPad).
+ * Suppliers who agreed to take empties with the next order get no button; a few have no email on file. */
+var PICKUP = {
+  cc: 'adamh@hunkydoryvinyl.com', days: 10,
+  wait: ['Advintage Distributing', 'Burial Beer Co.', 'Proof Wine & Spirits', 'Flying Machine Brewing'],
+  noEmail: ['Hopfly Brewing', 'Millennium Beverage East', 'Vicious Fishes', 'Longleaf']
+};
+function pkKey_(s) { return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/\b(brewing|brewery|brewers|beer|beverage|company|co|inc|the|distributing|east|group|wine|and|spirits)\b/g, ' ').replace(/[^a-z0-9]/g, ''); }
+function pkSame_(a, b) { a = pkKey_(a); b = pkKey_(b); return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0); }
+/** {supplier, rule:'email'|'wait'|'noemail'|'unknown', to, rep} for a keg's supplier or brewery name. */
+function pickupWho_(name) {
+  if (PICKUP.wait.some(function (w) { return pkSame_(w, name); })) return { supplier: name, rule: 'wait' };
+  if (PICKUP.noEmail.some(function (w) { return pkSame_(w, name); })) return { supplier: name, rule: 'noemail' };
+  var sh = ss_().getSheetByName('Suppliers'), hit = null;
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function (r) { if (!hit && pkSame_(r[0], name)) hit = r; });
+  if (!hit) return { supplier: name, rule: 'unknown' };
+  var c = String(hit[2] || ''), m = c.match(/([^;<>]*)<?\s*([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]+)/i);
+  if (!m) return { supplier: String(hit[0]), rule: 'noemail' };
+  var rep = String(m[1] || '').replace(/[()]/g, '').trim().split(/\s+/)[0] || '';
+  if (/^(sales|orders|info)$/i.test(rep)) rep = '';
+  return { supplier: String(hit[0]), rule: 'email', to: m[2], rep: rep };
+}
+function pickupLast_() {
+  var sh = sheet_(ss_(), 'Log'), last = sh.getLastRow(), out = {};
+  if (last < 2) return out;
+  var from = Math.max(2, last - 2999);
+  sh.getRange(from, 1, last - from + 1, 6).getValues().forEach(function (r) {
+    if (r[3] !== 'pickupmail') return;
+    var d = {}; try { d = JSON.parse(r[5] || '{}'); } catch (e) { return; }
+    if (d.supplier) out[pkKey_(d.supplier)] = { ts: new Date(r[0]).toISOString(), who: String(r[2] || ''), supplier: d.supplier };
+  });
+  return out;
+}
+/** req: {supplier, kegs:[{beer, brewery, size}], send}. Without send it only returns the draft. */
+function pickupMail_(req, who) {
+  var w = pickupWho_(clean_(req.supplier));
+  if (w.rule === 'wait') throw new Error(w.supplier + ' takes empties back with the next order. No email needed.');
+  if (w.rule !== 'email') throw new Error('No email on file for ' + w.supplier + '.');
+  var kegs = (req.kegs || []).slice(0, 40).map(function (k) { return { beer: clean_(k.beer), brewery: clean_(k.brewery), size: clean_(k.size) }; }).filter(function (k) { return k.beer; });
+  if (!kegs.length) throw new Error('No empties to list.');
+  var prev = pickupLast_()[pkKey_(w.supplier)];
+  if (prev) {
+    var left = Math.ceil((new Date(prev.ts).getTime() + PICKUP.days * 864e5 - Date.now()) / 864e5);
+    if (left > 0) return { ok: false, error: 'Already emailed ' + w.supplier + ' on ' + Utilities.formatDate(new Date(prev.ts), 'America/New_York', 'MMM d') + '. You can email again in ' + left + ' day' + (left === 1 ? '' : 's') + '.' };
+  }
+  var n = kegs.length, subject = 'Empty keg' + (n === 1 ? '' : 's') + ' ready for pickup at Hunky Dory Raleigh';
+  var body = 'Hi ' + (w.rep || 'there') + ',\n\n' +
+    'We have ' + n + ' empty keg' + (n === 1 ? '' : 's') + ' from ' + w.supplier + ' ready to go back:\n\n' +
+    kegs.map(function (k) { return '- ' + (k.brewery && pkKey_(k.brewery) !== pkKey_(w.supplier) ? k.brewery + ' ' : '') + k.beer + (k.size ? ' (' + k.size + ' bbl)' : ''); }).join('\n') +
+    '\n\nCould you pick ' + (n === 1 ? 'it' : 'them') + ' up on your next run? We\'re at 1101 East Whitaker Mill Rd, Suite 114 in Raleigh.\n\n' +
+    'Thanks!\n' + (clean_(who) || 'Hunky Dory') + '\nHunky Dory Raleigh';
+  var draft = { to: w.to, cc: PICKUP.cc, subject: subject, body: body, supplier: w.supplier };
+  if (!req.send) return { ok: true, draft: draft };
+  GmailApp.sendEmail(w.to, subject, body, { cc: PICKUP.cc, name: 'Hunky Dory Raleigh' });
+  logEntry_({ task: 'pickupmail', summary: 'Emailed ' + w.supplier + ' to pick up ' + n + ' empty keg' + (n === 1 ? '' : 's'), data: { supplier: w.supplier, to: w.to, kegs: kegs } }, who);
+  return { ok: true, sent: true, draft: draft };
 }
 
 function todayEntries_() {
