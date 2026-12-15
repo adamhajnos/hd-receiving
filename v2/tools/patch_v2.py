@@ -188,3 +188,27 @@ rep2("Customers aren’t connected in this test copy yet.","${S.cust.length?'Pic
 rep2(">No customers yet</h2>",">${S.cust.length?'Customers':'No customers yet'}</h2>")
 rep2("function signOut(err){localStorage.removeItem(PINK);","function signOut(err){localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;")
 open(dst,'w').write(s); print('ok7')
+# ---------- stage 7b: customers load once (cached on the server), Trove on the staff Inventory screen ----------
+s=open(dst).read()
+rep2("""async function loadCust(){try{const j=await api('customers');S.cust=(j.customers||[]).map(c=>({id:c.id,name:c.name||c.email||c.phone||'Square customer',phone:c.phone||'',email:c.email||'',live:1}));S.custLive=Date.now();render()}catch(e){}}""",
+"""let CUST_AT=0,CUST_BUSY=0;S.custLive=0;S.custErr='';
+async function loadCust(force){if(CUST_BUSY||(!force&&CUST_AT&&Date.now()-CUST_AT<4*3600e3&&S.cust.length))return;CUST_BUSY=1;
+ try{const j=await api('customers');const R=j.rows||(j.customers||[]).map(c=>[c.id,c.name,c.phone,c.email]);
+  S.cust=R.map(r=>({id:r[0],name:r[1]||r[3]||r[2]||'Square customer',phone:r[2]||'',email:r[3]||'',live:1}));S.custLive=CUST_AT=Date.now();S.custErr=''}
+ catch(e){S.custErr=/still loading/i.test(e.message)?'Square customers are still loading. Try again in a minute.':'Couldn’t load customers from Square. Tap Refresh to try again.'}
+ CUST_BUSY=0;if(S.tab==='customers')render()}""")
+rep2("loadKegs=async q=>{await Promise.all([_ld(q),loadToday(),loadTrove(),loadCust()])};","loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove()])};")
+rep2("const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{cust:[]})))}catch(e){}};","const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{cust:[],custLive:0,custErr:''})))}catch(e){}};")
+rep2("(S.custLive?`${S.cust.length} customers from Square · view only`:'Loading from Square…')","(S.custLive?`${S.cust.length.toLocaleString()} customers from Square · view only`:S.custErr||'Loading from Square…')")
+rep2("S.custLive?'No Square customers found.':'Loading customers from Square…'","S.custLive?'No Square customers found.':S.custErr||'Loading customers from Square… The first load can take a minute.'")
+rep2("function signOut(err){localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;","function signOut(err){localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;CUST_AT=0;")
+# staff Inventory: show the Trove (and a search of it when a section is tapped)
+rep2("""  <p class="why" style="text-align:center;margin:10px 0 18px">Pick one. It sets the Square category, then you scan or take a photo.</p>
+  <section class="card"><div class="ch"><h2>Recently added</h2>""","""  <p class="why" style="text-align:center;margin:10px 0 18px">Pick one. It sets the Square category, then you scan or take a photo.</p>
+  ${S.iq?`<section class="card"><div class="ch"><h2>${esc(S.iq)}</h2><button class="btn" data-a="iqset" data-v="">Back to all Trove</button></div>${S.trove.filter(t=>LIVE(t)&&(t.artist+' '+t.title+' '+t.where+' '+(t.code||'')).toLowerCase().includes(S.iq.toLowerCase())).map(irow).join('')||'<p class="empty">Nothing here.</p>'}</section>`:troveHome()}
+  <section class="card"><div class="ch"><h2>Recently added</h2>""")
+open(dst,'w').write(s); print('ok7b')
+s=open(dst).read()
+rep2("function clist(L){return L.map(","function clist(L){const more=L.length-60;return L.slice(0,60).map(")
+rep2("""open`:''}</small></button>`}).join('')||'<p class="empty">No one found.</p>'}""","""open`:''}</small></button>`}).join('')+(more>0?`<p class="empty">${more.toLocaleString()} more. Type a name, phone or email to narrow it down.</p>`:'')||'<p class="empty">No one found.</p>'}""")
+open(dst,'w').write(s); print('ok7c')

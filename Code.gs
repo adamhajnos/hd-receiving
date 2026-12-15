@@ -75,7 +75,7 @@ function doPost(e) {
     else if (req.action === 'coverset') out = { ok: true, saved: coverSet_(req.entries) };
     else if (req.action === 'registerlog') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, counts: registerLog_() }; }
     else if (req.action === 'supplystate') out = { ok: true, state: supplyState_() };
-    else if (req.action === 'customers') out = { ok: true, customers: squareCustomers_() };
+    else if (req.action === 'customers') out = { ok: true, rows: squareCustomers_() };
     else if (req.action === 'today') out = { ok: true, entries: todayEntries_(), note: latestNote_() };
     else if (req.action === 'log') { var res = logEntry_(req, who) || {}; out = { ok: true, code: res.code || '', square: res.square || null }; }
     else if (req.action === 'expected') out = { ok: true, lines: expectedLines_(), map: upcMap_() };
@@ -2303,19 +2303,53 @@ function staffMail_(req, who) {
 /** Store credit page: every active Square gift card, grouped by the customer it is linked to, plus loyalty points. Managers only. */
 /** Square customer directory for Backstage v2 (view only). Cached 10 min so screens open fast. */
 function squareCustomers_() {
-  var cache = CacheService.getScriptCache(), hit = cache.get('sqcust');
-  if (hit) return JSON.parse(hit);
-  var out = [], cur = '', n = 0;
-  do {
-    var j = sq_('POST', '/v2/customers/search', { limit: 100, cursor: cur || undefined });
-    (j.customers || []).forEach(function (c) {
-      out.push({ id: c.id, name: ((c.given_name || '') + ' ' + (c.family_name || '')).trim() || c.company_name || '', phone: c.phone_number || '', email: c.email_address || '' });
-    });
-    cur = j.cursor || ''; n++;
-  } while (cur && n < 60);
-  out.sort(function (a, b) { return (a.name || a.email).toLowerCase() < (b.name || b.email).toLowerCase() ? -1 : 1; });
-  try { var txt = JSON.stringify(out); if (txt.length < 95000) cache.put('sqcust', txt, 600); } catch (e) { /* too big to cache */ }
-  return out;
+  // The shop has thousands of Square customers. Pulling them all takes dozens of Square calls, so the list
+  // is kept in the script cache in chunks for 6 hours and rebuilt by warmCustomers (installCustomersTrigger).
+  // Without that, every iPad refresh re-pulled the whole list and Square rate-limited the shop.
+  var cache = CacheService.getScriptCache(), n = +(cache.get('sqc_n') || 0);
+  if (n) {
+    var keys = []; for (var i = 0; i < n; i++) keys.push('sqc_' + i);
+    var got = cache.getAll(keys), rows = [], whole = true;
+    keys.forEach(function (k) { if (got[k]) rows = rows.concat(JSON.parse(got[k])); else whole = false; });
+    if (whole) return rows;
+  }
+  if (cache.get('sqc_busy')) throw new Error('Square customers are still loading. Try again in a minute.');
+  return buildCustomerCache_();
+}
+
+function buildCustomerCache_() {
+  var cache = CacheService.getScriptCache();
+  cache.put('sqc_busy', '1', 300);
+  try {
+    var out = [], cur = '', n = 0;
+    do {
+      var j = null;
+      for (var t = 0; t < 6 && !j; t++) {
+        try { j = sq_('POST', '/v2/customers/search', { limit: 100, cursor: cur || undefined }); }
+        catch (e) { if (!/exceeded the number of requests|RATE_LIMIT/i.test(e.message) || t === 5) throw e; Utilities.sleep(3000 * (t + 1)); }
+      }
+      (j.customers || []).forEach(function (c) {
+        out.push([c.id, ((c.given_name || '') + ' ' + (c.family_name || '')).trim() || c.company_name || '', c.phone_number || '', c.email_address || '']);
+      });
+      cur = j.cursor || ''; n++;
+      if (cur) Utilities.sleep(150);
+    } while (cur && n < 400);
+    out.sort(function (a, b) { var x = (a[1] || a[3]).toLowerCase(), y = (b[1] || b[3]).toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+    var put = {}, k = 0;
+    for (var i = 0; i < out.length; i += 600) put['sqc_' + (k++)] = JSON.stringify(out.slice(i, i + 600));
+    put.sqc_n = String(k); cache.putAll(put, 21600);
+    return out;
+  } finally { cache.remove('sqc_busy'); }
+}
+
+/** Every 4 hours: rebuild the Square customer list so the iPads never wait on (or rate-limit) Square. */
+function warmCustomers() { buildCustomerCache_(); }
+
+/** Run once from the editor. */
+function installCustomersTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'warmCustomers') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('warmCustomers').timeBased().everyHours(4).create();
+  warmCustomers();
 }
 
 function creditList_() {
