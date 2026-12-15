@@ -1381,26 +1381,26 @@ async function loadCust(force){if(CUST_BUSY||(!force&&CUST_AT&&Date.now()-CUST_A
 
 
 /* ---------- Office supplies (from v1 Backstage). Anyone can request; Request greys out for 7 days after the last request. ---------- */
-const SUPL={General:['Clear tape','Blue tape','Sticky notes','Black markers','Pens','Chalk markers','Paper clips'],Register:['Checks','Cash','Change','Money sleeves','Drop-off sheets','Gift cards','Business cards'],Player:['Needle','Gel'],Bathroom:['Toilet paper','Dispenser paper towels','Room spray','Dispenser soap'],Bar:['Cups','Clean rags','Paper towels','Wipes','Acid solution','Soap'],Cleaning:['Multi-purpose cleaner','Duster sleeves','Swiffer pads','Trash bags','Record cleaner ingredients'],Records:['Bags','Outer sleeves','Inner sleeves','XL sleeves','Genre tabs','Price gun labels','Avery 8161 labels'],Shipping:['Packing tape','Printer paper','Padding material','Printer ink']};
+var SUPL={General:['Clear tape','Blue tape','Sticky notes','Black markers','Pens','Chalk markers','Paper clips'],Register:['Checks','Cash','Change','Money sleeves','Drop-off sheets','Gift cards','Business cards'],Player:['Needle','Gel'],Bathroom:['Toilet paper','Dispenser paper towels','Room spray','Dispenser soap'],Bar:['Cups','Clean rags','Paper towels','Wipes','Acid solution','Soap'],Cleaning:['Multi-purpose cleaner','Duster sleeves','Swiffer pads','Trash bags','Record cleaner ingredients'],Records:['Bags','Outer sleeves','Inner sleeves','XL sleeves','Genre tabs','Price gun labels','Avery 8161 labels'],Shipping:['Packing tape','Printer paper','Padding material','Printer ink']};
 S.supOpen=S.supOpen||{};S.supLast=S.supLast||{};
 async function loadSup(){try{const j=await api('supplystate');S.supOpen=j.state||{};S.supLast=j.last||{};if(S.tab==='records')render()}catch(e){}}
-const sDate=ts=>new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric'});
-function supRow(n){const o=S.supOpen[n],l=S.supLast[n],ms=l?Date.now()-new Date(l.ts).getTime():1e15,left=Math.ceil((7*864e5-ms)/864e5),grey=left>0;
+var sDate=ts=>new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function supRow(n){const o=(S.supOpen||{})[n],l=(S.supLast||{})[n],ms=l?Date.now()-new Date(l.ts).getTime():1e15,left=Math.ceil((7*864e5-ms)/864e5),grey=left>0;
  return `<div class="supr"><span><b>${esc(n)}</b>${l?`<small>Requested ${sDate(l.ts)}${l.who?' by '+esc(l.who):''}${o?'':' · restocked'}</small>`:''}</span>${o&&isMgr()?`<button class="lnk" data-a="supdone" data-v="${esc(n)}">Restocked</button>`:''}<button class="btn" data-a="supreq" data-v="${esc(n)}" ${grey?'disabled':''}>${grey?`Requested · again in ${left} day${left===1?'':'s'}`:'Request'}</button></div>`}
-function supHTML(){const nOpen=Object.keys(S.supOpen).length;
+function supHTML(){if(!window.SUPL)return '';const nOpen=Object.keys(S.supOpen||{}).length;
  return `<section class="card" id="supplies" style="margin-top:14px"><div class="ch"><h2>Office supplies</h2><span>${nOpen?nOpen+' requested · ':''}requests go in the evening supplies email</span></div><div class="supg">${Object.keys(SUPL).map(c=>`<div class="suph">${c}</div>${SUPL[c].map(supRow).join('')}`).join('')}</div></section>`}
 A.supgo=()=>{if(S.tab!=='records'){S.tab='records';render()}setTimeout(()=>{const e=document.getElementById('supplies');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},30)};
 A.supreq=async b=>{const n=b.dataset.v;b.disabled=true;try{await api('log',{who:S.person,task:'supplies',summary:'Restock requested: '+n+'. Included in the evening supplies email.',data:{item:n,request:true}});const ts=new Date().toISOString();S.supOpen[n]={ts};S.supLast[n]={ts,who:S.person||''};render();toast(`<b>${esc(n)}</b> requested.`)}catch(e){b.disabled=false;toast('Couldn’t save. Check the wifi and try again.')}};
 A.supdone=async b=>{const n=b.dataset.v;try{await api('log',{who:S.person,task:'supplies',summary:'Restocked: '+n,data:{item:n,cancelled:true}});delete S.supOpen[n];render();toast(`<b>${esc(n)}</b> marked restocked.`)}catch(e){toast('Couldn’t save. Check the wifi and try again.')}};
 
 /* ---------- Empties: Email rep to pick up (shop inbox, CC Adam; once per supplier every 10 days) ---------- */
-const pkKey=s=>String(s||'').toLowerCase().replace(/&/g,'and').replace(/\b(brewing|brewery|brewers|beer|beverage|company|co|inc|the|distributing|east|group|wine|and|spirits)\b/g,' ').replace(/[^a-z0-9]/g,'');
-const pkSame=(a,b)=>{a=pkKey(a);b=pkKey(b);return !!a&&!!b&&(a===b||a.startsWith(b)||b.startsWith(a))};
+var pkKey=s=>String(s||'').toLowerCase().replace(/&/g,'and').replace(/\b(brewing|brewery|brewers|beer|beverage|company|co|inc|the|distributing|east|group|wine|and|spirits)\b/g,' ').replace(/[^a-z0-9]/g,'');
+var pkSame=(a,b)=>{a=pkKey(a);b=pkKey(b);return !!a&&!!b&&(a===b||a.startsWith(b)||b.startsWith(a))};
 S.pk=S.pk||{last:{},who:{}};
 async function loadPick(){const E=S.kegs.filter(k=>k.st==='empty'),sups=[...new Set(E.map(pkSup))];if(!sups.length)return;try{const j=await api('pickupstate',{sups});S.pk={last:j.last||{},who:j.who||{}};if(S.tab==='bar')render()}catch(e){}}
-function pkSup(k){const n=k.sup||k.brew||'Unknown',f=S.kegs.find(x=>x.st==='empty'&&pkKey(x.sup||x.brew||'Unknown')===pkKey(n));return f?(f.sup||f.brew||'Unknown'):n}
-function pkLast(sup){const L=S.pk.last||{};const k=Object.keys(L).find(x=>pkSame(L[x].supplier||x,sup));return k?L[k]:null}
-function pkBtn(sup){const w=(S.pk.who||{})[sup];if(!w)return '<span class="why">Checking…</span>';
+function pkSup(k){if(!window.pkKey)return k.sup||k.brew||'Unknown';const n=k.sup||k.brew||'Unknown',f=S.kegs.find(x=>x.st==='empty'&&pkKey(x.sup||x.brew||'Unknown')===pkKey(n));return f?(f.sup||f.brew||'Unknown'):n}
+function pkLast(sup){const L=(S.pk||{}).last||{};const k=Object.keys(L).find(x=>pkSame(L[x].supplier||x,sup));return k?L[k]:null}
+function pkBtn(sup){const w=((S.pk||{}).who||{})[sup];if(!w)return '<span class="why">Checking…</span>';
  if(w.rule==='wait')return '<span class="why">Takes empties back with the next order</span>';
  if(w.rule!=='email')return '<span class="why">No email on file</span>';
  const l=pkLast(sup),left=l?Math.ceil((10*864e5-(Date.now()-new Date(l.ts).getTime()))/864e5):0;
@@ -1408,7 +1408,7 @@ function pkBtn(sup){const w=(S.pk.who||{})[sup];if(!w)return '<span class="why">
 function empBody(){const E=S.kegs.filter(k=>k.st==='empty');if(!E.length)return '<p class="empty card">No empties waiting.</p>';
  const G={};E.forEach(k=>{const s=pkSup(k);(G[s]=G[s]||[]).push(k)});
  return `<section class="card taps">${Object.keys(G).sort().map(s=>`<div class="pkh"><div><b>${esc(s)}</b><small>${G[s].length} empt${G[s].length===1?'y':'ies'}</small></div>${pkBtn(s)}</div>${G[s].map(k=>`<div class="tr er"><span class="tn q">${ic('keg',16)}</span><div class="tb"><b>${esc(k.name)}</b><small>${esc(k.brew)} · ${k.size}</small><em>Waiting for pickup</em></div><span class="acts"><button class="btn" data-a="kback" data-id="${k.id}">Undo kick</button><button class="btn kb" data-a="kpicked" data-id="${k.id}">Picked up</button></span></div>`).join('')}`).join('')}</section><p style="color:var(--mut);font-size:14px">The email goes from the shop inbox with Adam on CC, and each supplier can be emailed once every 10 days. Tap Picked up when the driver takes the keg. Kicked by mistake? Undo puts it back.</p>`}
-const pkKegs=sup=>S.kegs.filter(k=>k.st==='empty'&&pkSup(k)===sup).map(k=>({beer:k.name,brewery:k.brew,size:k.size}));
+var pkKegs=sup=>S.kegs.filter(k=>k.st==='empty'&&pkSup(k)===sup).map(k=>({beer:k.name,brewery:k.brew,size:k.size}));
 A.pkmail=async b=>{const sup=b.dataset.v;b.disabled=true;
  try{const j=await api('pickupmail',{supplier:sup,kegs:pkKegs(sup)});const d=j.draft;S.pkSup=sup;
   modal(`<h2>Email ${esc(d.supplier)} to pick up</h2><dl class="dl"><dt>From</dt><dd>Shop inbox</dd><dt>To</dt><dd>${esc(d.to)}</dd><dt>CC</dt><dd>${esc(d.cc)}</dd><dt>Subject</dt><dd>${esc(d.subject)}</dd></dl><div class="mailb">${esc(d.body)}</div><p class="why" style="margin-top:8px">You can email ${esc(d.supplier)} once every 10 days.</p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="pksend">Send email</button></div>`)}
