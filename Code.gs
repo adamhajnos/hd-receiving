@@ -82,6 +82,7 @@ function doPost(e) {
     else if (req.action === 'sqprice') out = sqPrice_(req);
     else if (req.action === 'learnupc') out = { ok: true, saved: learnUpc_(req, who) };
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
+    else if (req.action === 'beerinfo') out = { ok: true, info: beerInfo_(req) };
     else if (req.action === 'trovedel') out = { ok: true, removed: deleteTrove_(req, who) };
     else if (req.action === 'troveedit') out = editTrove_(req, who);
     else if (req.action === 'trovemove') out = { ok: true, moved: moveTrove_(req, who) };
@@ -302,6 +303,61 @@ function scanInvoice_(req) {
   var m = txt.match(/\{[\s\S]*\}/);
   if (!m) throw new Error('Could not read the invoice');
   return JSON.parse(m[0]);
+}
+
+/**
+ * Looks up style, ABV, IBU and brewery city for up to 10 kegs using Gemini with Google Search (Untappd first, then the brewery site).
+ * Input req.kegs = [{beer, brewery}]. Returns an array in the same order: {style, abv, ibu, city, sure}. sure=false means a best guess for Adam to check.
+ * Same GEMINI_KEY as invoice scans. Capped at 30 lookups a day.
+ */
+function beerInfo_(req) {
+  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  if (!key) throw new Error('Beer lookup is not set up yet');
+  var list = (req.kegs || []).slice(0, 10).map(function (k) { return { beer: clean_(k && k.beer).slice(0, 80), brewery: clean_(k && k.brewery).slice(0, 80) }; });
+  if (!list.length) return [];
+  var cache = CacheService.getScriptCache(), day = 'infos' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd');
+  var n = Number(cache.get(day) || 0);
+  if (n >= 30) throw new Error('Too many beer lookups today');
+  cache.put(day, String(n + 1), 86400);
+  var prompt = 'Use web search to find details for each of these beers (look on Untappd first, then the brewery website). Return ONLY a JSON array with one object per beer, in the same order: ' +
+    '{"style":string,"abv":number|null,"ibu":number|null,"city":string,"sure":boolean}. ' +
+    'style is written the way Untappd shows it, like "IPA - New England / Hazy" or "Pilsner - German". city is the brewery city and state abbreviation, like "Raleigh, NC". ' +
+    'sure is true only when you found this exact beer from this exact brewery. If you cannot find it, use empty strings, null numbers and sure false. Never invent values. Beers (beer | brewery):\n' +
+    list.map(function (k, i) { return (i + 1) + '. ' + k.beer + ' | ' + k.brewery; }).join('\n');
+  var model = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } })
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Lookup error ' + res.getResponseCode());
+  var cand = (JSON.parse(res.getContentText()).candidates || [])[0] || {};
+  var txt = ((cand.content || {}).parts || []).map(function (c) { return c.text || ''; }).join('');
+  var m = txt.match(/\[[\s\S]*\]/);
+  if (!m) throw new Error('Could not read the lookup');
+  var arr = JSON.parse(m[0]);
+  return list.map(function (k, i) {
+    var o = arr[i] || {}, abv = Number(o.abv), ibu = Number(o.ibu);
+    return { style: clean_(o.style).slice(0, 60), abv: abv > 0 && abv < 30 ? abv : '', ibu: ibu > 0 && ibu < 150 ? ibu : '', city: clean_(o.city).slice(0, 60), sure: o.sure === true };
+  });
+}
+
+/** Run once from the editor: fills blank style / ABV / IBU / city for kegs on deck or on tap. Only blanks are filled; unsure matches are flagged (infoGuess) for a check. */
+function backfillBeerInfo() {
+  var list = kegLoad_(), todo = list.filter(function (k) { return (k.status === 'tap' || k.status === 'deck') && (!k.style || !k.abv || !k.city); }), filled = 0;
+  for (var i = 0; i < todo.length; i += 5) {
+    var chunk = todo.slice(i, i + 5), info = beerInfo_({ kegs: chunk });
+    chunk.forEach(function (k, j) {
+      var o = info[j]; if (!o) return;
+      if (!k.style && o.style) { k.style = o.style; filled++; }
+      if (!k.abv && o.abv) k.abv = String(o.abv);
+      if (!k.ibu && o.ibu) k.ibu = String(o.ibu);
+      if (!k.city && o.city) k.city = o.city;
+      if (!o.sure && (o.style || o.abv)) k.infoGuess = true;
+    });
+  }
+  kegSave_(list, 'backfill', true);
+  Logger.log(todo.length + ' kegs looked up, ' + filled + ' got a style');
 }
 
 /** Prompt for drink (cans) or snack delivery invoices. Returns {supplier, invoice, items:[{product,brand,type,qty,unit}]}. */
