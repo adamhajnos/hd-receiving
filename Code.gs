@@ -1054,6 +1054,11 @@ function troveResetApply_(req, who) {
     var unknown = codes.filter(function (c) { return !known[String(c).trim().toLowerCase()]; }).length;
     if (!kept) throw new Error('None of the scanned codes match the Trove list');
     rg.setValues(rows);
+    // Column J "Scan order": 1 = first record scanned. Records not in this scan are left blank.
+    var pos = {};
+    codes.forEach(function (c, i) { var k = String(c).trim().toLowerCase(); if (!(k in pos)) pos[k] = i + 1; });
+    sh.getRange(1, 10).setValue('Scan order').setFontWeight('bold');
+    sh.getRange(2, 10, rows.length, 1).setValues(rows.map(function (r) { var k = String(r[5] || '').trim().toLowerCase(); return [k && pos[k] ? pos[k] : '']; }));
     var log = ss.getSheetByName('Trove Resets') || ss.insertSheet('Trove Resets');
     if (log.getLastRow() === 0) { log.getRange(1, 1, 1, 6).setValues([['When', 'Who', 'Scanned', 'Removed', 'Brought back', 'Removed records']]).setFontWeight('bold'); log.setFrozenRows(1); }
     log.appendRow([new Date(), clean_(who), codes.length, removed.length, revived, removed.join('; ').slice(0, 45000)]);
