@@ -412,7 +412,7 @@ function seed(){
 let S,UNDO=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.cust)S=blank();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{cust:[]})))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{cust:[],custLive:0,custErr:''})))}catch(e){}};
 const C=id=>S.cust.find(c=>c.id===id)||{name:'?',email:''};
 const first=n=>n.split(' ')[0];
 const uid=p=>p+Math.random().toString(36).slice(2,8);
@@ -572,6 +572,7 @@ function records(){
  if(!isMgr()){const R=S.trove.filter(t=>LIVE(t)&&!t.live).sort((a,b)=>b.at-a.at).slice(0,5);
   return header('Inventory','What are you adding?')+`<div class="tiles">${CATS.map(([k,l,icn])=>`<button class="tile" data-a="addcat" data-v="${k}"><span class="ti">${ic(icn,40,2)}</span><b>${k}</b></button>`).join('')}</div>
   <p class="why" style="text-align:center;margin:10px 0 18px">Pick one. It sets the Square category, then you scan or take a photo.</p>
+  ${S.iq?`<section class="card"><div class="ch"><h2>${esc(S.iq)}</h2><button class="btn" data-a="iqset" data-v="">Back to all Trove</button></div>${S.trove.filter(t=>LIVE(t)&&(t.artist+' '+t.title+' '+t.where+' '+(t.code||'')).toLowerCase().includes(S.iq.toLowerCase())).map(irow).join('')||'<p class="empty">Nothing here.</p>'}</section>`:troveHome()}
   <section class="card"><div class="ch"><h2>Recently added</h2><span>last ${R.length}</span></div>${R.map(t=>`<div class="row srow"><span class="it"><b>${esc(nm(t))}</b><span class="s"><span class="fchip">${sqCat(t)}</span>${MUSIC(t.cat||'Record')&&!['Merch','Snack','Other'].includes(t.kind)?` <span class="fchip">${KINDL[t.kind]}</span>`:''} ${t.price!=null?money(t.price)+(t.where?' · '+esc(t.where):''):'Waiting on Bell for a price'} · ${ago(t.at)} ago</span></span><span class="acts">${t.code?`<button class="btn" data-a="relabel" data-id="${t.id}">Reprint label</button>`:''}<button class="btn" data-a="item" data-id="${t.id}">Fix</button></span></div>`).join('')}</section>
   <p class="why" style="margin-top:10px">Looking for something, or need to hold it for a customer? Use <button class="lnk" data-a="go" data-v="find">Find</button>.</p>`}
  const W=WAITB(),f=S.if||'',q=(S.iq||'').toLowerCase().trim(),LB=(S.labels||[]).length;
@@ -786,15 +787,15 @@ function customers(){
  const L=S.cust.filter(c=>cMatch(c,S.cq||''));
  const c=C(S.sel);
  const showList=S.view!=='phone'||!S.cdet,showDet=S.view!=='phone'||S.cdet;
- return header('Customers',(S.custLive?`${S.cust.length} customers from Square · view only`:'Loading from Square…'))+
+ return header('Customers',(S.custLive?`${S.cust.length.toLocaleString()} customers from Square · view only`:S.custErr||'Loading from Square…'))+
  `<div class="split">${showList?`<div class="stackc"><label class="search">${ic('find',22)}<input id="cq" value="${esc(S.cq||'')}" placeholder="Phone, name or email" inputmode="search" aria-label="Search customers"></label>
  ${dropCard()}<section class="card" id="clist">${clist(L)}</section></div>`:''}
  ${showDet?custDetail(c):''}</div>`;
 }
 function dropCard(){const D=S.drops.filter(d=>!['paid','picked','donated'].includes(d.status)||d.prep);if(!D.length)return '';const lab={logged:'Waiting on Bell for an offer',offered:'Offer emailed, waiting on them',credit:'Picked credit, Bell to issue',cash:'Picked cash, pay at the counter',declined:'Declined, pickup clock running',paid:'Paid'};
  return `<section class="card"><div class="ch"><h2>Drop-offs · ${D.length}</h2><span>open</span></div>${D.map(d=>{const c=C(d.cid);return `<button class="cl" data-a="selc" data-id="${c.id}"><b>${esc(c.name)}</b><span>${d.offer?`<span class="pill">${money(d.offer)}</span>`:''}</span><small>${d.count} records · ${d.prep?'To clean and sleeve':lab[d.status]} · ${ago(d.at)} ago${d.flag?` · ${d.flag} priced $20+`:''}</small></button>`}).join('')}</section>`}
-function clist(L){return L.map(x=>{const open=S.reqs.filter(r=>r.cid===x.id&&!['picked','closed'].includes(r.stage)).length+S.drops.filter(d=>d.cid===x.id&&['logged','offered','credit','cash','declined'].includes(d.status)).length;return `<button class="cl" data-a="selc" data-id="${x.id}" ${x.id===S.sel?'aria-current="true"':''}><b>${esc(x.name)}</b><span>${x.credit?`<span class="pill ok">${money(x.credit)} credit</span>`:''}</span><small>${esc(x.phone||'No phone')}${x.email?'':' · no email'}${open?` · ${open} open`:''}</small></button>`}).join('')||'<p class="empty">No one found.</p>'}
-function custDetail(c){if(!S.cust.length||!S.cust.some(x=>x.id===c.id))return `<section class="card" style="padding:22px"><h2 style="font-weight:800;font-size:20px">${S.cust.length?'Customers':'No customers yet'}</h2><p style="color:var(--mut);margin-top:6px">${S.cust.length?'Pick someone from the list.':S.custLive?'No Square customers found.':'Loading customers from Square…'}</p></section>`;
+function clist(L){const more=L.length-60;return L.slice(0,60).map(x=>{const open=S.reqs.filter(r=>r.cid===x.id&&!['picked','closed'].includes(r.stage)).length+S.drops.filter(d=>d.cid===x.id&&['logged','offered','credit','cash','declined'].includes(d.status)).length;return `<button class="cl" data-a="selc" data-id="${x.id}" ${x.id===S.sel?'aria-current="true"':''}><b>${esc(x.name)}</b><span>${x.credit?`<span class="pill ok">${money(x.credit)} credit</span>`:''}</span><small>${esc(x.phone||'No phone')}${x.email?'':' · no email'}${open?` · ${open} open`:''}</small></button>`}).join('')+(more>0?`<p class="empty">${more.toLocaleString()} more. Type a name, phone or email to narrow it down.</p>`:'')||'<p class="empty">No one found.</p>'}
+function custDetail(c){if(!S.cust.length||!S.cust.some(x=>x.id===c.id))return `<section class="card" style="padding:22px"><h2 style="font-weight:800;font-size:20px">${S.cust.length?'Customers':'No customers yet'}</h2><p style="color:var(--mut);margin-top:6px">${S.cust.length?'Pick someone from the list.':S.custLive?'No Square customers found.':S.custErr||'Loading customers from Square… The first load can take a minute.'}</p></section>`;
  const R=S.reqs.filter(r=>r.cid===c.id),D=S.drops.filter(d=>d.cid===c.id);
  const stage={requested:['Requested','w'],ordered:['Ordered','o'],emailed:["Emailed: it's in",'ok'],picked:['Picked up',''],closed:['Closed','']};
  const dst={logged:['Waiting on Bell','o'],offered:['Offer sent','w'],credit:['Credit to issue','o'],cash:['Cash to pay','w'],paid:['Paid','ok'],declined:['Pickup clock','l'],picked:['Picked up',''],donated:['Donated','']};
@@ -1277,7 +1278,7 @@ function mapKeg(k,i){const st=k.status==='tap'?'tap':k.status==='deck'?'deck':k.
 function setLive(msg){const n=document.getElementById('livemsg');if(n)n.textContent=msg}
 var loadKegs=async function(quiet){try{const j=await api('kegload');S.raw=j.list||[];applyRaw(S.raw);const L=S.kegs;S.sent=[];S.kegsLive=Date.now();save();render();setLive(`Real data only. Bar (${L.filter(k=>k.st==='tap').length} on tap) saves to the Ops Log and Square. Today and Trove are view only. Other screens start empty.`);if(!quiet)toast('Refreshed from the Ops Log.')}
  catch(e){if(/PIN/i.test(e.message)){signOut('Your PIN didn’t work. Try again.');return}setLive('Couldn’t reach the Ops Log (check the wifi). Tap Refresh to try again.')}}
-function signOut(err){localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;document.getElementById('pine').textContent=err||'';document.getElementById('pin').classList.add('on');setTimeout(()=>document.getElementById('pini').focus(),50)}
+function signOut(err){localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;CUST_AT=0;document.getElementById('pine').textContent=err||'';document.getElementById('pin').classList.add('on');setTimeout(()=>document.getElementById('pini').focus(),50)}
 document.getElementById('pinf').addEventListener('submit',async e=>{e.preventDefault();const p=document.getElementById('pini').value.trim(),er=document.getElementById('pine');er.textContent='Checking…';
  try{const j=await api('login',{pin:p});if(j.first){er.textContent='Set up your PIN in the regular Backstage first.';return}localStorage.setItem(PINK,p);document.getElementById('pini').value='';er.textContent='';document.getElementById('pin').classList.remove('on');
   if(j.name){S.person=j.name;S.pperson=j.name}S.role=j.role==='manager'?'manager':'staff';save();render();loadKegs(true)}
@@ -1368,9 +1369,14 @@ function troveHome(){const L=S.trove.filter(t=>t.live);if(!L.length)return '';co
 
 
 /* ---------- Customers: Square customer list, view only. Loaded after sign-in, kept in memory only. ---------- */
-async function loadCust(){try{const j=await api('customers');S.cust=(j.customers||[]).map(c=>({id:c.id,name:c.name||c.email||c.phone||'Square customer',phone:c.phone||'',email:c.email||'',live:1}));S.custLive=Date.now();render()}catch(e){}}
+let CUST_AT=0,CUST_BUSY=0;S.custLive=0;S.custErr='';
+async function loadCust(force){if(CUST_BUSY||(!force&&CUST_AT&&Date.now()-CUST_AT<4*3600e3&&S.cust.length))return;CUST_BUSY=1;
+ try{const j=await api('customers');const R=j.rows||(j.customers||[]).map(c=>[c.id,c.name,c.phone,c.email]);
+  S.cust=R.map(r=>({id:r[0],name:r[1]||r[3]||r[2]||'Square customer',phone:r[2]||'',email:r[3]||'',live:1}));S.custLive=CUST_AT=Date.now();S.custErr=''}
+ catch(e){S.custErr=/still loading/i.test(e.message)?'Square customers are still loading. Try again in a minute.':'Couldn’t load customers from Square. Tap Refresh to try again.'}
+ CUST_BUSY=0;if(S.tab==='customers')render()}
 
-const _ld=loadKegs;loadKegs=async q=>{await Promise.all([_ld(q),loadToday(),loadTrove(),loadCust()])};
+const _ld=loadKegs;loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove()])};
 A.reload=()=>loadKegs(false);
 A.signout=()=>signOut('');
 const _reset=A.reset;A.reset=()=>{_reset();if(localStorage.getItem(PINK))loadKegs(true)};
