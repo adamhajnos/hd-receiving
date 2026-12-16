@@ -203,6 +203,49 @@ label.f textarea{padding:12px 14px;min-height:80px}
 #pin button{min-height:60px;border-radius:14px;border:0;background:var(--or);color:#141414;font-weight:800;font-size:19px}
 #pin p{color:#D9D9D6}#pin .err{color:#FF8A4C;font-weight:700;min-height:1.4em}
 [data-a=simmenu],[data-a=fasamp],[data-a=usamp],[data-a=bksim],[data-a=mrslip],[data-a=mrsimimg],[data-a=scan],[data-a=badscan],[data-a=isold],.sbx{display:none!important}
+/* Print labels page */
+.lbwrap{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start}
+@media (max-width:1000px){.lbwrap{grid-template-columns:1fr}}
+.lbright{display:flex;flex-direction:column;gap:14px}
+.lbsheet{border:1.5px solid var(--bd);border-radius:12px;background:#FAFAF8;padding:8px}
+.lbedge{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:center;padding:2px 0 6px}
+.lbsheet .lbedge:last-child{padding:6px 0 0}
+.lbgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lbc{min-height:60px;border-radius:8px;border:1.5px dashed #BDBDB8;background:#fff;display:flex;align-items:center;gap:8px;padding:6px 10px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;overflow:hidden}
+.lbc i{font-style:normal;font-size:12px;font-weight:700;color:var(--mut);min-width:18px}
+.lbc.add span{font-weight:700;color:var(--or2)}
+.lbc.add:active{background:var(--orbg)}
+.lbc.used{background:#ECECE9;border-style:solid;border-color:#ECECE9;cursor:default}.lbc.used span{color:var(--mut);text-decoration:line-through}
+.lbc.pick{border-style:solid;border-color:var(--or)}.lbc.pick span{font-weight:700}.lbc.pick.used{border-color:#CFCFCB;cursor:pointer}
+.lbc.on{border:1.5px solid var(--ok);background:var(--okbg);justify-content:space-between}
+.lbct{min-width:0;display:flex;flex-direction:column}.lbct b,.lbct small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbct b{font-size:14px}.lbct small{font-size:12px;color:var(--mut)}
+.lbcr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.lbcr em{font-style:normal;font-weight:800;font-size:15px}.lbcr small{font-size:11px;color:var(--mut)}
+.lbcb{width:84px;height:16px;fill:#141414;display:block}
+.lbsh{font-size:15px;font-weight:800;margin:14px 0 8px}
+.lbsm{margin-top:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.lbprev{padding:12px;border-radius:12px;background:#F2EEE6;overflow-x:auto;display:flex;justify-content:center}
+.lbgo{width:100%;min-height:60px;font-size:18px;margin-top:12px}
+.lbright .box{display:flex;flex-direction:column;gap:6px;margin-top:12px;color:var(--ink)}.lbright .box a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
+.lbright .lbok{background:var(--okbg)}.lbright .lberr{background:#FBE9E7}
+.lbcalr{display:flex;align-items:center;gap:10px;margin:8px 0}.lbcalr span{flex:1;font-size:16px}.lbcalr b{min-width:72px;text-align:center}.lbcalr .btn{min-width:56px}
+.lbhow{margin:0 0 12px;padding-left:20px;line-height:1.55;font-size:15px}
+.lbres{max-height:46vh;overflow:auto;margin-top:10px}
+.lbquick{display:flex;gap:8px;flex-wrap:wrap}
+/* the label itself, real size (same layout as the regular Backstage) */
+.plb{width:4in;height:1in;flex:none;box-sizing:border-box;padding:.06in .09in;display:flex;gap:.07in;background:#fff;color:#111;font-family:Inter,Helvetica,Arial,sans-serif;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:3px}
+.plb .llogo{height:.4in;width:auto;flex:none;align-self:center}
+.plb .lt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.plb .lh{font-weight:700;font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase;min-height:.1in}
+.plb .la{font-size:10.5pt;font-weight:800;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.plb .ll{font-size:9pt;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plb .ln{font-size:7.5pt;font-style:italic;color:#444;height:.11in;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plb .lr{flex:none;width:1.6in;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between}
+.plb .lp{font-size:20pt;font-weight:800;line-height:1}
+.plb .lbars{width:1.6in;height:.4in;fill:#000;display:block}
+.plb .lc{font-size:6.5pt;letter-spacing:.06em;align-self:center}
+.plb.big{align-items:center;gap:.12in;padding:.05in .1in}.plb.big .bt{flex:none;width:1.05in;font-weight:900;font-size:34pt;line-height:.95;text-transform:uppercase}.plb.big .bt.sm{font-size:19pt;line-height:1}
+.plb.big .bb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.plb.big .lbars{width:100%;height:.62in}
+.plb.blank{align-items:center;justify-content:center;color:#999;font-size:14px;border:1px dashed #ccc;box-shadow:none}
 </style>
 </head>
 <body>
@@ -237,7 +280,7 @@ const I={
  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
  note:'<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',arrow:'<path d="M9 5l7 7-7 7"/>'
 };
-I.book='<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/>';I.clip='<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>';
+I.labels='<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>';I.book='<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/>';I.clip='<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>';
 const ic=(n,s=22,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" aria-hidden="true">${I[n]}</svg>`;
 
 const CAT=[
@@ -472,7 +515,7 @@ const waitCust=()=>S.drops.filter(d=>d.status==='offered');
 const onOrder=()=>S.reqs.filter(r=>r.stage==='ordered');
 
 /* views */
-const NAV=[['today','Today'],['find','Find'],['records','Inventory'],['customers','Customers'],['bar','Bar'],['shop','Shop'],['help','Help']];
+const NAV=[['today','Today'],['find','Find'],['records','Inventory'],['labels','Labels'],['customers','Customers'],['bar','Bar'],['shop','Shop'],['help','Help']];
 function render(){
  tick();save();
  document.querySelectorAll('[data-a=view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));document.querySelectorAll('[data-a=role]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===(S.role||'staff'));});document.getElementById('rolesg').style.display=S.view==='phone'?'none':'';
@@ -484,7 +527,7 @@ function render(){
 }
 function ipad(){
  const n=needs().length,b=bell().length;
- const main=S.tab==='req'?reqFlow():({today,find,records,customers,bar,shop,recv,help,arecv}[S.tab])();
+ const main=S.tab==='req'?reqFlow():({today,find,records,customers,bar,shop,recv,help,arecv,labels:lbPage}[S.tab]||today)();
  return `<div class="app"><nav class="rail" aria-label="Main">
  <div class="logo"><div class="hd">HD</div><div class="lbl ab" style="font-size:17px;line-height:1.05;color:#F6F6F5">Back<br>stage</div></div>
  ${NAV.map(([k,l])=>`<button class="nav" data-a="go" data-v="${k}" ${S.tab===k?'aria-current="page"':''} aria-label="${l}">${ic(k==='records'?'rec':k==='customers'?'cust':k)}<span class="lbl">${l}</span>${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='records'&&isMgr()&&WAITB().length?`<span class="n g">${WAITB().length}</span>`:''}</button>`).join('')}
@@ -577,7 +620,7 @@ function records(){
   <section class="card"><div class="ch"><h2>Recently added</h2><span>last ${R.length}</span></div>${R.map(t=>`<div class="row srow"><span class="it"><b>${esc(nm(t))}</b><span class="s"><span class="fchip">${sqCat(t)}</span>${MUSIC(t.cat||'Record')&&!['Merch','Snack','Other'].includes(t.kind)?` <span class="fchip">${KINDL[t.kind]}</span>`:''} ${t.price!=null?money(t.price)+(t.where?' · '+esc(t.where):''):'Waiting on Bell for a price'} · ${ago(t.at)} ago</span></span><span class="acts">${t.code?`<button class="btn" data-a="relabel" data-id="${t.id}">Reprint label</button>`:''}<button class="btn" data-a="item" data-id="${t.id}">Fix</button></span></div>`).join('')}</section>
   <p class="why" style="margin-top:10px">Looking for something, or need to hold it for a customer? Use <button class="lnk" data-a="go" data-v="find">Find</button>.</p>${supHTML()}`}
  const W=WAITB(),f=S.if||'',q=(S.iq||'').toLowerCase().trim(),LB=(S.labels||[]).length;
- const right=`${LB?`<button class="btn" data-a="labels">Print labels · ${LB}</button>`:''}<button class="btn gl" data-a="recv">${ic('keg',18)}Beer</button><button class="btn gl" data-a="supgo">${ic('clip',18)}Supplies</button><button class="btn" data-a="ubulk">Bulk add used</button><button class="btn p" data-a="arecvgo">+ Add stock</button>`;
+ const right=`<button class="btn gl" data-a="go" data-v="labels">${ic('labels',18)}Print labels${lbCount()?' · '+lbCount():''}</button><button class="btn gl" data-a="recv">${ic('keg',18)}Beer</button><button class="btn gl" data-a="supgo">${ic('clip',18)}Supplies</button><button class="btn" data-a="ubulk">Bulk add used</button><button class="btn p" data-a="arecvgo">+ Add stock</button>`;
  const chips=[['','Home'],['waiting',`Waiting on Bell · ${W.length}`],['floor','On the floor'],['hold','On hold'],['sold','Sold']];
  let body;
  if(q||f){const L=S.trove.filter(t=>(f?t.st===f:LIVE(t)||t.st==='sold')&&(!q||(t.artist+' '+t.title+' '+t.where+' '+(t.code||'')+' '+KINDL[t.kind]).toLowerCase().includes(q)||sameRec(t,{artist:q,title:t.title,fmt:t.fmt}))).sort((a,b)=>f==='waiting'?a.at-b.at:b.at-a.at);
@@ -1369,6 +1412,165 @@ const _item=A.item;A.item=b=>{const t=S.trove.find(x=>x.id===b.dataset.id);if(!t
  modal(`<h2>${esc(t.title||t.artist)}</h2><p style="font-size:19px">${esc(t.artist)}</p><dl class="dl"><dt>Code</dt><dd>${esc(t.code)}</dd><dt>Price</dt><dd>${t.price!=null?money(t.price):'No price'}</dd><dt>Where</dt><dd>${esc(t.where)}</dd><dt>Status</dt><dd>${esc(t.trst)}</dd>${t.genre?`<dt>Genre</dt><dd>${esc(t.genre)}</dd>`:''}${t.listed?`<dt>Listed on</dt><dd>${esc(t.listed)}</dd>`:''}</dl><p class="why">From the Trove tab, as of the last scan. Edit, move or remove it in the regular Backstage for now.</p><div class="x"><button class="btn p" data-a="close">Done</button></div>`)};
 function troveHome(){const L=S.trove.filter(t=>t.live);if(!L.length)return '';const G={};L.forEach(t=>{(G[t.where]=G[t.where]||[]).push(t)});const tot=L.reduce((a,t)=>a+(t.price||0),0);
  return `<section class="card"><div class="ch"><h2>Trove · ${L.length}</h2><span>${money(tot)} on the tags · from the last full scan</span></div>${Object.keys(G).map(w=>`<button class="row irow" data-a="iqset" data-v="${esc(w)}"><span class="cov" aria-hidden="true" style="background:#E9D9B8">${G[w].length}</span><span class="it"><b>${esc(w)}</b><span class="s">${G[w].length} record${G[w].length>1?'s':''} · ${money(G[w].reduce((a,t)=>a+(t.price||0),0))}</span></span><b>›</b></button>`).join('')}</section>`}
+
+
+/* ---------- Print labels: one queue shared with the regular Backstage (same iPad storage: hd.printq, hd.printstart, hd.pcal2).
+   Avery 8161 sheets (1" x 4", 2 across x 10 down). Tap an empty sticker to search and add; product screens with a barcode get "Add to print queue".
+   Only function declarations here: the app can reopen straight onto this page before this part of the file has run. ---------- */
+function lbLS(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function lbSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function lbQ(){const q=lbLS('hd.printq',[]);return Array.isArray(q)?q.filter(Boolean):[]}
+function lbStart(){return Math.min(19,Math.max(0,+lbLS('hd.printstart',0)||0))}
+function lbSt(){return window.__hdlb||(window.__hdlb={url:'',err:'',printed:false,startMode:false,sq:{},sqBusy:'',sqErr:''})}
+function lbCount(){return lbQ().length}
+function lbKey(r){return r.code?'c:'+r.code:'t:'+(r.artist||'')+'|'+(r.title||'')}
+function lbN(r){const k=lbKey(r);return lbQ().filter(x=>lbKey(x)===k).length}
+function lbAdd(r){const q=lbQ();q.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),code:r.code||'',artist:r.artist||'',title:r.title||'',genre:r.genre||'',price:r.price===0||r.price?r.price:'',notes:r.notes||'',big:r.big||''});lbSet('hd.printq',q);lbSt().printed=false;return q.length}
+function lbFromTrove(t){return {code:t.code||'',artist:t.artist||'',title:t.title||'',genre:t.genre||'',price:t.price,notes:''}}
+function lbFromSq(x){let a=x.name||'',t=x.variation||'';const m=a.match(/^(.+?)\s*(?::|\s-\s)\s*(.+)$/);if(m){a=m[1];t=m[2]+(x.variation?' ('+x.variation+')':'')}return {code:x.upc||x.sku||'',artist:a,title:t,genre:'',price:x.price,notes:''}}
+function lbMoney(p){return p===0||p?'$'+Number(p).toLocaleString('en-US',{maximumFractionDigits:2}):''}
+
+/* Code 128 barcode (same as the regular Backstage, so both print identical labels) */
+function lbC128(){return window.__hdc128||(window.__hdc128="11011001100 11001101100 11001100110 10010011000 10010001100 10001001100 10011001000 10011000100 10001100100 11001001000 11001000100 11000100100 10110011100 10011011100 10011001110 10111001100 10011101100 10011100110 11001110010 11001011100 11001001110 11011100100 11001110100 11101101110 11101001100 11100101100 11100100110 11101100100 11100110100 11100110010 11011011000 11011000110 11000110110 10100011000 10001011000 10001000110 10110001000 10001101000 10001100010 11010001000 11000101000 11000100010 10110111000 10110001110 10001101110 10111011000 10111000110 10001110110 11101110110 11010001110 11000101110 11011101000 11011100010 11011101110 11101011000 11101000110 11100010110 11101101000 11101100010 11100011010 11101111010 11001000010 11110001010 10100110000 10100001100 10010110000 10010000110 10000101100 10000100110 10110010000 10110000100 10011010000 10011000010 10000110100 10000110010 11000010010 11001010000 11110111010 11000010100 10001111010 10100111100 10010111100 10010011110 10111100100 10011110100 10011110010 11110100100 11110010100 11110010010 11011011110 11011110110 11110110110 10101111000 10100011110 10001011110 10111101000 10111100010 11110101000 11110100010 10111011110 10111101110 11101011110 11110101110 11010000100 11010010000 11010011100".split(' '))}
+function lbCode128(s){const C=lbC128();s=String(s);const sym=[];
+ if(/^\d{4,}$/.test(s)){let i=0;if(s.length%2){sym.push(104,s.charCodeAt(0)-32,99);i=1}else sym.push(105);for(;i<s.length;i+=2)sym.push(parseInt(s.substr(i,2),10))}
+ else{sym.push(104);for(let i=0;i<s.length;i++){const v=s.charCodeAt(i)-32;if(v<0||v>95)continue;sym.push(v)}}
+ let sum=sym[0],bits='';sym.forEach((v,i)=>{bits+=C[v];if(i)sum+=v*i});return bits+C[sum%103]+'1100011101011'}
+function lbBars(s,cls){const b=lbCode128(s);let out='';for(let i=0;i<b.length;){if(b[i]==='1'){let j=i;while(j<b.length&&b[j]==='1')j++;out+=`<rect x="${i}" y="0" width="${j-i}" height="1"/>`;i=j}else i++}
+ return `<svg class="${cls||'lbars'}" xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 ${b.length+20} 1" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`}
+/* Full-size label (1" x 4"), as it prints */
+function lbLabel(r){if(!r)return '<div class="plb blank"><span>No labels yet</span></div>';
+ if(r.big)return `<div class="plb big"><div class="bt${r.big.length>3?' sm':''}">${esc(r.big).replace(' ','<br>')}</div><div class="bb">${lbBars(r.code)}<div class="lc">${esc(r.code)}</div></div></div>`;
+ return `<div class="plb"><img class="llogo" src="../logo.svg" alt=""><div class="lt"><div class="lh">${esc(r.genre||'')}</div><div class="la">${esc(r.artist)}</div><div class="ll">${esc(r.title)}</div><div class="ln">${esc(r.notes||'')}</div></div><div class="lr"><div class="lp">${esc(lbMoney(r.price))}</div>${r.code?lbBars(r.code)+`<div class="lc">${esc(r.code)}</div>`:'<div class="lc">No barcode</div>'}</div></div>`}
+
+/* ---------- the page ---------- */
+function lbPage(){
+ lbLogo();const L=lbSt(),q=lbQ(),start=lbStart(),n=q.length,slots=Array(start).fill(null).concat(q),sheets=Math.max(1,Math.ceil(slots.length/20)||1);
+ const cell=(k,sheet)=>{const g=sheet*20+k,used=sheet===0&&k<start,r=used?null:slots[g];
+  if(L.startMode&&sheet===0)return `<button class="lbc ${k<start?'used':''} pick" data-a="lbstart" data-v="${k}" aria-label="Start on sticker ${k+1}"><i>${k+1}</i><span>${k<start?'Peeled':'Start here'}</span></button>`;
+  if(used)return `<div class="lbc used" aria-label="Sticker ${k+1}, already used"><i>${k+1}</i><span>Used</span></div>`;
+  if(r)return `<button class="lbc on" data-a="lbcell" data-v="${g-start}" aria-label="Sticker ${k+1}: ${esc(r.artist)} ${esc(r.title)}. Tap to see or remove"><span class="lbct"><b>${esc(r.big||r.artist||r.title)}</b><small>${esc(r.big?'Register barcode':r.title)}</small></span><span class="lbcr"><em>${esc(lbMoney(r.price))}</em>${r.code?lbBars(r.code,'lbcb'):'<small>no barcode</small>'}</span></button>`;
+  return `<button class="lbc add" data-a="lbfind" aria-label="Sticker ${k+1}, empty. Add a product"><i>${k+1}</i><span>+ Add a product</span></button>`};
+ const sheetHTML=s=>`<div class="lbsheet"><div class="lbedge">▲ Top of sheet</div><div class="lbgrid">${Array.from({length:20},(_,k)=>cell(k,s)).join('')}</div><div class="lbedge">▼ Bottom</div></div>`;
+ const right=`<button class="btn" data-a="lbfind">+ Add a product</button>${n?`<button class="btn" data-a="lbwipe">Clear queue</button>`:''}`;
+ return header('Print labels',`${n?n+' label'+(n===1?'':'s')+' waiting':'Nothing waiting'} · Avery 8161, 1″ × 4″, 20 per sheet`,right)+
+ `<div class="lbwrap"><section class="card lbleft"><div class="ch"><h2>${sheets>1?'Sheet 1 of '+sheets:'The sheet'}</h2><span>${L.startMode?'Tap the first sticker still on your sheet':'Tap an empty sticker to add a product. Labels fill in order.'}</span></div>
+  <div style="padding:0 14px 14px">${sheetHTML(0)}${Array.from({length:sheets-1},(_,i)=>`<h3 class="lbsh">Sheet ${i+2}</h3>${sheetHTML(i+1)}`).join('')}
+  <div class="lbsm">${L.startMode?`<button class="btn p" data-a="lbmode">Done</button>`:`<button class="lnk" data-a="lbmode">Sheet already partly used? ${start?'Starting on sticker '+(start+1)+'. Change':'Pick where to start'}</button>${start?` <button class="lnk" data-a="lbstart" data-v="0">Fresh sheet</button>`:''}`}</div></div></section>
+ <div class="lbright"><section class="card" style="padding:14px 16px"><h2 style="font-size:17px;font-weight:800;margin-bottom:10px">Preview${n?' · first label':''}</h2><div class="lbprev">${lbLabel(q[0])}</div>
+  <button class="btn p lbgo" data-a="lbprint" ${n?'':'disabled'}>${n?`Print ${n} label${n===1?'':'s'}${sheets>1?' ('+sheets+' sheets)':''}`:'Nothing to print'}</button>
+  ${L.printed&&n?`<div class="box lbok"><b>Sent to the printer?</b><span>If they came out right, clear the queue. The start spot moves to the next empty sticker.</span><button class="btn p" data-a="lbdone">Clear queue, move start spot</button></div>`:''}
+  ${L.url||L.err?`<div class="box ${L.err?'lberr':''}"><b>${esc(L.err||'PDF ready')}</b><span>If nothing opened, open the PDF, then Share › Print.</span>${L.url?`<a class="btn" href="${esc(L.url)}" target="_blank" rel="noopener">Open the PDF</a>`:''}</div>`:''}
+  <p class="why" style="margin-top:10px">Prints as a PDF on Letter paper. In the print dialog: actual size (100%), no headers.</p></section>
+  ${lbCalHTML()}
+  <section class="card hw"><details><summary>How to load and print</summary><ol class="lbhow"><li><b>Labels:</b> Avery 8161, 20 per sheet, 2 across by 10 down, each 1″ × 4″.</li><li><b>Load:</b> the label side is the side that prints. Check the paper icon on the printer tray.</li><li><b>Test first:</b> print the alignment test on plain paper and hold it behind a label sheet up to the light.</li><li><b>Partly used sheet:</b> tap “Pick where to start” and tap the first sticker still on the sheet.</li><li><b>After printing:</b> tap “Clear queue” so the next print starts on the next empty sticker.</li></ol></details></section></div></div>`}
+
+/* printer alignment (shared with the regular Backstage) */
+function lbCal(){return Object.assign({s:100,x:0,y:0,r:1},lbLS('hd.pcal2',{}))}
+function lbCalHTML(){const c=lbCal(),b=(k,d,t)=>`<button class="btn" data-a="lbcal" data-k="${k}" data-d="${d}" aria-label="${k} ${t}">${t}</button>`,row=(l,k,v,st)=>`<div class="lbcalr"><span>${l}</span>${b(k,-st,'−')}<b>${v}</b>${b(k,st,'+')}</div>`;
+ return `<section class="card hw"><details id="lbcald" ${lbSt().calOpen?'open':''}><summary>Printer alignment</summary><p class="why">Only if labels print too big or off the stickers. These settings are shared with the regular Backstage.</p>
+ ${row('Size','s',c.s+'%',1)}${row('Move right','x',c.x.toFixed(2)+'″',.02)}${row('Move down','y',c.y.toFixed(2)+'″',.02)}
+ <div class="lbcalr"><span>Print upside down (this printer needs it)</span><button class="btn ${c.r?'p':''}" data-a="lbrot">${c.r?'On':'Off'}</button></div>
+ <div class="lbcalr"><button class="btn" data-a="lbtest">Print alignment test</button><button class="lnk" data-a="lbcalreset">Reset</button></div></details></section>`}
+
+/* ---------- search (Trove now; Square items once the Apps Script has labelsearch) ---------- */
+function lbFind(){const L=lbSt();L.fq='';modal(`<h2>Add a label</h2><label class="search">${ic('find',22)}<input id="lbq" placeholder="Artist, title, Trove code or barcode" autocomplete="off" aria-label="Search products"></label><div id="lbres" class="lbres">${lbRes()}</div>
+ <p class="why" style="margin-top:10px">Register labels (no product, staff type the price at the register):</p><div class="lbquick"><button class="btn" data-a="lbreg" data-v="used">+ Used record</button><button class="btn" data-a="lbreg" data-v="cd">+ CD</button></div>
+ <div class="x"><button class="btn p" data-a="close">Done</button></div>`,true);
+ const i=document.getElementById('lbq');i.addEventListener('input',()=>{L.fq=i.value;lbDraw();clearTimeout(L.t);L.t=setTimeout(()=>lbSq(i.value),350)})}
+function lbDraw(){const r=document.getElementById('lbres');if(r)r.innerHTML=lbRes()}
+function lbRes(){const L=lbSt(),raw=(L.fq||'').trim(),q=raw.toLowerCase().split(/\s+/).filter(Boolean);
+ if(!q.length)return '<p class="why" style="padding:10px 2px">Type to search the Trove and Square.</p>';
+ const T=(S.trove||[]).filter(t=>t.code&&q.every(w=>(t.artist+' '+t.title+' '+t.code+' '+(t.genre||'')).toLowerCase().includes(w))).slice(0,8);
+ const row=(r,src,key,sub)=>{const n=lbN(r);return `<div class="row srow"><span class="it"><b>${esc(r.artist)}${r.title?', '+esc(r.title):''}</b><span class="s"><span class="fchip">${src}</span> ${esc(sub)}</span></span><span class="acts"><b style="font-size:17px">${esc(lbMoney(r.price))}</b><button class="btn ${n?'':'p'}" data-a="lbadd" data-src="${src==='Trove'?'trove':'sq'}" data-id="${esc(key)}">${n?'✓ Added'+(n>1?' ×'+n:'')+' · again':'+ Add'}</button></span></div>`};
+ let h=T.map(t=>row(lbFromTrove(t),'Trove',t.id,t.code+(t.where?' · '+t.where:''))).join('');
+ const sq=L.sq[raw.toLowerCase()];
+ if(sq&&sq.length)h+=sq.map((x,i)=>row(lbFromSq(x),'Square',raw.toLowerCase()+'|'+i,(x.upc||x.sku)?'Barcode '+(x.upc||x.sku):'No barcode in Square')).join('');
+ if(L.sqBusy===raw.toLowerCase())h+='<p class="why" style="padding:8px 2px">Searching Square…</p>';
+ else if(L.sqErr)h+=`<p class="why" style="padding:8px 2px">${esc(L.sqErr)}</p>`;
+ return h||'<p class="why" style="padding:10px 2px">No match.</p>'}
+async function lbSq(v){const L=lbSt(),k=String(v||'').trim().toLowerCase();if(k.length<2||L.sq[k])return lbDraw();
+ L.sqBusy=k;L.sqErr='';lbDraw();
+ try{const j=await api('labelsearch',{q:k});L.sq[k]=j.items||[];if(j.noToken)L.sqErr='Square isn’t connected, so only the Trove is searched.'}
+ catch(e){L.sqErr=/unknown action/i.test(e.message||'')?'Square search turns on after the next Apps Script update. Trove records work now.':'Couldn’t search Square. Check the wifi.'}
+ if(L.sqBusy===k)L.sqBusy='';lbDraw()}
+
+/* ---------- PDF (true Letter size, so the iPad prints labels at real size) ---------- */
+function lbLogo(){const L=lbSt();if(L.logo!==undefined)return;L.logo=null;const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=252;c.height=Math.round(252*131.46/126);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const d=atob(c.toDataURL('image/jpeg',.92).split(',')[1]);const u=new Uint8Array(d.length);for(let i=0;i<d.length;i++)u[i]=d.charCodeAt(i);L.logo={u,w:c.width,h:c.height}}catch(e){L.logo=null}};im.src='../logo.svg'}
+function lbTw(str,font,size){const L=lbSt();L.mc=L.mc||document.createElement('canvas').getContext('2d');L.mc.font=font+' '+size+'px Helvetica, Arial, sans-serif';return L.mc.measureText(str).width}
+function lbPe(t){const WA={'\u2019':'\x92','\u2018':'\x91','\u201c':'\x93','\u201d':'\x94','\u2013':'\x96','\u2014':'\x97','\u2026':'\x85','\u2022':'\x95'};return String(t==null?'':t).replace(/[^\x00-\xff]/g,c=>WA[c]||'?').replace(/[\\()]/g,m=>'\\'+m).replace(/[\r\n]+/g,' ')}
+function lbFit(t,font,size,maxW){t=String(t||'');if(lbTw(t,font,size)<=maxW)return t;while(t.length>1&&lbTw(t+'\u2026',font,size)>maxW)t=t.slice(0,-1);return t.trim()+'\u2026'}
+function lbWrap2(t,font,size,maxW){t=String(t||'');if(lbTw(t,font,size)<=maxW)return [t];const w=t.split(/\s+/);let l1='',i=0;for(;i<w.length;i++){const n=l1?l1+' '+w[i]:w[i];if(lbTw(n,font,size)>maxW)break;l1=n}if(!l1)return [lbFit(t,font,size,maxW)];return [l1,lbFit(w.slice(i).join(' '),font,size,maxW)]}
+function lbPages(test){if(test)return [Array.from({length:20},(_,i)=>({test:i+1}))];const slots=Array(lbStart()).fill(null).concat(lbQ()),P=[];for(let i=0;i<slots.length;i+=20){const p=slots.slice(i,i+20);while(p.length<20)p.push(null);P.push(p)}return P}
+function lbStream(slots,cal){const f=n=>(Math.round(n*100)/100).toString(),logo=lbSt().logo;let o='';
+ o+=cal.r?'q -1 0 0 -1 612 792 cm\n':'q\n';const sc=cal.s/100;o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(792*(1-sc)-cal.y*72)+' cm\n';
+ const T=(x,y,font,size,str,Tc)=>{o+='BT /'+font+' '+f(size)+' Tf '+(Tc?f(Tc)+' Tc ':'')+'1 0 0 1 '+f(x)+' '+f(y)+' Tm ('+lbPe(str)+') Tj ET\n'};
+ const bars=(code,x0,w,y0,h)=>{const bits=lbCode128(code),u=w/(bits.length+20);for(let i=0;i<bits.length;){if(bits[i]==='1'){let j=i;while(j<bits.length&&bits[j]==='1')j++;o+=f(x0+(i+10)*u)+' '+f(y0)+' '+f((j-i)*u)+' '+f(h)+' re\n';i=j}else i++}o+='f\n'};
+ slots.forEach((r,k)=>{if(!r)return;const row=Math.floor(k/2),col=k%2,bx=(0.15625+col*4.1875)*72,top=792-(0.5+row)*72;
+  if(r.test){o+='0.5 w '+f(bx)+' '+f(top-72)+' 288 72 re S\n';const t=String(r.test),w=lbTw(t,'bold',16);T(bx+144-w/2,top-42,'F2',16,t);return}
+  if(r.big){const LB=.86,cx=bx+144,cy=top-36;o+='q '+f(LB)+' 0 0 '+f(LB)+' '+f(cx*(1-LB))+' '+f(cy*(1-LB))+' cm\n';
+   const lines=String(r.big).split(' '),fs=lines.length>1?21:40,lh=fs*1.05,tx=bx+8,tw_=Math.max.apply(null,lines.map(l=>lbTw(l,'bold',fs)));
+   let ty=top-36+(lines.length*lh)/2-fs*.8;lines.forEach(l=>{T(tx,ty,'F2',fs,l);ty-=lh});
+   const x0=tx+tw_+10,BW2=bx+288-6-x0,BH2=47,bt=top-6;bars(r.code,x0,BW2,bt-BH2,BH2);const cw=lbTw(r.code,'',7);T(x0+BW2/2-cw/2,bt-BH2-9,'F1',7,r.code,.4);o+='Q\n';return}
+  const LS_=.86,lcx=bx+144,lcy=top-36;o+='q '+f(LS_)+' 0 0 '+f(LS_)+' '+f(lcx*(1-LS_))+' '+f(lcy*(1-LS_))+' cm\n';
+  const BW=115.2,BH=29,iT=top-5.04,xe=bx+288-7.2,rl=xe-(BW+3.6),tx0=bx+7.2+38.5+5.4,maxW=rl-5.4-tx0;
+  if(logo)o+='q 38.5 0 0 40.2 '+f(bx+7.2)+' '+f(top-56.1)+' cm /Im1 Do Q\n';
+  const genre=String(r.genre||'').toUpperCase(),afs=[12.5,11,10].find(z=>lbTw(r.artist,'bold',z)<=maxW),al=afs?[String(r.artist||'')]:lbWrap2(r.artist,'bold',10,maxW),tl=lbWrap2(r.title,'',9,maxW),hs=[9,al.length>1?22:13.65,tl.length*9.5,9],gap=(61.92-hs.reduce((a,b)=>a+b,0))/3;let y=iT;const tops=[];hs.forEach(h=>{tops.push(y);y-=h+gap});
+  if(genre)T(tx0,tops[0]-7.5*.85,'F2',7.5,genre,.45);
+  al.forEach((ln,i)=>T(tx0,tops[1]-(afs||10)*.85-i*11,'F2',afs||10,ln));
+  tl.forEach((ln,i)=>T(tx0,tops[2]-9*.85-i*9.5,'F1',9,ln));
+  if(r.notes)T(tx0,tops[3]-7.5*.85,'F3',7.5,lbFit(r.notes,'italic',7.5,maxW));
+  const pr=lbMoney(r.price);if(pr)T(xe-lbTw(pr,'bold',20),iT-20*.85,'F2',20,pr);
+  if(r.code){const g=(61.92-20-BH-7.8)/2,bt=iT-20-g;bars(r.code,xe-BW,BW,bt-BH,BH);const ct=bt-BH-g,cw=lbTw(r.code,'',6.5);T(rl+3.6+BW/2-cw/2,ct-6.5*.85,'F1',6.5,r.code,.4)}
+  o+='Q\n'});
+ return o+'Q\nQ\n'}
+function lbPdf(test){const cal=lbCal(),pages=lbPages(test),logo=lbSt().logo;
+ const enc=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
+ const chunks=[],offs=[];let len=0;const push=u=>{chunks.push(u);len+=u.length};
+ const obj=(n,body)=>{offs[n]=len;push(enc(n+' 0 obj\n'));push(enc(body));push(enc('\nendobj\n'))};
+ const np=pages.length,hasImg=!!logo,imgN=7+2*np;push(enc('%PDF-1.4\n'));
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids ['+pages.map((_,i)=>(7+2*i)+' 0 R').join(' ')+'] /Count '+np+' >>');
+ obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');obj(5,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>');
+ obj(6,'<< /Producer (HD Backstage v2) >>');
+ pages.forEach((sl,i)=>{const st=lbStream(sl,cal),cn=8+2*i;obj(7+2*i,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents '+cn+' 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>'+(hasImg?' /XObject << /Im1 '+imgN+' 0 R >>':'')+' >> >>');obj(cn,'<< /Length '+st.length+' >>\nstream\n'+st+'endstream')});
+ if(hasImg){offs[imgN]=len;push(enc(imgN+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+logo.w+' /Height '+logo.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+logo.u.length+' >>\nstream\n'));push(logo.u);push(enc('\nendstream\nendobj\n'))}
+ const total=(hasImg?imgN:imgN-1)+1,xr=len;let x='xref\n0 '+total+'\n0000000000 65535 f \n';for(let n=1;n<total;n++)x+=String(offs[n]||0).padStart(10,'0')+' 00000 n \n';
+ push(enc(x+'trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF'));
+ const out=new Uint8Array(len);let p=0;chunks.forEach(c=>{out.set(c,p);p+=c.length});return out}
+async function lbOut(test){const L=lbSt();L.err='';
+ try{const blob=new Blob([lbPdf(test)],{type:'application/pdf'});if(L.url)try{URL.revokeObjectURL(L.url)}catch(e){}
+  L.url=URL.createObjectURL(blob);const name=test?'alignment-test.pdf':'labels.pdf',file=new File([blob],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return true}catch(e){if(e&&e.name==='AbortError')return false;L.err='The share sheet didn’t open.'}}
+  return true}
+ catch(e){L.err='Couldn’t make the PDF: '+(e&&e.message||e);return false}}
+
+/* ---------- actions ---------- */
+A.lbfind=()=>lbFind();
+A.lbadd=b=>{let r=null;if(b.dataset.src==='trove'){const t=(S.trove||[]).find(x=>x.id===b.dataset.id);if(t)r=lbFromTrove(t)}
+ else{const [k,i]=String(b.dataset.id).split('|'),x=(lbSt().sq[k]||[])[+i];if(x)r=lbFromSq(x)}
+ if(!r)return;const n=lbAdd(r);if(document.getElementById('lbres'))lbDraw();
+ const ib=b.closest('.x')?b:null;if(ib)ib.outerHTML=lbItemBtn(r);
+ if(S.tab==='labels')render();toast(`<b>Added to the print queue</b> (${n} waiting). ${S.tab==='labels'?'':'<button class="lnk" data-a="go" data-v="labels" style="color:inherit">Open Print labels</button>'}`)};
+A.lbreg=b=>{const used=b.dataset.v==='used';lbAdd(used?{code:'RECORD-USED-OPEN',artist:'Used record',title:'Register barcode',big:'USED RECORD'}:{code:'CD-VARIABLE',artist:'CD',title:'Register barcode',big:'CD'});if(S.tab==='labels')render();toast(`<b>${used?'Used record':'CD'} register label added.</b> Scan it, then type the price.`)};
+A.lbcell=b=>{const i=+b.dataset.v,r=lbQ()[i];if(!r)return;modal(`<h2>Sticker ${i+lbStart()+1}</h2><div class="lbprev">${lbLabel(r)}</div><div class="x"><button class="btn" data-a="lbdel" data-v="${i}">Remove from queue</button><button class="btn p" data-a="close">Keep it</button></div>`,true)};
+A.lbdel=b=>{const q=lbQ();q.splice(+b.dataset.v,1);lbSet('hd.printq',q);lbSt().printed=false;close();render();toast('<b>Removed</b> from the print queue.')};
+A.lbwipe=()=>modal(`<h2>Clear the print queue?</h2><p>${lbCount()} label${lbCount()===1?'':'s'} come off the queue. Nothing is printed.</p><div class="x"><button class="btn" data-a="close">Keep them</button><button class="btn p" data-a="lbwipe2">Clear queue</button></div>`);
+A.lbwipe2=()=>{lbSet('hd.printq',[]);lbSt().printed=false;close();render();toast('Print queue cleared.')};
+A.lbdone=()=>{const n=lbCount();lbSet('hd.printstart',(lbStart()+n)%20);lbSet('hd.printq',[]);lbSt().printed=false;render();toast(`<b>Queue cleared.</b> Next print starts on sticker ${lbStart()+1}.`)};
+A.lbmode=()=>{const L=lbSt();L.startMode=!L.startMode;render()};
+A.lbstart=b=>{lbSet('hd.printstart',+b.dataset.v);const L=lbSt();L.startMode=false;L.printed=false;render();toast(`Next print starts on sticker ${+b.dataset.v+1}.`)};
+A.lbprint=async b=>{b.disabled=true;b.textContent='Making the PDF…';const ok=await lbOut(false);if(ok!==false)lbSt().printed=true;render()};
+A.lbtest=async()=>{lbSt().calOpen=true;await lbOut(true);render()};
+A.lbcal=b=>{const c=lbCal(),k=b.dataset.k;c[k]=Math.round((c[k]+(+b.dataset.d))*100)/100;if(k==='s')c.s=Math.max(60,Math.min(120,Math.round(c.s)));lbSet('hd.pcal2',c);lbSt().calOpen=true;render()};
+A.lbrot=()=>{const c=lbCal();c.r=c.r?0:1;lbSet('hd.pcal2',c);lbSt().calOpen=true;render()};
+A.lbcalreset=()=>{lbSet('hd.pcal2',{s:100,x:0,y:0,r:1});lbSt().calOpen=true;render()};
+/* the old demo label sheet now opens the real page */
+A.labels=()=>{close();S.tab='labels';render();scrollTo(0,0)};
+A.relabel=b=>{const t=(S.trove||[]).find(x=>x.id===b.dataset.id);close();if(t&&t.code){const n=lbAdd(lbFromTrove(t));render();toast(`<b>Added to the print queue</b> (${n} waiting).`)}};
+
+/* "Add to print queue" on any product screen that has a barcode */
+function lbItemBtn(r){const n=lbN(r);return `<button class="btn ${n?'':'p'}" data-a="lbadd" data-src="trove" data-id="${esc(r.id||r.code)}">${n?'✓ In print queue'+(n>1?' ×'+n:'')+' · add another':'Add to print queue'}</button>`}
+var _lbItem=A.item;A.item=b=>{_lbItem(b);const t=(S.trove||[]).find(x=>x.id===b.dataset.id);if(!t||!t.code)return;const x=SH.querySelector('.x');if(x&&!x.querySelector('[data-a=lbadd]'))x.insertAdjacentHTML('afterbegin',lbItemBtn({id:t.id,code:t.code,artist:t.artist,title:t.title}))};
 
 
 /* ---------- Customers: Square customer list, view only. Loaded after sign-in, kept in memory only. ---------- */
