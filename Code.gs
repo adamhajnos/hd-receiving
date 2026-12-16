@@ -84,6 +84,7 @@ function doPost(e) {
     else if (req.action === 'backordered') out = { ok: true, lines: backorderedList_() };
     else if (req.action === 'shortage') out = shortageSend_(req, who);
     else if (req.action === 'sqprice') out = sqPrice_(req);
+    else if (req.action === 'labelsearch') out = labelSearch_(req);
     else if (req.action === 'learnupc') out = { ok: true, saved: learnUpc_(req, who) };
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
     else if (req.action === 'beerinfo') out = { ok: true, info: beerInfo_(req) };
@@ -1421,6 +1422,23 @@ function sqPrice_(req) {
   var it = (res.related_objects || []).filter(function (o) { return o.id === v.item_variation_data.item_id; })[0];
   var cents = v.item_variation_data.price_money && v.item_variation_data.price_money.amount;
   return { ok: true, found: true, price: cents == null ? null : cents / 100, name: it ? it.item_data.name : '', archived: !!(it && it.item_data.is_archived) };
+}
+
+/** Print labels search (v2): read-only text search of Square items sold at Raleigh. Returns name, price and barcode (UPC, else SKU) per variation. */
+function labelSearch_(req) {
+  var q = String(req.q || '').trim().slice(0, 60);
+  if (q.length < 2) return { ok: true, items: [] };
+  if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return { ok: true, items: [], noToken: true };
+  var res = sq_('post', '/v2/catalog/search-catalog-items', { text_filter: q, enabled_location_ids: [SQ.loc], archived_state: 'ARCHIVED_STATE_NOT_ARCHIVED', limit: 20 });
+  var out = [];
+  (res.items || []).forEach(function (it) {
+    var d = it.item_data || {}, vs = d.variations || [];
+    vs.forEach(function (v) {
+      var vd = v.item_variation_data || {}, cents = vd.price_money && vd.price_money.amount;
+      out.push({ id: v.id, name: d.name || '', variation: vs.length > 1 ? (vd.name || '') : '', price: cents == null ? null : cents / 100, upc: vd.upc || '', sku: vd.sku || '' });
+    });
+  });
+  return { ok: true, items: out.slice(0, 30) };
 }
 
 /** Runs every 10 minutes. Reads new Alliance e-invoice emails (spam included) and loads them. Each email is labelled once loaded. */
