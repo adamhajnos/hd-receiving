@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="robots" content="noindex,nofollow">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="../icon-512.png">
 <meta name="claude:search" content="Hunky Dory Raleigh staff app. Try the Today list, taking a record request, logging a drop-off and making a buy offer by email, store credit, pricing, the bar's kegs and a manager phone view. Black side rail, orange accent, resets with one button.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Public+Sans:wght@400;500;600;700;800&display=swap">
@@ -193,7 +194,7 @@ label.f textarea{padding:12px 14px;min-height:80px}
 .kcard .pr .s{color:#B5B5B1}.kcard .pr .age{color:#D9D9D6}
 .phone .cols,.phone .split,.phone .g2.m{grid-template-columns:minmax(0,1fr)}
 .phone main{padding:0}
-@media(max-width:900px){.cols,.split{grid-template-columns:minmax(0,1fr)}.rail{width:76px}.rail .lbl,.logo .lbl{display:none}.nav{justify-content:center;padding:0}.nav .n{display:none}.shift{display:none}main{padding:16px 14px 90px}}
+@media(max-width:900px){.cols,.split{grid-template-columns:minmax(0,1fr)}.rail{width:92px;padding:16px 8px}.logo .lbl{display:none}.rail .nav .lbl{font-size:12px;line-height:1.15;text-align:center;font-weight:700}.nav{flex-direction:column;justify-content:center;gap:4px;padding:6px 0;min-height:64px}.nav .n{display:none}.shift{display:none}main{padding:16px 14px 90px}}
 @media(max-width:600px){.top h1{font-size:24px}.steps{margin:0}.row{grid-template-columns:44px minmax(0,1fr)}.row>button{grid-column:1/-1}#sb .sp{margin-left:0}#sb>span:nth-child(2){display:none}#clock{font-size:13px;flex-basis:100%}#stage.ph{padding:0}#stage.ph .phone{border-radius:0;box-shadow:none;min-height:calc(100vh - 100px)}}
 #pin{position:fixed;inset:0;z-index:50;background:#141414;color:#F6F6F5;display:none;align-items:center;justify-content:center;padding:20px}
 #pin.on{display:flex}
@@ -246,11 +247,85 @@ label.f textarea{padding:12px 14px;min-height:80px}
 .plb.big{align-items:center;gap:.12in;padding:.05in .1in}.plb.big .bt{flex:none;width:1.05in;font-weight:900;font-size:34pt;line-height:.95;text-transform:uppercase}.plb.big .bt.sm{font-size:19pt;line-height:1}
 .plb.big .bb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.plb.big .lbars{width:100%;height:.62in}
 .plb.blank{align-items:center;justify-content:center;color:#999;font-size:14px;border:1px dashed #ccc;box-shadow:none}
+.ocr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}.ocr:first-child{border-top:0}.ocr .oct{display:flex;flex-direction:column;gap:8px}.ocr .oct b{font-size:17px}.ocr.done .oct b{color:var(--ok)}.ocr.cant{background:var(--warnbg)}.ocb{display:flex;gap:8px}.ocb .btn[aria-pressed=true]:not(.p){background:var(--ink);color:#fff;border-color:var(--ink)}
+[data-a=addcat][data-v=Merch],[data-a=addcat][data-v=Snack],[data-a=addcat][data-v=Other]{display:none!important}
+.ubr{display:grid;grid-template-columns:1fr 1fr 110px auto;gap:8px;align-items:center}.ubr input{min-height:52px;padding:0 12px;border-radius:10px;border:1.5px solid #CFCFCB;font-size:17px}
+.ytc{padding:4px 0}.yth{display:flex;align-items:baseline;gap:10px;padding:14px 18px 6px}.yth h2{font-weight:800;font-size:20px}.yth span{color:var(--mut);font-size:15px}
+.yt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}.yt b{font-size:19px;display:block}.yt span{color:var(--mut);font-size:16px}.ytb{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.btn.big2{min-height:60px;padding:0 22px;font-size:18px}.allclear{display:flex;flex-direction:column;align-items:center;gap:8px;padding:70px 20px;text-align:center;color:var(--ok)}.allclear h2{font:400 44px/1 'Archivo Black';text-transform:uppercase;color:var(--ink)}.allclear p{color:var(--mut);font-size:19px}
+.ytdone{display:block;margin:16px auto 0;color:var(--mut)}.dpbanner{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--orbg);border-radius:14px;padding:12px 16px;margin-bottom:14px;font-size:17px}
+.ocf2{display:grid;grid-template-columns:160px minmax(0,1fr);gap:12px;align-items:end}.ocf2 .f{margin:0}
+.ocr:has(.f){align-items:end}.ocr:has(.f) .ocb .btn{min-height:56px}
+body.gate-on nav.rail a,body.gate-on nav.rail button,body.gate-on nav.tabs button{opacity:.35}
+.tcbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:14px}.tcbar i{display:block;height:100%;background:var(--ok)}
+.tcnext{padding:22px;display:flex;flex-direction:column;gap:4px}.tcnext small{color:var(--mut);font-weight:700;text-transform:uppercase;font-size:13px}.tcnext b{font-size:28px}.tcnext span{font-size:19px}.tcnext em{font-style:normal;color:var(--mut);font-size:17px}.tcnext .lnk{align-self:flex-start;margin-top:8px}
+.tcmsg{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-radius:14px;padding:14px 18px;margin-bottom:14px;font-size:17px}.tcmsg b{font-size:19px}.tcmsg.ok{background:var(--okbg);color:var(--ok)}.tcmsg.dup{background:var(--warnbg);color:var(--warn)}.tcmsg.bad{background:#FBE3E1;color:var(--late)}.tcmsg .btn{margin-left:auto}
+.tcin{width:100%!important;margin-top:14px}
+.tclh{display:flex;align-items:center;justify-content:space-between;margin:22px 0 8px;font-size:19px}
+.tcl{padding:0;overflow:visible}.tcl>:first-child{border-radius:var(--r,14px) var(--r,14px) 0 0}.tcl>:last-child{border-radius:0 0 var(--r,14px) var(--r,14px)}.tcr{display:grid;grid-template-columns:30px 92px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;height:92px;padding:0 16px 0 16px;background:none;border:0;border-top:1px solid var(--line);text-align:left;font:inherit;cursor:pointer}.tcr:first-child{border-top:0}
+.tcb2{width:28px;height:28px;border-radius:8px;border:2px solid #B9B9B4;display:flex;align-items:center;justify-content:center;color:#fff}.tcr.on .tcb2{background:var(--ok);border-color:var(--ok)}.tcr.on .tct b{color:var(--mut)}
+.tct{display:flex;flex-direction:column;min-width:0}.tct b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tct i{font-style:normal;color:var(--mut);font-size:15px}.tcr em{font-style:normal;color:var(--mut);font-size:14px}.tcr.nx{background:var(--orbg)}.tcr .cov{width:92px;height:92px;border-radius:0;font-size:26px}.tcr .tct b{font-size:19px}.tcr .tct i{font-size:16px}
+.tcnext{flex-direction:row!important;align-items:center;gap:22px!important}.tcnc{position:relative;overflow:hidden;flex:none;align-self:stretch;height:auto;width:auto;min-height:0;aspect-ratio:1;border-radius:12px;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.18)}.tcni{display:grid;place-items:center;background:#E9D9B8;font:800 44px sans-serif}.tcnt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tcna{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.tclo{position:sticky;top:var(--tcst,0px);z-index:5;box-shadow:0 1px 0 var(--line);display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px;background:#EFEDE8;border-top:1px solid var(--line);font-size:15px}.tclo:first-child{border-top:0}.tclo b{font:800 17px 'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:.02em}.tclo span{color:var(--mut)}
+.tcr em{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.tcp{font-size:19px;font-weight:800;color:var(--ink,#111)}.tcr em small{font-size:13px}.tcnp{font-size:26px;font-weight:800;margin-top:2px}
+.tcnc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tcbarw{position:sticky;top:0;z-index:20;background:var(--bg,#F5F5F3);margin:-8px -8px 0;padding:8px 8px 0;box-shadow:0 1px 0 var(--line)}
+.tcbarr{display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(0,2fr) auto;gap:12px;align-items:center}.tcbarr .btn{min-height:52px}.tcbc b{font-size:18px}.tcbarr .tcbar{margin:4px 0 0;height:8px}
+#tcin{min-height:52px;padding:0 14px;border-radius:12px;border:2px solid var(--ink,#111);font-size:19px;background:#fff;width:100%}
+.tcbarw .tcmsg{margin:8px 0;min-height:44px;padding:6px 14px;flex-wrap:nowrap;gap:10px}.tcbarw .tcmsg>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tcbarw .tcmsg .btn{margin:0;min-height:36px;padding:0 14px}.tcmsg.wait{background:#EDEBE6;color:var(--mut)}.tcfl{margin-left:auto}
+.tcbarw~.tcl{--tcst:128px}.tclo{top:var(--tcst,0px)}
+.tcr{cursor:pointer}.tcr .tcskb{min-height:48px;justify-self:end}.tcr.nx{grid-template-columns:30px 92px minmax(0,1fr) auto auto}
+.tcr.fl{animation:tcg 1.8s}.tcr.fld{animation:tcd 1.8s}.tcr.flb{animation:tcb 1.8s}
+@keyframes tcg{0%,60%{background:#BFE5CD}100%{background:none}}@keyframes tcd{0%,60%{background:#FCEFCF}100%{background:none}}@keyframes tcb{0%,60%{background:#F6C4BF}100%{background:none}}
+.tcr.bd{box-shadow:inset 4px 0 0 var(--late)}.tcbd{color:var(--late);font-weight:700}
+.ocb .btn:disabled{opacity:.35;cursor:not-allowed}
+.dtc2{padding:4px 0}.dtr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}.dtr b{font-size:19px;display:block}.dtr span{color:var(--mut);font-size:16px;display:block}.dtr .dtc{display:inline-block;margin-left:10px;font-size:13px;font-weight:700;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:2px 8px}
+.dtb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.dtb .btn{min-height:56px;padding:0 20px;font-size:18px}.dtall{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px;color:var(--ok);border-top:1px solid var(--line)}.dtall b{font-size:20px;color:var(--ink)}
+.dtdn{border-top:1px solid var(--line);padding:6px 18px}.dtd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;color:var(--mut);font-size:16px}.dtch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.dtbd{color:var(--mut);font-size:15px;margin:0 0 10px}
+.invadd{padding:4px 0 14px}.invt svg{color:var(--or)}.nav svg{color:var(--or)}.tvnote{background:var(--orbg);border-radius:12px;padding:10px 14px;margin-bottom:10px}.tvnote b{display:block}.invtl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:18px}.invtv{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px}.invtv b{font-size:20px;display:block}.invtv span{color:var(--mut);font-size:16px}.iad{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}.iad b{display:block;font-size:18px}.iad span{color:var(--mut);font-size:15px}.iad strong{font-size:18px}.invt{min-height:120px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:10px 6px;text-align:center;line-height:1.15}.invt b{font-size:17px}
+.trs{width:100%!important;margin:0 0 14px}.trr .tcp{font-size:18px}.tcpl .tclo{--tcst:0px}.trr{grid-template-columns:8px 92px minmax(0,1fr) auto!important}
+.ubform{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px}.ubcam{position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;border-radius:12px;background:var(--or);color:#fff;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.12);-webkit-tap-highlight-color:transparent}.ubcam:active{filter:brightness(.94)}.ubct{display:flex;flex-direction:column;gap:2px;align-items:flex-start}.ubct b{font-size:22px;font-weight:800;letter-spacing:-.01em}.ubct small{font-size:14px;opacity:.9;font-weight:500}.ubcam.has{justify-content:flex-start;padding:0 16px 0 0;min-height:64px;background:#fff;color:var(--or)}.ubtopr .ubcam.has{padding:0 18px 0 0}.ubcam.has img{width:64px;height:64px;object-fit:cover;flex:none}.ubcam.has .ubct b{font-size:18px}.ubcam.has .ubct small{color:var(--mut);opacity:1}
+.ubor{display:flex;align-items:center;gap:10px;margin:0;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.ubor:before{content:"";width:0}.ubor:after{content:"";flex:1;order:1;height:1px;background:var(--line)}.ubor span{order:0}.ubor .ubclr{order:2;border:0;background:none;color:var(--mut);font:600 12px inherit;text-decoration:underline;letter-spacing:0;text-transform:none;padding:4px 2px;cursor:pointer}
+.ubfs{display:flex;flex-direction:column;gap:6px;min-width:0}.ubfs input,.ubfs select{height:46px;min-height:0;padding:0 12px;border-radius:10px;border:1px solid #D9D5CC;font-size:17px;background:#fff;min-width:0;box-shadow:none}.ubfs input:focus,.ubfs select:focus{border-color:var(--or);outline:2px solid var(--orbg)}.ubrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ubrow [hidden]{display:none!important}.ubrow #uba,.ubrow #ubb{flex:1 1 130px;width:0;min-width:120px}.ubrow #ubg{flex:0 0 160px;width:160px}.ubrow #ubp{flex:0 0 120px;width:120px}.ubshelf{flex:0 0 170px;width:170px;border:2px solid var(--or)!important;background-color:var(--orbg)!important;font-weight:700}.ubadd{flex:0 0 auto;height:46px;min-height:0!important;font-size:17px;padding:0 22px;border-radius:10px}.ubrd{margin:0;font-size:12px;font-weight:600;color:var(--mut)}.ubrd:empty{display:none}
+.ubbank{margin-top:12px;padding:0;border-radius:16px;overflow:hidden}.ubbh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px}.ubbh h2{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.ubbh span{font-weight:700;font-size:15px}.ubb{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:7px 14px;border-top:1px solid var(--line);cursor:pointer;min-height:52px}.ubbt{width:36px;height:36px;border-radius:6px;object-fit:cover;background:#EEEBE4;display:grid;place-items:center;color:#999}.ubbx b{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ubbx i{font-style:normal;color:var(--mut);font-size:13px}.ubb strong{font-size:16px}.ubtv{background:var(--orbg);color:var(--or);font-weight:700;font-style:normal;padding:4px 9px;border-radius:7px;font-size:12px}.ubbank .empty{padding:14px;margin:0;color:var(--mut);font-size:14px}
+.ubfoot{position:sticky;bottom:10px;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.08);padding:10px 12px 10px 16px;margin:12px 0 0;z-index:15}.ubfoot b{display:block;font-size:16px}.ubfoot span{color:var(--mut);font-size:12px}.ubfoot .btn{margin-left:auto;min-width:160px;min-height:48px!important;height:48px;font-size:17px;border-radius:12px}
+/* one shared dropdown style: custom chevron inset from the edge, text never runs under it */
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23555555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:12px 8px!important;padding-right:40px!important;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.shift select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23F6F6F5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+main>label.f{width:100%;max-width:none!important}
+.ubtopr{display:flex;gap:10px;align-items:stretch}.ubtopr .ubcam,.ubtopr .ubscan{flex:1 1 0!important;width:0!important;box-sizing:border-box}.ubtopr .ubcam{padding:0 18px;border:2px solid var(--or);min-width:0;min-height:88px}.ubcam.has{min-height:88px!important}.ubcam.has img{width:88px!important;height:88px!important}.ubscan{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:14px;min-height:88px;padding:0 18px;border:2px solid var(--or);border-radius:12px;background:#fff;color:var(--or)}.ubscan:focus-within{background:var(--orbg);box-shadow:0 0 0 4px rgba(255,98,31,.25)}.ubscan input{caret-color:var(--or);caret-width:3px}.ubscan:focus-within input::placeholder{color:#171717;opacity:.55}.ubscan:focus-within small{color:var(--or);font-weight:700}.ubsc{display:flex;flex-direction:column;gap:2px;min-width:0}.ubscan input{border:0!important;outline:0!important;background:none!important;height:34px;font-size:22px;font-weight:800;width:100%;min-width:0;padding:0!important;box-shadow:none!important;color:#171717;letter-spacing:-.01em}.ubscan input::placeholder{color:var(--or);opacity:1}.ubscan small{font-size:14px;color:var(--mut);font-weight:500}
+.f .bad,input.bad,select.bad{border:2px solid #D92D20!important;background-color:#FEF3F2!important}.ubfs .bad{border:2px solid #D92D20!important;background-color:#FEF3F2!important}.ubfs .bad::placeholder{color:#D92D20;opacity:.8}
+.ubscan:focus-within>svg,.ubscan:focus-within small{display:none!important}.ubscan:focus-within{justify-content:flex-start}.ubscan:focus-within input::placeholder{color:transparent!important}.ubscan:focus-within input{font-size:30px;height:56px;caret-color:#171717}
+.search input,#trq{border:0!important;box-shadow:none!important;outline:0!important;background:none!important;border-radius:0!important}.search:focus-within{border-color:var(--or)}
+.btn:has(>svg){display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn:has(>svg)>svg{flex:none;margin:0}
+.baract{display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 12px}.baract .btn{flex:1 1 200px;max-width:260px}.menulink{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 16px;margin:0 0 12px}.mlt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}.mlt b{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}.mlt a{font-weight:700;font-size:16px;color:var(--ink);word-break:break-all}
+.kmath{font-style:normal}.kmath summary{cursor:pointer;color:var(--mut);font-size:13px;font-weight:600;list-style:none;display:inline-block;min-height:0;text-decoration:underline;text-underline-offset:2px}.kmath summary::-webkit-details-marker{display:none}.kmath[open] summary{margin-bottom:2px}
+.dsec{padding:0;overflow:hidden}.dsh{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;background:none;border:0;text-align:left;min-height:72px;cursor:pointer}.dsh .dch{flex:none;transition:transform .15s}.dsh .dch.dcl{transform:rotate(-90deg)}.dst{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dst b{font-size:24px;font-weight:800;line-height:1.15}.dst small{font-size:16px;color:var(--mut)}.dcn{flex:none;min-width:40px;height:40px;border-radius:20px;background:#141414;color:#F6F6F5;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;padding:0 12px}.dcn.z{background:#E4E4E0;color:var(--mut)}.dsec .yt{border-top:1px solid var(--line)}.dpill{display:inline-block;font-size:14px;font-weight:800;padding:3px 10px;border-radius:999px;margin-right:6px;vertical-align:1px}.dpill.o{background:#FFE9DC;color:#B4430A}.dpill.ok{background:var(--okbg,#E3F4E8);color:var(--ok,#17692F)}.dpill.g{background:#EAEAE6;color:#4A4A47}
+.dsec,.ytc{overflow:hidden;margin-bottom:20px;padding:0}.dsh{background:#141414!important;color:#fff;border-radius:0}.dsh .dst small{color:#CFCFCB}.dsh .dch{color:#FF6A1F}.dsh .dcn{background:#FF6A1F;color:#fff}.dsh .dcn.z{background:#3A3A38;color:#A8A8A4}.dsec .yt,.ytc .yt{background:#FBF6EE;border-top:1px solid #E8DFD0;padding-left:34px}.dsec .empty{background:#FBF6EE;margin:0;padding:14px 34px!important}.ytc .yth{background:#141414;color:#fff;padding:16px 18px;align-items:center}.ytc .yth h2{color:#fff;font-size:24px}.ytc .yth span{color:#CFCFCB}.ytc>.yt:only-child{padding-left:18px;background:#fff}
+.nm{background:none;border:0;padding:0;font:inherit;font-size:19px;font-weight:800;color:inherit;text-align:left;cursor:pointer;display:flex;width:max-content;max-width:100%;margin-bottom:2px;align-items:center;gap:6px;min-height:32px;text-decoration:underline;text-decoration-color:#D8CDBB;text-underline-offset:4px}.nm i{font-style:normal;color:#FF6A1F;font-size:26px;line-height:1;margin-top:-2px;text-decoration:none;display:inline-block}.nm:hover{text-decoration-color:#FF6A1F}
+.ddh{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}.ddh h2{font-size:28px;font-weight:800;margin-bottom:6px}.dd{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;padding:16px;background:#FBF6EE;border-radius:14px}.dd .w{grid-column:1/-1}.dd small,.ddp small{display:block;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}.dd b{font-size:19px;font-weight:700;word-break:break-word}.ddp{margin-top:16px}.ddphw img{max-width:100%;max-height:340px;border-radius:12px;display:block;margin-top:6px}.ddx{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.dpform{display:flex;flex-direction:column;gap:18px;max-width:900px}.dfc{padding:22px}.dfh{display:flex;align-items:center;gap:12px;margin-bottom:16px}.dfh i{font-style:normal;width:34px;height:34px;border-radius:50%;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}.dfh h2{font-size:22px;font-weight:800}.dfg{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}.dfg2{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:stretch}.dfg2 .stack{display:flex;flex-direction:column;gap:14px}.lt{display:block}.req{color:#D92D20;font-weight:800;text-decoration:none;margin-left:2px}.reqkey{font-weight:700;color:var(--mut)}.f em{font-style:normal;color:var(--mut);font-weight:500;font-size:14px;margin-left:4px}.hint{display:block;color:var(--mut);font-size:14px;margin-top:4px;font-weight:500}
+.photobtn{width:100%;height:100%;min-height:170px;border:2.5px dashed #FF6A1F;background:#FFF4EC;border-radius:16px;color:#B4430A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:16px}.photobtn b{font-size:20px}.photobtn span{font-size:15px;color:var(--mut)}.dphoto img{width:100%;max-height:230px;object-fit:cover;border-radius:16px;display:block}.dpbtns{display:flex;gap:10px;margin-top:10px}
+.dfq{font-weight:800;font-size:17px;margin:4px 0 10px}.bigchips{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;border-radius:16px;padding:0}.bigchips.badg{outline:3px solid #D92D20;outline-offset:3px;background:#FEF3F2}.bigchip{border:2px solid #D8D8D3;background:#fff;border-radius:16px;padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:3px;cursor:pointer;min-height:76px}.bigchip b{font-size:20px}.bigchip span{color:var(--mut);font-size:15px}.bigchip[aria-pressed=true]{border-color:#FF6A1F;background:#FFF4EC;box-shadow:0 0 0 2px #FF6A1F inset}
+.dfsave{position:sticky;bottom:0;background:linear-gradient(transparent,#F6F6F5 30%);padding:16px 0 8px;display:flex;align-items:center;gap:16px}.dfsave .btn{flex:1;min-height:64px;font-size:22px}.dfsave span{color:var(--mut);font-size:15px}
+label.f textarea{padding:12px 14px!important;resize:vertical;line-height:1.35}
+.ytl{display:flex;align-items:center;gap:14px;min-width:0}.ytl>div{min-width:0}.av{flex:none;width:48px;height:48px;border-radius:50%;background:#FFE3D1;color:#B4430A;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;letter-spacing:.02em}.av.avb{width:60px;height:60px;font-size:24px}.ddn{display:flex;align-items:center;gap:16px}.ddn h2{margin-bottom:4px!important}
+.dpbig{width:100%;display:flex;align-items:center;gap:18px;background:#fff;color:#141414;border:3px solid #FF6A1F;border-radius:20px;padding:16px 26px;margin:6px 0 22px;cursor:pointer;text-align:left;min-height:88px}.dpbig:active{transform:scale(.99);background:#FFF4EC}.dpbi{flex:none;width:56px;height:56px;border-radius:50%;background:#FFE3D1;color:#FF6A1F;display:flex;align-items:center;justify-content:center}.dpbt{flex:1;display:flex;flex-direction:column;gap:2px}.dpbt b{font-size:30px;font-weight:800;line-height:1.1}.dpbt small{font-size:18px;color:#141414}.dpbc{font-size:44px;line-height:1;color:#FF6A1F}.dpfloat{position:fixed;right:28px;bottom:30px;z-index:15;display:flex;align-items:center;gap:10px;background:#fff;color:#141414;border:3px solid #FF6A1F;border-radius:999px;padding:0 26px 0 20px;min-height:64px;font-size:20px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.22)}.dpfloat b{font-weight:800}.dpfloat svg{color:#FF6A1F}main{padding-bottom:110px}
+.egbox{display:flex;flex-direction:column;gap:10px;background:#FBF6EE;border-radius:14px;padding:14px 16px;margin-top:10px}.egbox>div{display:flex;align-items:center;gap:12px}.egbox small{flex:none;width:130px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.egbox b{flex:1;font-size:21px;word-break:break-all}
+.lvchk{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:12px 14px;background:#FBF6EE;border-radius:14px;cursor:pointer;color:var(--ink,#141414)}.lvchk input{width:26px;height:26px;flex:none;accent-color:#FF6A1F;margin-top:2px}.lvchk>span{flex:1;min-width:0}.lvchk b{display:block;font-size:17px;color:inherit}.lvchk small{display:block;color:var(--mut);margin-top:2px}.offgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}.offpick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.clk{cursor:pointer}.clk:hover{background:#F7EEDF!important}
+.dpform{max-width:none;gap:10px}.dpcols{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:12px;align-items:start}.dpl,.dpr{display:contents}.dpl>section:first-child{order:1}.dpr>section{order:2}.dpl>section:last-child{order:3}.dpcols .dfc{padding:14px 16px;min-width:0}.dpcols .dfh{margin-bottom:10px}.dpcols .dfh h2{font-size:18px;line-height:1.15}.dpcols .dfh i{width:28px;height:28px;font-size:15px;flex:none}.dpcols .dfg,.dpcols .dfg2{grid-template-columns:1fr;gap:10px}.dpcols .dfg2 .stack{gap:10px}.dpcols .stack .lt em{display:none}.dpcols label.f textarea{min-height:0}.dpcols .photobtn{min-height:0;height:auto;flex-direction:row;gap:10px;padding:12px}.dpcols .photobtn b{font-size:17px}.dpcols .photobtn span{display:none}.dpcols .dphoto img{max-height:110px}.dpcols .hint{display:none}.dpcols .dfpair{display:flex;flex-direction:column;gap:10px}.dpcols .bigchips{grid-template-columns:1fr;gap:8px;margin-bottom:0}.dpcols .bigchip{min-height:0;padding:8px 12px}.dpcols .bigchip b{font-size:17px}.dpcols .bigchip span{font-size:13px}.dpcols .dfq{margin:0 0 6px;font-size:15px}.dfsave{padding:8px 0 4px}.dfsave .btn{min-height:56px}
+#rot{display:none}@media (orientation:portrait) and (pointer:coarse){#rot{position:fixed;inset:0;z-index:99999;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px}#rot h1{font-size:40px;margin:20px 0 8px}#rot p{font-size:20px;color:#bbb}}
+.dterms{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch;background:transparent;border:0;padding:0;min-width:0;box-sizing:border-box}.dterms>*{box-sizing:border-box;min-width:0;height:72px;border-radius:16px;border-width:3px!important;border-style:solid!important;display:flex;align-items:center}.dtbig{gap:14px;background:#fff;color:#141414;border-color:#FF6A1F!important;padding:0 18px;cursor:pointer;text-align:left;font:inherit}.dtbig svg{color:#FF6A1F;flex:none}.dtbig span{flex:1;display:flex;flex-direction:column}.dtbig b{font-size:21px;font-weight:800}.dtbig small{font-size:14px;color:#141414}.dtbig small{display:block}.dtbig i{font-style:normal;font-size:34px;color:#FF6A1F;line-height:1}.dtbig:active{background:#FFF4EC}.dterms .dtk{background:#fff;border-color:#D8D8D3!important;padding:0 18px;gap:14px;cursor:pointer}.dtk b{font-size:20px}.dterms.bad .dtk{border-color:#D92D20!important;background:#FEF3F2}.dtk{flex:1;display:flex;gap:12px;align-items:center;cursor:pointer}.dtk input{width:28px;height:28px;flex:none;accent-color:#FF6A1F;pointer-events:none;opacity:1}.dtk b{font-size:17px}.dtk small{display:none;color:var(--mut);font-size:13px;margin-top:2px}.tcust{display:inline-block;background:#FFE3D1;color:#B4430A;font-weight:800;border-radius:999px;padding:4px 12px;font-size:14px;margin-bottom:8px}.tlist{padding-left:22px;display:flex;flex-direction:column;gap:9px;font-size:17px;line-height:1.35;max-height:52vh;overflow:auto}
+.thx{text-align:center;padding:10px 6px}.thx h2{font-size:34px;margin:10px 0 6px}.thx p{font-size:19px;color:var(--mut);max-width:440px;margin:0 auto 18px}.thxi{width:96px;height:96px;border-radius:50%;background:#2E7D5B;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto}.thx .btn{width:100%}
+.yt .ytb .btn,.ddx .btn{box-sizing:border-box;height:60px;min-height:60px;min-width:210px;padding:0 16px;font-size:18px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin-top:0}.ytb{align-items:center}
+.rqa{display:block;font-size:21px;font-weight:800;color:var(--ink);line-height:1.2}.rqb{display:block;font-size:17px;font-style:italic;font-weight:500;color:#B4430A;line-height:1.25;margin-top:2px}.yt b.rqa,.row b.rqa{font-size:21px}.yt em.rqb,.row em.rqb{font-size:17px}.rqf{display:inline-block;font-style:normal;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:#EFE9E1;color:var(--ink);margin-left:8px;vertical-align:2px}.dd .rqa{font-size:26px}.dd .rqb{font-size:21px}.rqbox b.rqa{font-size:24px}.rqbox em.rqb{font-size:18px}.rqbox{background:var(--bg);border-radius:12px;padding:12px 16px;margin:6px 0 12px}
 /* live build: screens that do not save yet are hidden until they are wired to the Ops Log */
-[data-a=openclose],[data-a=arecvgo],[data-a=newreq],[data-a=drop],[data-a=shiftnote],[data-a=addcat],[data-a=ubulk],[data-a=pickreq],[data-a=odraft],[data-a=oadd],[data-a=oaddm],[data-a=scan],[data-a=badscan],[data-a=cedit],[data-a=dpick],[data-a=pickup],[data-a=fhold],[data-a=reqfor],[data-a=quickhold],[data-a=reset],[data-a=view],[data-a=role],#rolesg,#sb .seg{display:none!important}
+[data-a=pickreq],[data-a=odraft],[data-a=oadd],[data-a=oaddm],[data-a=scan],[data-a=badscan],[data-a=cedit],[data-a=dpick],[data-a=pickup],[data-a=fhold],[data-a=quickhold],[data-a=reset],[data-a=view],[data-a=role],#rolesg,#sb .seg{display:none!important}
 </style>
 </head>
 <body>
+<div id="rot" role="alert"><div><svg viewBox="0 0 64 64" width="96" height="96" fill="none" stroke="#FF6A1F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="6" width="24" height="40" rx="4" transform="rotate(-90 32 26)"/><path d="M14 52c10 8 26 8 36 0M46 46l5 6-7 2"/></svg><h1>Turn your iPad sideways</h1><p>Backstage works in landscape.</p></div></div>
 <div id="sb">
   <span id="livemsg"></span>
   <div class="seg" role="group" aria-label="View">
@@ -276,9 +351,9 @@ const money=n=>{n=Math.round(n*100)/100;const d=n%1?2:0;return '$'+n.toLocaleStr
 const I={
  msg:'<path d="M4 5h16v11H9l-5 4z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
  keg:'<path d="M7 3h10l1 4v10l-1 4H7l-1-4V7z"/><path d="M6 8h12M6 16h12"/>',box:'<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>',
- today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',find:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+ today:'<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',find:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
  rec:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',cust:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 010 7M18 14c2 .8 3 2.8 3 6"/>',
- bar:'<path d="M5 6h11v13a2 2 0 01-2 2H7a2 2 0 01-2-2z"/><path d="M16 9h2.5a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5H16"/>',shop:'<path d="M4 10l8-6 8 6v10H4z"/><path d="M10 20v-6h4v6"/>',cd:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 6a6 6 0 016 6"/>',tape:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="15.5" cy="12" r="2"/><path d="M8.5 14h7"/>',shirt:'<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 01-8 0z"/>',snack:'<path d="M7 3h10l-1 4H8z"/><path d="M8 7l-1 14h10L16 7"/><path d="M9.5 12h5"/>',bar2:'<path d="M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.2"/><path d="M12 17h.01"/>',
+ bar:'<path d="M5.5 9.5h9v9.5a2 2 0 01-2 2h-5a2 2 0 01-2-2z"/><path d="M14.5 11.5h2.2a1.8 1.8 0 011.8 1.8v2.4a1.8 1.8 0 01-1.8 1.8h-2.2"/><path d="M5.5 9.5a2.2 2.2 0 01.8-4 2.8 2.8 0 015 -1.2 2.4 2.4 0 013.2 2 2.2 2.2 0 01-.5 3.2"/><path d="M9 13v4.5M11.5 13v4.5"/>',shop:'<path d="M4 10l8-6 8 6v10H4z"/><path d="M10 20v-6h4v6"/>',cd:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 6a6 6 0 016 6"/>',tape:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="15.5" cy="12" r="2"/><path d="M8.5 14h7"/>',shirt:'<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 01-8 0z"/>',snack:'<path d="M7 3h10l-1 4H8z"/><path d="M8 7l-1 14h10L16 7"/><path d="M9.5 12h5"/>',bar2:'<path d="M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',plus:'<path d="M12 4.5v15M4.5 12h15"/>',help:'<path d="M7.8 8.2a4.2 4.2 0 018.4 0c0 2.5-4.2 3-4.2 5.4"/><circle cx="12" cy="18.8" r="1.3" fill="currentColor" stroke="none"/>',
  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
  note:'<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',arrow:'<path d="M9 5l7 7-7 7"/>'
 };
@@ -517,7 +592,7 @@ const waitCust=()=>S.drops.filter(d=>d.status==='offered');
 const onOrder=()=>S.reqs.filter(r=>r.stage==='ordered');
 
 /* views */
-const NAV=[['today','Today'],['find','Find'],['records','Inventory'],['labels','Labels'],['customers','Customers'],['bar','Bar'],['help','Help']];
+const NAV=[['today','Today'],['find','Find'],['records','Inventory'],['labels','Labels'],['dropoffs','Drop-offs'],['requests','Requests'],['bar','Bar'],['help','Help']];
 function render(){
  S.view='ipad';if(S.tab==='shop')S.tab='today';if(S.ptab==='shop')S.ptab='today';tick();save();
  document.querySelectorAll('[data-a=view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));document.querySelectorAll('[data-a=role]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===(S.role||'staff'));});document.getElementById('rolesg').style.display=S.view==='phone'?'none':'';
@@ -529,10 +604,10 @@ function render(){
 }
 function ipad(){
  const n=needs().length,b=bell().length;
- const main=S.tab==='req'?reqFlow():({today,find,records,customers,bar,shop,recv,help,arecv,labels:lbPage}[S.tab]||today)();
+ const main=S.tab==='req'?reqFlow():({today,find,records,customers,bar,shop,recv,help,arecv,labels:lbPage,oc:()=>window.__hdLive?ocPage():today(),rq:()=>window.__hdLive?rqPage():today(),dp:()=>window.__hdLive?dpPage():today(),ar:()=>window.__hdLive?arPage():today(),ub:()=>window.__hdLive?(S.ubf?ubPage():records()):today(),um:()=>window.__hdLive?(S.umf?umPage():records()):today(),tc:()=>window.__hdLive?tcPage():today(),sup:()=>window.__hdLive?supPage():today(),trove:()=>window.__hdLive?trovePage():today(),dropoffs:()=>window.__hdLive?dropoffsPage():today(),requests:()=>window.__hdLive?requestsPage():today()}[S.tab]||today)();
  return `<div class="app"><nav class="rail" aria-label="Main">
  <div class="logo"><div class="hd">HD</div><div class="lbl ab" style="font-size:17px;line-height:1.05;color:#F6F6F5">Back<br>stage</div></div>
- ${NAV.map(([k,l])=>`<button class="nav" data-a="go" data-v="${k}" ${S.tab===k?'aria-current="page"':''} aria-label="${l}">${ic(k==='records'?'rec':k==='customers'?'cust':k)}<span class="lbl">${l}</span>${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='records'&&isMgr()&&WAITB().length?`<span class="n g">${nf(WAITB().length)}</span>`:''}</button>`).join('')}
+ ${NAV.map(([k,l])=>`<button class="nav" data-a="go" data-v="${k}" ${(S.tab===k||(k==='records'&&((['ub','um','ar'].includes(S.tab)&&!(S.tab==='ub'&&S.ubf&&S.ubf.drop))||(S.tab==='recv'&&S.rvFrom==='records')))||(k==='bar'&&S.tab==='recv'&&S.rvFrom!=='records')||(k==='requests'&&S.tab==='rq')||(k==='dropoffs'&&(S.tab==='dp'||(S.tab==='ub'&&S.ubf&&S.ubf.drop))))?'aria-current="page"':''} aria-label="${l}">${ic(k==='records'?'plus':k==='dropoffs'?'box':k==='requests'?'msg':k==='customers'?'cust':k)}<span class="lbl">${l}</span>${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='dropoffs'&&isMgr()&&dpNeed()?`<span class="n">${nf(dpNeed())}</span>`:''}${k==='requests'&&isMgr()&&rqNew()?`<span class="n">${nf(rqNew())}</span>`:''}${k==='records'&&isMgr()&&WAITB().length?`<span class="n g">${nf(WAITB().length)}</span>`:''}</button>`).join('')}
  <div class="shift"><small>On shift</small><select data-a="person" aria-label="Who's on shift">${['Adam','Kim','Forrest','Bell'].map(p=>`<option ${p===S.person?'selected':''}>${p}</option>`).join('')}</select></div>
  </nav><main>${main}</main></div>`;
 }
@@ -557,7 +632,7 @@ function today(){
  </div><div class="stackc">
  <label style="display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px;color:var(--mut)">Find a record<span class="search">${ic('find',22)}<input id="q0" placeholder="Artist, album or barcode" data-a="qgo"></span></label>
  <div class="tiles qtiles">
-  <button class="tile" data-a="arecvgo"><span class="ti">${ic('rec',30,2)}</span><b>Add records</b></button>
+  <button class="tile" data-a="arecvgo"><span class="ti">${ic('rec',30,2)}</span><b>Add inventory</b></button>
   <button class="tile" data-a="newreq"><span class="ti">${ic('msg',30,2)}</span><b>New request</b></button>
   <button class="tile" data-a="drop"><span class="ti">${ic('box',30,2)}</span><b>Log drop-off</b></button>
   <button class="tile" data-a="shiftnote"><span class="ti">${ic('note',30,2)}</span><b>Shift note</b></button>
@@ -622,7 +697,7 @@ function records(){
   <section class="card"><div class="ch"><h2>Recently added</h2><span>last ${nf(R.length)}</span></div>${R.map(t=>`<div class="row srow"><span class="it"><b>${esc(nm(t))}</b><span class="s"><span class="fchip">${sqCat(t)}</span>${MUSIC(t.cat||'Record')&&!['Merch','Snack','Other'].includes(t.kind)?` <span class="fchip">${KINDL[t.kind]}</span>`:''} ${t.price!=null?money(t.price)+(t.where?' · '+esc(t.where):''):'Waiting on Bell for a price'} · ${ago(t.at)} ago</span></span><span class="acts">${t.code?`<button class="btn" data-a="relabel" data-id="${t.id}">Reprint label</button>`:''}<button class="btn" data-a="item" data-id="${t.id}">Fix</button></span></div>`).join('')}</section>
   <p class="why" style="margin-top:10px">Looking for something, or need to hold it for a customer? Use <button class="lnk" data-a="go" data-v="find">Find</button>.</p>${supHTML()}`}
  const W=WAITB(),f=S.if||'',q=(S.iq||'').toLowerCase().trim(),LB=(S.labels||[]).length;
- const right=`<button class="btn gl" data-a="go" data-v="labels">${ic('labels',18)}Print labels${lbCount()?' · '+lbCount():''}</button><button class="btn gl" data-a="recv">${ic('keg',18)}Beer</button><button class="btn gl" data-a="supgo">${ic('clip',18)}Supplies</button><button class="btn" data-a="ubulk">Bulk add used</button><button class="btn p" data-a="arecvgo">+ Add stock</button>`;
+ const right=`<button class="btn gl" data-a="go" data-v="labels">${ic('labels',18)}Print labels${lbCount()?' · '+lbCount():''}</button><button class="btn gl" data-a="recv">${ic('keg',18)}Beer</button><button class="btn gl" data-a="supgo">${ic('clip',18)}Supplies</button><button class="btn" data-a="ubulk">Add used records</button><button class="btn p" data-a="arecvgo">+ Add stock</button>`;
  const chips=[['','Home'],['waiting',`Waiting on Bell · ${nf(W.length)}`],['floor','On the floor'],['hold','On hold'],['sold','Sold']];
  let body;
  if(q||f){const L=S.trove.filter(t=>(f?t.st===f:LIVE(t)||t.st==='sold')&&(!q||(t.artist+' '+t.title+' '+t.where+' '+(t.code||'')+' '+KINDL[t.kind]).toLowerCase().includes(q)||sameRec(t,{artist:q,title:t.title,fmt:t.fmt}))).sort((a,b)=>f==='waiting'?a.at-b.at:b.at-a.at);
@@ -652,7 +727,7 @@ function arecv(){const R=S.ar||(S.ar={n:0});const L=R.last,P=pendList();
  if(R.step==='price'){return header('Price and label','These go into Square with a label each. Prices are filled in. Change any that look wrong.','',['aback'])+
   `<section class="card">${P.map((x,i)=>`<div class="row srow"><span class="it"><b>${esc(x.artist)}, ${esc(x.title)}</b><span class="s"><span class="fchip">${FMTN[x.fmt]}</span> ${x.q} cop${x.q>1?'ies':'y'} · ${SHELFL().find(t=>umatch(t.upc,x.upc)&&t.fmt===x.fmt)?'adds to what we have':'new to the shop'}</span></span><label class="f" style="flex-direction:row;align-items:center;gap:6px">$<input data-ap="${i}" type="number" min="1" value="${x.price}" style="width:100px"></label></div>`).join('')||'<p class="empty">Nothing to price.</p>'}</section>
   ${P.length?`<div class="bigb" style="margin-top:14px"><button class="btn p" data-a="aput">Add ${P.reduce((n,x)=>n+x.q,0)} items to Square and print labels</button></div><p class="why" style="text-align:center">New items go on New arrivals. Restocks go where that record already lives.</p>`:''}`}
- if((S.ar.cat||'Record')==='Record'&&S.ar.mode==='used')return header('Add records','Used: take a photo of the cover.','',['go','records'])+usedHTML();
+ if((S.ar.cat||'Record')==='Record'&&S.ar.mode==='used')return header('Add inventory','Used: take a photo of the cover.','',['go','records'])+usedHTML();
  const n=P.reduce((a,x)=>a+x.q,0);
  return header(`Add ${(CATS.find(c=>c[0]===(S.ar.cat||'Record'))||CATS[0])[1].toLowerCase()}`,'Scan the barcode. Alliance boxes are matched to their order by themselves.','',['go','records'])+
  `${(S.ar.cat||'Record')==='Record'?nuSeg():''}<div class="scanbox"><div class="scanrow"><label class="f" style="font-size:17px">Scan a barcode<input id="ascan" inputmode="numeric" autocomplete="off" placeholder="Scan here" autofocus></label>
@@ -670,8 +745,8 @@ function expList(){const V=openInv().filter(v=>v.lines.some(l=>l.shp>(l.got||0))
 const nuSeg=()=>`<div class="nuseg" role="group" aria-label="New or used"><button data-a="armode" data-v="new" aria-pressed="${S.ar.mode!=='used'}">New</button><button data-a="armode" data-v="used" aria-pressed="${S.ar.mode==='used'}">Used</button></div>`;
 function usedHTML(){return nuSeg()+`<label class="dark" style="cursor:pointer;min-height:220px;justify-content:center;align-items:center;margin-top:4px" data-a="usingle">${ic('cam',48,2)}<span style="font-size:30px;font-weight:800">Take photo</span><span style="color:#D9D9D6">The camera opens right away. Front cover, flat.</span></label>
  <p class="sbx" style="font-weight:700;margin-top:14px">Sandbox: try a sample cover</p><div class="chips"><button class="chip" data-a="usamp" data-v="3">AC/DC</button><button class="chip" data-a="usamp" data-v="2">Stevie Wonder</button><button class="chip" data-a="usamp" data-v="1">Joni Mitchell</button></div>
- <div class="box" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="color:var(--ink)">Adding a big stack?</b><p class="why">Bulk mode: photo, check, price, next. The camera reopens after each one.</p></div><button class="btn" data-a="ubulk">Bulk mode</button></div>
- <p class="why" style="margin-top:10px">Over $40 goes to the Trove, in Backfill, by itself.</p>`}
+ <div class="box" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="color:var(--ink)">Adding a big stack?</b><p class="why">Used Records: photo or scan, check, price, add. Then Complete.</p></div><button class="btn" data-a="ubulk">Used Records</button></div>
+ <p class="why" style="margin-top:10px">$40 and up goes to the Trove, in Backfill, by itself.</p>`}
 function pendList(){const G=new Map();const add=(x,src,q,extra)=>{const k=ukey(x.upc).slice(0,10)+x.fmt;let g=G.get(k);if(!g){g={artist:x.artist,title:x.title,fmt:x.fmt,upc:x.upc,q:0,price:x.price,srcs:[],extra:false};G.set(k,g)}g.q+=q;g.srcs.push(src);if(extra)g.extra=true};
  for(const v of S.ainv)for(const l of v.lines)if(l.pend)add({...l,price:l.price||retail(l)},l,l.pend,false);
  for(const x of S.ax||[])if(!x.put)add({...x,price:x.price||quote(x.list)},x,1,true);return [...G.values()]}
@@ -718,8 +793,8 @@ function faHTML(){const F=S.fa,f=F.f;
   <p class="why" id="fanote">${uNote(p)}</p>
   <p style="font-weight:800;margin-top:4px">Genre ${F.gsug&&f.genre===F.gsug?'<span class="why" style="font-weight:600">· suggested, tap to change</span>':''}</p><div class="chips">${GENRES.map(g=>`<button class="chip" data-a="fagenre" data-v="${g}" aria-pressed="${f.genre===g}">${g}</button>`).join('')}</div>
   <div id="fawarn"></div><div class="bigb"><button class="btn p" id="fago" data-a="usave">Add to inventory</button></div><p id="fawhy" class="why" style="text-align:center"></p>`)}
- if(F.step==='udone'){const t=S.trove.find(x=>x.id===F.done);return `<div class="fs"><p class="fsn">Done</p><h2 class="fst">Added</h2>${t.where==='Backfill'?`<p class="box" style="color:var(--ink);font-weight:700">Over $40: added to Trove backfill (${t.code}).</p>`:''}<div style="max-width:340px">${labelHTML(t)}</div><p class="why">${t.code} · in Square at ${money(t.price)}. Stick it on the top corner of the shrink wrap.</p><div class="bigb">${F.printed?`<p class="mt ok" style="font-size:19px">✓ Label printed</p>`:`<button class="btn" data-a="faprint">Print label</button>`}<button class="btn p" data-a="uanother">Add another</button><button class="btn" data-a="uhome">Home</button></div></div>`}
- if(F.step==='bdone'){const L=F.ids.map(id=>S.trove.find(t=>t.id===id)).filter(Boolean),tot=L.reduce((a,t)=>a+(t.price||0),0),sh=Math.ceil(L.length/18);return `<div class="fs"><p class="fsn">Batch done</p><h2 class="fst">${nf(L.length)} added</h2><p class="why">${money(tot)} total in Square.${F.tb?` ${F.tb} over $40 went to Trove backfill.`:''} ${sh} label sheet${sh===1?'':'s'} (18 per sheet).</p><div class="bigb">${F.printed?`<p class="mt ok" style="font-size:19px">✓ ${nf(L.length)} labels printed</p>`:`<button class="btn p" data-a="bprint">Print ${nf(L.length)} labels</button>`}<button class="btn" data-a="uhome">Home</button></div></div>`}
+ if(F.step==='udone'){const t=S.trove.find(x=>x.id===F.done);return `<div class="fs"><p class="fsn">Done</p><h2 class="fst">Added</h2>${t.where==='Backfill'?`<p class="box" style="color:var(--ink);font-weight:700">$40 and up: added to Trove backfill (${t.code}).</p>`:''}<div style="max-width:340px">${labelHTML(t)}</div><p class="why">${t.code} · in Square at ${money(t.price)}. Stick it on the top corner of the shrink wrap.</p><div class="bigb">${F.printed?`<p class="mt ok" style="font-size:19px">✓ Label printed</p>`:`<button class="btn" data-a="faprint">Print label</button>`}<button class="btn p" data-a="uanother">Add another</button><button class="btn" data-a="uhome">Home</button></div></div>`}
+ if(F.step==='bdone'){const L=F.ids.map(id=>S.trove.find(t=>t.id===id)).filter(Boolean),tot=L.reduce((a,t)=>a+(t.price||0),0),sh=Math.ceil(L.length/18);return `<div class="fs"><p class="fsn">Batch done</p><h2 class="fst">${nf(L.length)} added</h2><p class="why">${money(tot)} total in Square.${F.tb?` ${F.tb} at $40 and up went to Trove backfill.`:''} ${sh} label sheet${sh===1?'':'s'} (18 per sheet).</p><div class="bigb">${F.printed?`<p class="mt ok" style="font-size:19px">✓ ${nf(L.length)} labels printed</p>`:`<button class="btn p" data-a="bprint">Print ${nf(L.length)} labels</button>`}<button class="btn" data-a="uhome">Home</button></div></div>`}
  if(!F.edit&&F.step==='it'){const low=F.src&&F.src.title==='check';
   return faStep(2,'Is this it?',`<div class="box" style="display:flex;gap:16px;align-items:center">${F.img?`<img src="${F.img}" alt="Your photo" style="width:84px;height:84px;object-fit:cover;border-radius:6px;flex:none">`:`<span class="cov" style="width:84px;height:84px;font-size:24px;background:#E8E1D4">${esc(f.artist.split(/[ /]/).map(w=>w[0]).join('').slice(0,2))}</span>`}<div><p style="font-size:24px;font-weight:800;color:var(--ink)">${esc(f.title)}</p><p style="font-size:19px;color:var(--ink)">${esc(f.artist)} · ${FMTN[f.fmt]}</p>${low?'<p class="mt warn">Not sure about this one. Check the cover.</p>':''}</div></div>
   <div class="bigb"><button class="btn p" data-a="fayes">Yes, that's it</button></div>
@@ -751,7 +826,7 @@ function faHTML(){const F=S.fa,f=F.f;
  <label class="f">Where it goes<select data-fa="where"><option value="">Pick a spot</option>${WHERE.map(w=>`<option ${f.where===w?'selected':''}>${w}</option>`).join('')}</select></label>
  <div id="fawarn"></div>
  <div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" id="fago" data-a="fasave">${F.edit?'Save changes':needPrice()?'Add and print label':'Add for Bell to price'}</button></div><p id="fawhy" class="why" style="text-align:right"></p>`}
-const uNote=p=>p>40?'Over $40: this goes to the Trove, in Backfill.':p>0&&p<20?'Under $20 usually goes in the bins.':'';
+const uNote=p=>p>=40?'$40 and up: this goes to the Trove, in Backfill.':p>0&&p<20?'Under $20 usually goes in the bins.':'';
 function faCam(){const n=document.getElementById('faph');if(n)try{n.click()}catch(e){}}
 function faFocusP(){setTimeout(()=>{const n=SH.querySelector('[data-fa=price]');n&&n.focus()},30)}
 function uNew(bulk){S.fa={used:true,bulk:!!bulk,ids:[],tb:0,step:'photo',f:{artist:'',title:'',fmt:'LP',kind:'Used',cond:'',genre:'',price:'',where:''}}}
@@ -854,7 +929,8 @@ function custDetail(c){if(!S.cust.length||!S.cust.some(x=>x.id===c.id))return `<
  ${D.map(d=>{const s=dst[d.status];return `<li><span><b>${nf(d.count)} records</b> · drop-off${d.offer?' · '+money(d.offer):''} <span class="pill ${s[1]}">${s[0]}</span>${d.status==='declined'?` <button class="lnk" data-a="dpick" data-id="${d.id}">Picked up</button>`:''}</span><span>${ago(d.at)} ago</span></li>`}).join('')}
  ${R.length+D.length?'':'<li><span>Nothing yet.</span><span></span></li>'}</ul></div></section>`;
 }
-const SF={'1/6':1,'1/4':1.5,'1/2':3};
+const SF={'1/6':1,'1/4':1.5,'1/2':3};/* the shop only takes sixtels and halves; 1/4 stays in SF so old kegs still price and display */
+const KEG_SIZES=['1/6','1/2'];
 const kprice=(cost,size)=>Math.round((cost/(20*SF[size])+1)*2)/2;
 const kmath=(cost,size)=>`${money(cost)} ÷ (20 × ${SF[size]}) + $1 = ${money(Math.round((cost/(20*SF[size])+1)*100)/100)} → ${money(kprice(cost,size))}`;
 const days=at=>{const d=Math.floor((S.now-at)/24);return d<1?'today':d===1?'1 day':d+' days'};
@@ -885,14 +961,14 @@ function callout(){
 function bar(){
  const bt=S.btab||'taps',T=S.kegs.filter(k=>k.st==='tap').sort((a,b)=>a.tap-b.tap),Q=S.kegs.filter(k=>k.st==='deck').sort((a,b)=>a.at-b.at),E=S.kegs.filter(k=>k.st==='empty').sort((a,b)=>b.at-a.at);
  const free=S.taps-T.length,mm=T.filter(k=>k.sq==='mismatch').length;
- const tabs=[['taps',`Taps · ${nf(T.length)}/${S.taps}`],['queue',`On deck · ${nf(Q.length)}`],...(S.kegsLive?[['expected',`Expected · ${(S.kexp||[]).length}`]]:[]),['empties',`Empties · ${nf(E.length)}`],...(mgr()&&!S.kegsLive?[['order',`Order beer${(S.order||[]).length?' · '+S.order.length:''}`]]:[])];
+ const tabs=[['taps',`Beer Menu · ${nf(T.length)}/${S.taps}`],['queue',`On deck · ${nf(Q.length)}`],...(S.kegsLive?[['expected',`Expected · ${(S.kexp||[]).length}`]]:[]),['empties',`Empties · ${nf(E.length)}`],...(mgr()&&!S.kegsLive?[['order',`Order beer${(S.order||[]).length?' · '+S.order.length:''}`]]:[])];
  if(bt==='order'&&!mgr())S.btab='taps';
  const sq=k=>!mgr()||k.live?'':k.sq==='mismatch'?`<button class="pill l" style="border:0;min-height:36px" data-a="kfix" data-id="${k.id}">Square says ${money(k.sqp)} · Fix</button>`:`<span class="pill ${SQ[k.sq][1]}">${k.sq==='synced'?'Square ✓':SQ[k.sq][0]}</span>`;
  let body;
- if(bt==='taps')body=`<section class="card taps">${Array.from({length:S.taps},(_,i)=>{const k=T.find(x=>x.tap===i+1);return k?brow(k,{t:k.tap},mgr()&&k.cost>0?`12 oz: ${kmath(k.cost,k.size)}`:'',`<span class="st2"><span class="otd">On tap for ${days(k.tapped)}</span>${sq(k)}</span>`,`<button class="btn kb" data-a="kick" data-id="${k.id}">Kicked</button>`)
+ if(bt==='taps')body=`<section class="card taps">${Array.from({length:S.taps},(_,i)=>{const k=T.find(x=>x.tap===i+1);return k?brow(k,{t:k.tap},'',`<span class="st2"><span class="otd">On tap for ${days(k.tapped)}</span>${sq(k)}</span>`,`<button class="btn kb" data-a="kick" data-id="${k.id}">Kicked</button>`)
   :`<div class="tr" style="background:var(--bg)"><span class="tn" style="background:#fff;color:var(--mut);border:1px dashed #BDBDB8">${i+1}</span><div class="tb"><b style="color:var(--mut);font-weight:700">Empty tap</b></div><span></span><span></span>${Q.length?`<button class="btn p kb" data-a="btab" data-v="queue">From on deck</button>`:`<button class="btn p kb" data-a="recv">Receive</button>`}</div>`}).join('')}</section>`;
  const PK=nextPick(),QL=Q.filter(k=>k!==PK);
- if(bt==='queue')body=callout()+(Q.length?`${QL.length?`<section class="card taps">${QL.map((k,i)=>brow(k,{t:i+2,cls:'q'},`<span ${S.now-k.at>=336?'style="color:var(--late);font-weight:700"':''}>Waiting ${days(k.at)}</span>${mgr()&&k.cost>0?` · 12 oz: ${kmath(k.cost,k.size)}`:''}`,sq(k),`<button class="btn kb" data-a="puton" data-id="${k.id}" ${free?'':'disabled'}>${free?'Put on tap':'No free tap'}</button>`)).join('')}</section>`:''}${free?'':`<p class="lk nf">All ${S.taps} taps are full. Kick an empty keg on the Taps screen first.</p>`}<p style="color:var(--mut);font-size:14px">The rest, oldest first. The pick above fills a flavor gap, so it can jump the line.</p>${onOrderHTML()}`:'<p class="empty card">Nothing on deck. Receive kegs to fill it.</p>');
+ if(bt==='queue')body=callout()+(Q.length?`${QL.length?`<section class="card taps">${QL.map((k,i)=>brow(k,{t:i+2,cls:'q'},`<span ${S.now-k.at>=336?'style="color:var(--late);font-weight:700"':''}>Waiting ${days(k.at)}</span>${mgr()&&k.cost>0?` · 12 oz: ${kmath(k.cost,k.size)}`:''}`,sq(k),`<button class="btn kb" data-a="puton" data-id="${k.id}" ${free?'':'disabled'}>${free?'Put on tap':'No free tap'}</button>`)).join('')}</section>`:''}${free?'':`<p class="lk nf">All ${S.taps} taps are full. Kick an empty keg on the Beer Menu first.</p>`}<p style="color:var(--mut);font-size:14px">The rest, oldest first. The pick above fills a flavor gap, so it can jump the line.</p>${onOrderHTML()}`:'<p class="empty card">Nothing on deck. Receive kegs to fill it.</p>');
  if(bt==='empties'){const SUPA={'Craft Central':'orders@craftcentral.example','Bull City Ciderworks':'kegs@bullcityciderworks.example','Ponysaurus':'distro@ponysaurus.example','Hi-Wire':'kegs@hiwire.example','Highland':'kegs@highland.example'};
   body=`<section class="card taps">${E.map(k=>{const last=(S.pick||{})[k.sup],left=last==null?0:Math.ceil((168-(S.now-last))/24);return `<div class="tr er"><span class="tn q">${ic('keg',16)}</span><div class="tb"><b>${esc(k.name)}</b><small>${esc(k.brew)} · ${esc(k.sup)}</small><em>Waiting for pickup ${days(k.at)==='today'?'since today':days(k.at)}</em></div>${left>0?`<button class="btn kb" disabled>Available in ${left} day${left===1?'':'s'}</button>`:`<button class="btn kb" data-a="pickreq" data-id="${k.id}" data-v="${esc(SUPA[k.sup]||'kegs@distributor.example')}">Request pickup</button>`}</div>`}).join('')||'<p class="empty">No empties waiting.</p>'}</section><p style="color:var(--mut);font-size:14px">One request covers all of a distributor's empties, and it can be sent once every 7 days.</p>`}
  if(bt==='order')body=orderTab(T,Q);if(S.kegsLive&&bt==='expected')body=expBody();if(S.kegsLive&&bt==='empties')body=empBody();if(S.kegsLive&&bt==='order')body=expBody();
@@ -954,15 +1030,15 @@ const tag=(l,k)=>l.src&&l.src[k]?`<span class="src">from ${esc(l.src[k])}</span>
 const LOOK={'Surf Wax':{abv:6.8,style:'IPA',src:'Untappd'},'Pernicious':{abv:7.3,style:'IPA',src:'Wicked Weed site'}};
 function recv(){
  const r=S.rv;
- if(!r.lines&&!r.bad)return header('Receive kegs','Take a photo of the invoice. Backstage reads it, you check it.','',['go','bar'])+
+ if(!r.lines&&!r.bad)return header('Receive kegs','Take a photo of the invoice. Backstage reads it, you check it.','',['go',S.rvFrom||'bar'])+
  `<div class="split"><label class="dark" style="cursor:pointer;min-height:280px;justify-content:center;align-items:flex-start"><small>Step 1</small><span style="font-size:26px;font-weight:800">Take a photo of the invoice</span><span style="color:#D9D9D6">Reads supplier, invoice number, and each keg's brewery, beer, size and cost.</span><span class="btn p" style="display:inline-flex;align-items:center;min-height:60px;font-size:19px">${ic('box')} Open camera</span><input type="file" accept="image/*" capture="environment" id="invph" style="position:absolute;width:1px;height:1px;opacity:0"></label>
  <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:10px"><h2 style="font-weight:800;font-size:19px">No invoice handy?</h2><p style="color:var(--mut)">Type in the kegs from the invoice.</p><button class="btn k" data-a="scan">Use the sample invoice</button><button class="btn" data-a="badscan">Try a blurry photo</button><button class="lnk" style="align-self:flex-start" data-a="manual">Enter it by hand</button></section></div>${onOrderHTML()}`;
  if(r.bad)return header('Receive kegs','','',['recv'])+`<section class="dark" style="min-height:240px;justify-content:center"><small>Couldn't read it</small><span style="font-size:26px;font-weight:800">That photo is too blurry to read.</span><span style="color:#D9D9D6">Lay the invoice flat, in good light, with every line in the frame.</span><div style="display:flex;gap:10px;flex-wrap:wrap"><label class="btn p" style="display:inline-flex;align-items:center;cursor:pointer">Retake photo<input type="file" accept="image/*" capture="environment" id="invph" style="position:absolute;width:1px;height:1px;opacity:0"></label><button class="btn" style="background:none;color:#F6F6F5;border-color:#F6F6F5" data-a="manual">Enter it by hand</button></div></section>`;
  const why=toqWhy(r),ok=!why;
- return header('Check the invoice',r.manual?'Entered by hand':`${esc(r.sup)} · invoice ${esc(r.inv)} · read from the photo`,'',['go','bar'])+
- (r.manual?`<div class="g2"><label class="f">Distributor<input data-r="sup" value="${esc(r.sup)}" placeholder="e.g. Craft Central"></label><label class="f">Invoice number<input data-r="inv" value="${esc(r.inv)}"></label></div>`:'')+matchPanel(r)+`<p class="welcome">${r.manual?'Fill in each keg.':`Read ${r.lines.length} kegs from the photo.`} Check each line against the paper. If a keg was on Expected, it moves to On deck with its order details.</p>
+ return header('Check the invoice',r.photo?'Read from the invoice photo. Check each line.':r.manual?'Snap the invoice or type it in.':`${esc(r.sup)} · invoice ${esc(r.inv)} · read from the photo`,'',['go',S.rvFrom||'bar'])+kegTile(r)+
+ (r.manual?`<div class="g2"><label class="f">Distributor<input data-r="sup" value="${esc(r.sup)}" placeholder="e.g. Craft Central"></label><label class="f">Invoice number<input data-r="inv" value="${esc(r.inv)}"></label></div>`:'')+matchPanel(r)+`<p class="welcome">${r.photo?`Read ${r.lines.length} keg${r.lines.length>1?'s':''} from the photo.`:r.manual?'Fill in each keg.':`Read ${r.lines.length} kegs from the photo.`} Check each line against the paper. If a keg was on Expected, it moves to On deck with its order details.</p>
  ${r.lines.map((l,i)=>`<section class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px"><div class="g2"><label class="f">Brewery<input data-l="${i}" data-k="brew" value="${esc(l.brew)}"></label><label class="f">Beer<input data-l="${i}" data-k="name" value="${esc(l.name)}"></label></div>
- <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px"><label class="f">Size<select data-l="${i}" data-k="size">${Object.keys(SF).map(z=>`<option ${z===l.size?'selected':''}>${z}</option>`).join('')}</select></label><label class="f">Keg cost ($)<input data-l="${i}" data-k="cost" type="number" inputmode="decimal" value="${l.cost}"></label><label class="f">ABV % ${tag(l,'abv')}<input data-l="${i}" data-k="abv" type="number" inputmode="decimal" step="0.1" value="${l.abv}" placeholder="e.g. 6.2"></label></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px"><label class="f">Size<select data-l="${i}" data-k="size">${KEG_SIZES.concat(KEG_SIZES.includes(l.size)||!l.size?[]:[l.size]).map(z=>`<option ${z===l.size?'selected':''}>${z}</option>`).join('')}</select></label><label class="f">Keg cost ($)<input data-l="${i}" data-k="cost" type="number" inputmode="decimal" value="${l.cost}"></label><label class="f">ABV % ${tag(l,'abv')}<input data-l="${i}" data-k="abv" type="number" inputmode="decimal" step="0.1" value="${l.abv}" placeholder="e.g. 6.2"></label></div>
  ${l.look==='pending'?'<p class="lk">Looking up ABV and style online…</p>':l.look==='none'?'<p class="lk nf">Not found online. Check the keg collar and fill in ABV and style.</p>':''}<p style="font-weight:700;font-size:16px">Style ${tag(l,'style')}</p><div style="display:flex;flex-wrap:wrap;gap:6px" role="group" aria-label="Style">${STY.map(t=>`<button class="pill" style="min-height:40px;padding:0 12px;border:1.5px solid ${l.style===t?'#141414':'transparent'};${l.style===t?'background:#141414;color:#F6F6F5':''}" data-a="sty" data-id="${i}" data-v="${t}">${t}</button>`).join('')}</div>
  <div class="box" id="pm${i}"><p>12 oz pour price, set in Square when it goes on tap</p><p class="big">${l.cost>0?money(kprice(l.cost,l.size)):'–'}</p><p style="font-size:14px;color:var(--mut)">${l.cost>0?(mgr()?kmath(l.cost,l.size):'Worked out from the keg cost'):'Add the keg cost'}</p>${l.cost>0&&outR(kprice(l.cost,l.size))?`<p class="mt bad">Outside the usual ${money(PR().lo)}–${money(PR().hi)}. Double-check the cost. You'll confirm it before it goes on tap.</p>`:''}</div></section>`).join('')}
  ${r.manual?'<button class="btn" data-a="addline">+ Add another keg</button>':''}<button class="btn p big" data-a="toq" ${ok?'':'disabled'}>Add ${r.lines.length} keg${r.lines.length>1?'s':''} to On deck</button><p id="toqwhy" class="why" style="text-align:center">${why}</p>`;
@@ -970,16 +1046,16 @@ function recv(){
 const HOW=[
  ['Counter','Take a customer request',['Tap New request on Today.','Find the exact album in WebAMI (customer mode) with them, then scan or type its UPC.','Hand the iPad over. The customer types their phone. Square fills in the rest if they\'re a returning customer. New customers add a name and email, then tick the terms.','Tap Send. Forrest sees it to order.']],
  ['Counter','Log a drop-off (someone selling records)',['Tap Log drop-off on Today.','Type the customer\'s phone (Square finds them). Name, phone and email are all required, plus how many records.','Tap Save. It waits for Bell to make the offer.']],
- ['Inventory','Add one item with no barcode',['Inventory > Add stock > Take a photo instead.','Take a photo of the cover or barcode. Backstage fills in the details.','Pick the condition. Add the price if it\'s new (used and collectible wait for Bell).','Pick where it goes, tap Add. Print labels from Inventory when you have a few.']],
- ['Inventory','Add stock (Alliance boxes or anything else)',['Inventory > Add stock.','Scan the barcode. No barcode? Tap Take a photo.','Green tick = it was on an Alliance order. Keep scanning.','Not on an order? It walks you through: is this it, new or used, condition, price, where it goes.','When the boxes are empty, tap Done scanning, check prices, tap Add to Square. Labels print.']],
+ ['Inventory','Add used records',['Add inventory > Used Records.','Tap Add by photo, or tap Scan barcode and scan the record.','Check the artist, album and genre, type the price, tap Add.','$40 and up also picks a Trove shelf (Backfill cubbie is pre-picked).','When the stack is done, tap Complete. Labels go to the print queue.']],
+ ['Inventory','Add merch, snacks or other',['Add inventory > Merch & Other.','Type the name, pick the category, add the price and how many.','Tap Add, then Complete when the list is done.']],
  ['Counter','Put a record on hold',['Find the record, tap Hold.','Add the customer\'s name. No sticky notes.']],
- ['Bar','Receive kegs from a delivery',['Bar > Receive kegs.','Take a photo of the invoice. If it\'s blurry, retake it or enter it by hand.','Check each keg. Backstage looks up missing ABV and style online.','Tap Add to On deck. If the invoice was already received, it asks first.']],
+ ['Bar','Receive kegs from a delivery',['Add inventory > Receive keg (or Bar > Receive keg).','Tap Add by photo and snap the invoice, or just type the kegs in. If it\'s blurry, retake it.','Check each keg. Backstage looks up missing ABV and style online.','Tap Add to On deck. If the invoice was already received, it asks first.']],
  ['Bar','Put a beer on tap',['Bar > On deck.','Tap Put on tap on the keg (oldest first, or the suggested one).','Pick the open tap, clean the line with Star San and tick it.','Tap Put on tap. Backstage sets the price in Square.']],
- ['Bar','Kick an empty keg',['Bar > Taps.','Tap Kicked on the beer and confirm.','It moves to Empties and the tap shows open.']],
+ ['Bar','Kick an empty keg',['Bar > Beer Menu.','Tap Kicked on the beer and confirm.','It moves to Empties and the tap shows open.']],
  ['Bar','Get empty kegs picked up',['Bar > Empties.','Tap Request pickup. It emails the distributor once every 7 days.']],
  ['Managers','Order beer',['Bar > Order beer (managers only).','Add at least 2 kegs from one distributor.','Open the email draft to the rep, check it and send it from the shop inbox.','Once it shows in Sent mail, it appears as On order until the kegs arrive.']],
  ['Managers','Make a buy offer (Bell)',['Today > Waiting on Bell > Make offer.','Enter the amount and tap Email the offer. The customer taps cash, store credit or no thanks in the email. Don\'t text offers: email keeps a record.']],
- ['Managers','Fix a Square price',['Bar > Taps, tap Fix on a red pill.','Backstage\'s price is set in Square. Prices outside the usual range ask first.']]];
+ ['Managers','Fix a Square price',['Bar > Beer Menu, tap Fix on a red pill.','Backstage\'s price is set in Square. Prices outside the usual range ask first.']]];
 function help(){
  const q=(S.hq||'').toLowerCase(),L=HOW.filter(h=>(mgr()||h[0]!=='Managers')&&(!q||(h[1]+h[2].join(' ')).toLowerCase().includes(q)));
  return header('How do I…?','Quick steps for the things you do every day.',`<a class="btn p gl" style="color:#fff;min-height:56px;font-size:17px;padding:0 20px" href="https://claude.ai/artifact/UsT5i52u3fuT3LQHNP2V6R" target="_blank" rel="noopener">${ic('book',22,2.2)}Full guide</a>`)+
@@ -1143,7 +1219,7 @@ const A={
 
  fagenre:b=>{S.fa.f.genre=b.dataset.v;faDraw()},
  usave:b=>{const F=S.fa,f=F.f,p=+f.price;if(faWhy())return;if(!(b.dataset&&b.dataset.ok)){const w=p<20?priceWarn({kind:'Used'},p):'';if(w){document.getElementById('fawarn').innerHTML=`<div class="box" style="border:2px solid var(--or)"><p style="color:var(--ink)">${w}</p><button class="btn p" style="margin-top:8px" data-a="usave" data-ok="1">Yes, ${money(p)}</button></div>`;return}}
-  snap();const tb=p>40;const t={id:uid('t'),cat:'Record',upc:f.upc,artist:f.artist.trim(),title:f.title.trim(),fmt:f.fmt||'LP',kind:tb?'Trove':'Used',genre:f.genre,cond:'',where:tb?'Backfill':'',at:S.now,by:S.view==='phone'?S.pperson:S.person,ref:f.ref,press:f.press,qty:1,price:p,st:'floor',code:tb?nextTB():nextUD(),sq:'synced'};
+  snap();const tb=p>=40;const t={id:uid('t'),cat:'Record',upc:f.upc,artist:f.artist.trim(),title:f.title.trim(),fmt:f.fmt||'LP',kind:tb?'Trove':'Used',genre:f.genre,cond:'',where:tb?'Backfill':'',at:S.now,by:S.view==='phone'?S.pperson:S.person,ref:f.ref,press:f.press,qty:1,price:p,st:'floor',code:tb?nextTB():nextUD(),sq:'synced'};
   S.trove.push(t);doneLog(`${t.title} added`);save();
   if(F.bulk){addLabel(t.id);F.ids.push(t.id);if(tb)F.tb++;F.step='photo';F.img=null;F.f={artist:'',title:'',fmt:'LP',kind:'Used',cond:'',genre:'',price:'',where:''};render();modal('',true);faDraw();toast(tb?`<b>${esc(t.title)}</b> added to Trove backfill (${t.code}).`:`<b>${esc(t.title)}</b> added at ${money(p)}.`);faCam();return}
   F.step='udone';F.done=t.id;render();modal('',true);faDraw()},
@@ -1334,7 +1410,7 @@ document.getElementById('pinf').addEventListener('submit',async e=>{e.preventDef
 function blank(){const s=seed();['cust','reqs','holds','drops','trove','labels','sqx','merch','ainv','sent','kegs','notes','done','outbox'].forEach(k=>s[k]=[]);s.sel=null;s.open=false;s.code=0;s.ud=0;s.tb=0;return s}
 CAT.length=0;DIST.length=0;OFFERS.length=0;
 async function loadToday(){try{const j=await api('today');const E=j.entries||[];const op=E.filter(e=>e.task==='opening').pop(),cl=E.filter(e=>e.task==='closing').pop();
- S.open=!!op&&!(cl&&new Date(cl.ts)>new Date(op.ts));S.openedAt=op?op.ts:null;S.openedBy=op?op.who:'';
+ S.open=!!op&&!(cl&&new Date(cl.ts)>new Date(op.ts));S.openedAt=op?op.ts:null;S.openedBy=op?op.who:'';S.closedAt=op&&!S.open&&cl?cl.ts:null;S.tdok=1;
  S.done=E.slice().reverse().map(e=>({t:(e.who?e.who+': ':'')+(e.summary||e.task),at:hrs(e.ts)}));
  S.notes=j.note&&j.note.text?[{id:'real-'+(j.note.ts||''),from:j.note.who||'',text:j.note.text,at:hrs(j.note.ts),ack:(S.ackd||[]).includes('real-'+(j.note.ts||''))}]:[];
  save();render()}catch(e){}}
@@ -1394,10 +1470,10 @@ A.xarrive=b=>{const k=kid(b.dataset.id);if(!k)return;kegAct(L=>{const x=rfind(L,
 A.xcancel=b=>{const k=kid(b.dataset.id);if(!k)return;modal(`<h2>Order cancelled?</h2><p><b>${esc(k.name)}</b> from ${esc(k.sup||k.brew)} comes off Expected.</p><div class="x"><button class="btn" data-a="close">Keep it</button><button class="btn p" data-a="xcancel2" data-id="${k.id}">Yes, cancelled</button></div>`)};
 A.xcancel2=b=>{close();const k=kid(b.dataset.id);kegAct(L=>{const x=rfind(L,k);if(!x)return false;x.status='cancelled';x.cancelledAt=Date.now();return x},`Order cancelled: ${k.name}`,{beer:k.name,brewery:k.brew,supplier:k.sup,action:'ordercancel'})};
 /* receive kegs by hand (invoice photo reading stays in the regular Backstage for now) */
-A.recv=()=>{S.rv={manual:true,sup:'',inv:'',lines:[{brew:'',name:'',size:'1/6',cost:'',abv:'',style:''}]};S.view==='phone'?S.ptab='recv':S.tab='recv';render();scrollTo(0,0)};
+
 A.toq=()=>{const r=S.rv;if(toqWhy(r))return;close();const rows=r.lines.map(l=>({beer:l.name.trim(),brewery:l.brew.trim(),size:l.size,cost:+l.cost,abv:l.abv===''?'':String(l.abv),style:l.style||''}));
  kegAct(L=>{rows.forEach(k=>{const price=pourPrice(k.cost,k.size);const o=kegIn(L,{key:k.beer+'|'+k.brewery,beer:k.beer,brewery:k.brewery,size:k.size,style:k.style,abv:k.abv,price,cost:k.cost,status:'deck',tap:null,days:0,lastTap:null,supplier:r.sup.trim()});k.price=price});return true},
-  `Kegs received from ${r.sup.trim()||'a distributor'}: ${rows.map(k=>k.beer).join(', ')}`,{supplier:r.sup.trim(),invoice:r.inv.trim(),kegs:rows.map(k=>({beer:k.beer,brewery:k.brewery,cost:k.cost})),byhand:true,from:'v2'})
+  `Kegs received from ${r.sup.trim()||'a distributor'}: ${rows.map(k=>k.beer).join(', ')}`,{supplier:r.sup.trim(),invoice:r.inv.trim(),kegs:rows.map(k=>({beer:k.beer,brewery:k.brewery,cost:k.cost})),byhand:!r.photo,from:'v2',photo:r.photo||undefined})
  .then(ok=>{if(ok){S.rv=null;S.btab='queue';S.tab='bar';if(S.view==='phone')S.ptab='bar';render()}})};
 function expBody(){const X=S.kexp||[];if(!X.length)return '<p class="empty card">Nothing expected. Orders show up here from the order emails, or add them in the regular Backstage.</p>';
  const td=new Date().toISOString().slice(0,10);
@@ -1411,7 +1487,7 @@ async function loadTrove(){try{const j=await api('trove');const L=(j.items||[]).
  const CV=j.covers||{};S.trove=L.map(t=>({cover:t.cover||CV[(String(t.artist||'')+'|'+String(t.title||'')).toLowerCase()]||'',id:t.code,code:t.code,kind:'Trove',artist:t.artist||'',title:t.title||'',fmt:'LP',cond:'',genre:t.genre||'',price:t.price===''||t.price==null?null:+t.price,where:t.location||'',st:'floor',trst:t.status||'Active',listed:t.listed||'',sq:'none',at:-1e6,by:'',live:1}));S.troveLive=Date.now();save();render()}catch(e){}}
 A.iqset=b=>{S.iq=b.dataset.v;S.if='';render()};
 const _item=A.item;A.item=b=>{const t=S.trove.find(x=>x.id===b.dataset.id);if(!t||!t.live)return _item(b);
- modal(`${t.cover?`<img alt="Cover of ${esc(t.title)}" src="${esc(t.cover)}" style="width:180px;height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px" onerror="this.remove()">`:''}<h2>${esc(t.title||t.artist)}</h2><p style="font-size:19px">${esc(t.artist)}</p><dl class="dl"><dt>Code</dt><dd>${esc(t.code)}</dd><dt>Price</dt><dd>${t.price!=null?money(t.price):'No price'}</dd><dt>Where</dt><dd>${esc(t.where)}</dd><dt>Status</dt><dd>${esc(t.trst)}</dd>${t.genre?`<dt>Genre</dt><dd>${esc(t.genre)}</dd>`:''}${t.listed?`<dt>Listed on</dt><dd>${esc(t.listed)}</dd>`:''}</dl><p class="why">From the Trove tab, as of the last scan. Edit, move or remove it in the regular Backstage for now.</p><div class="x"><button class="btn p" data-a="close">Done</button></div>`)};
+ modal(`${t.cover?`<img alt="Cover of ${esc(t.title)}" src="${esc(t.cover)}" style="width:180px;height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px" onerror="this.remove()">`:''}<h2>${esc(t.title||t.artist)}</h2><p style="font-size:19px">${esc(t.artist)}</p><dl class="dl"><dt>Code</dt><dd>${esc(t.code)}</dd><dt>Price</dt><dd>${t.price!=null?money(t.price):'No price'}</dd><dt>Where</dt><dd>${esc(t.where)}</dd><dt>Status</dt><dd>${esc(t.trst)}</dd>${t.genre?`<dt>Genre</dt><dd>${esc(t.genre)}</dd>`:''}${t.listed?`<dt>Listed on</dt><dd>${esc(t.listed)}</dd>`:''}</dl><p class="why">From the Trove tab, as of the last scan.</p><div class="x"><button class="btn p" data-a="close">Done</button></div>`)};
 function troveHome(){const L=S.trove.filter(t=>t.live);if(!L.length)return '';const G={};L.forEach(t=>{(G[t.where]=G[t.where]||[]).push(t)});const tot=L.reduce((a,t)=>a+(t.price||0),0);
  return `<section class="card"><div class="ch"><h2>Trove · ${nf(L.length)}</h2><span>${money(tot)} on the tags · from the last full scan</span></div>${Object.keys(G).map(w=>`<button class="row irow" data-a="iqset" data-v="${esc(w)}"><span class="cov" aria-hidden="true" style="background:#E9D9B8">${nf(G[w].length)}</span><span class="it"><b>${esc(w)}</b><span class="s">${nf(G[w].length)} record${G[w].length>1?'s':''} · ${money(G[w].reduce((a,t)=>a+(t.price||0),0))}</span></span><b>›</b></button>`).join('')}</section>`}
 
@@ -1636,7 +1712,642 @@ A.pksend=async b=>{const sup=S.pkSup;b.disabled=true;b.textContent='Sending…';
  try{const j=await api('pickupmail',{supplier:sup,kegs:pkKegs(sup),send:true});close();const d=j.draft;S.pk.last[pkKey(d.supplier)]={ts:new Date().toISOString(),supplier:d.supplier,who:S.person||''};render();toast(`<b>Email sent</b> to ${esc(d.supplier)}.`)}
  catch(e){b.disabled=false;b.textContent='Send email';toast(esc(e.message||'Couldn’t send. Check the wifi and try again.'))}};
 
-const _ld=loadKegs;loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove(),loadSup()]);loadPick()};
+/* ===================== LIVE FEATURES (wired to the Ops Log) ===================== */
+/* ---- 1. Open / close checklists (same steps and Log format as v1) + shift note ---- */
+const OC={opening:[{t:'Clock in with Square'},{t:'Turn on the lights and lamps'},{t:'Turn on the beer menu screen'},{t:'Take out the trash'},{t:'Pull the beer plugs and put them in the cleaner'},{t:'Fill the water tanks'},{t:'Put the sign, speaker and dog outside'},{t:'Count the register',amount:1,note:1},{t:'Scan the Trove'},{t:'Turn on the open sign'}],
+ closing:[{t:'Turn off the open sign'},{t:'Bring in the sign, speaker and dog'},{t:'Count the register',amount:1,note:1},{t:'Cash moved to the deposit (enter 0 if none)',amount:1},{t:'Scan the Trove'},{t:'Plug the beer taps'},{t:'Spot-clean the taps'},{t:'Empty the sink waste'},{t:'Wipe the counter'},{t:'Sweep the floor'},{t:'Put back the record that was playing'},{t:'Turn off the turntable and receiver'},{t:'Make sure the record bins are even and pushed back to their starting positions'},{t:'Take the trash to the back door and replace with new bags'},{t:'Turn off all lights except the overhead'},{t:'Pour your shifty (do not drink until you\'re clocked out)'},{t:'Clock out with Square'}]};
+const ocKey=f=>'hd.v2.'+f+'.'+new Date().toLocaleDateString('en-CA');
+const ocGet=f=>{try{return JSON.parse(localStorage.getItem(ocKey(f))||'{}')}catch(e){return {}}};
+const ocSet=(f,v)=>localStorage.setItem(ocKey(f),JSON.stringify(v));
+const AMT=/^\d+(\.\d{1,2})?$/;
+const ocOk=(s,x)=>!!x&&((x.s==='done'&&(!s.amount||AMT.test(String(x.amount||'').trim())))||(x.s==='cant'&&!!String(x.reason||'').trim()));
+const ocLeft=f=>{const st=ocGet(f);return OC[f].filter((s,i)=>!ocOk(s,st[i])).length};
+function ocPage(){const f=S.ocf||'opening',L=OC[f],st=ocGet(f),left=ocLeft(f);
+ return header(f==='opening'?'Open the shop':'Close the shop',`<span id="ocn">${nf(L.length-left)} of ${nf(L.length)} done</span>`,'',['go','today'])+
+ `<section class="card ocl">${L.map((s,i)=>{const x=st[i]||{};return `<div class="ocr ${x.s||''}"><div class="oct"><b>${esc(s.t)}</b>
+ ${s.amount||s.note?'<div class="ocf2">':''}${s.amount?`<label class="f">Amount<input inputmode="decimal" data-oc="${i}" data-k="amount" value="${esc(x.amount||'')}" placeholder="0.00"></label>`:''}
+ ${s.note?`<label class="f">Note (optional)<input data-oc="${i}" data-k="note" value="${esc(x.note||'')}" placeholder="e.g. short $2, a customer paid in coins"></label>`:''}${s.amount||s.note?'</div>':''}
+ ${x.s==='cant'?`<label class="f">Why not?<input data-oc="${i}" data-k="reason" value="${esc(x.reason||'')}" placeholder="Needed: managers get an email"></label>`:''}</div>
+ <div class="ocb"><button class="btn ${x.s==='done'?'p':''}" data-a="ocset" data-i="${i}" data-v="done" aria-pressed="${x.s==='done'}">Done</button><button class="btn" data-a="ocset" data-i="${i}" data-v="cant" aria-pressed="${x.s==='cant'}">Can’t</button></div></div>`}).join('')}</section>
+ <div class="x" style="margin-top:14px"><button class="btn p" id="ocfin" data-a="ocfin" ${left?'disabled':''}>${ocFinTxt(f,left)}</button></div>`}
+const ocFinTxt=(f,left)=>(f==='opening'?'Finish opening':'Finish closing')+(left?` · ${nf(left)} left`:'');
+function ocRefresh(){const f=S.ocf,left=ocLeft(f),b=document.getElementById('ocfin'),n=document.getElementById('ocn');if(b){b.disabled=!!left;b.textContent=ocFinTxt(f,left)}if(n)n.textContent=`${nf(OC[f].length-left)} of ${nf(OC[f].length)} done`}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.oc==null)return;const f=S.ocf,st=ocGet(f),i=+t.dataset.oc;st[i]=st[i]||{};st[i][t.dataset.k]=t.value;ocSet(f,st);ocRefresh()});
+A.openclose=()=>{S.ocf=S.open?'closing':'opening';S.tab='oc';render();scrollTo(0,0)};
+A.ocset=b=>{const f=S.ocf,st=ocGet(f),i=+b.dataset.i;st[i]=st[i]||{};st[i].s=b.dataset.v;ocSet(f,st);render();if(b.dataset.v==='cant'){const r=document.querySelector(`[data-oc="${i}"][data-k=reason]`);if(r)r.focus()}else if(OC[f][i].amount){const r=document.querySelector(`[data-oc="${i}"][data-k=amount]`);if(r&&!r.value)r.focus()}};
+let OCBUSY=false;
+A.ocfin=async b=>{const f=S.ocf;if(OCBUSY||ocLeft(f))return;OCBUSY=true;b.disabled=true;b.textContent='Saving…';
+ const L=OC[f],st=ocGet(f),done=[],cant=[],amounts={},regnote=[];
+ L.forEach((s,i)=>{const x=st[i];if(x.s==='done'){done.push(s.t);if(s.amount)amounts[s.t]=String(x.amount).trim();if(s.note&&String(x.note||'').trim())regnote.push(String(x.note).trim())}else cant.push({step:s.t,reason:String(x.reason).trim()})});
+ const w=f==='closing'?'Closed':'Opened',summary=cant.length?w+'. Couldn’t: '+cant.map(c=>c.step+' ('+c.reason+')').join('; '):w;
+ try{await api('log',{task:f,summary,data:{amounts,done,cant,regnote:regnote.join('; ')}});localStorage.removeItem(ocKey(f));S.tab='today';await loadToday();render();scrollTo(0,0);toast(f==='opening'?'<b>Shop is open.</b> Saved to the Ops Log.':'<b>Closing saved.</b> See you tomorrow.')}
+ catch(e){toast(/PIN/i.test(e.message)?'Sign in again.':'Couldn’t save. Check the wifi and try again. Your ticks are kept.');b.disabled=false;b.textContent=ocFinTxt(f,0)}
+ finally{OCBUSY=false}};
+A.savenote=async b=>{const t=document.getElementById('sn').value.trim();if(!t){redf(['sn'],'Type the note first.');return}b.disabled=true;b.textContent='Saving…';
+ try{await api('log',{task:'note',summary:t,data:{text:t}});close();await loadToday();render();toast('Note left. The next person sees it on Today.')}
+ catch(e){b.disabled=false;b.textContent='Leave note';toast('Couldn’t save the note. Check the wifi and try again.')}};
+{const _ack=A.ack;A.ack=b=>{const n=S.notes.find(x=>x.id===b.dataset.id);if(n){n.ack=true;S.ackd=[...(S.ackd||[]),n.id];save();render();return}_ack(b)}}
+
+/* ---- 2. Customer requests: same Requests tab and emails as v1 (log task 'request', reqlist, requpdate) ---- */
+const RQF=['Vinyl','CD','Cassette','Other'];
+const RQST={'New':'New','Quoted':'Quoted','Ordered':'On order','Waiting for pickup':'Waiting for pickup'};
+let RQL=[],RQERR='';
+async function loadReqs(){try{const j=await api('reqlist');RQL=(j.requests||[]).filter(r=>(r.shop||'Raleigh')==='Raleigh');RQERR=''}catch(e){RQERR='Couldn’t load requests.'}}
+const rqOpen=()=>RQL.filter(r=>RQST[r.status]);
+function rqReqEmail(name,items){const first=String(name||'').trim().split(/\s+/)[0]||'there';
+ return {subject:'We got your record request',body:'Hi '+first+',\n\nThanks for your request. Here’s what we received at Hunky Dory Records:\n\n'+items.map(r=>'• '+r.artist+' – '+r.album+' ('+r.format+')').join('\n')+'\n\nThis is a request, not a guarantee. We’ll look for it, but we can’t promise we’ll be able to get the record. We’ll contact you with updates.\n\nHunky Dory Records, Raleigh'}}
+const tcase=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\b([a-z])/g,(m,c)=>c.toUpperCase());
+function rqPage(){const f=S.rqf||(S.rqf={items:[],fmt:'Vinyl'});
+ return header('New request','A request goes on the shared list. Managers order it, and the customer gets an email when it’s in.','',['rqcancel'])+
+ `<div class="split"><section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px"><h2 style="font-weight:800;font-size:20px">The record</h2>
+ ${f.items.map((r,i)=>`<div class="row srow"><span class="it">${rqRec(r)}<span class="s">${esc(r.format)}${r.notes?' · '+esc(r.notes):''}</span></span><button class="btn" data-a="rqdel" data-i="${i}">Remove</button></div>`).join('')}
+ <label class="f">Artist<input id="ra" value="${esc(f.artist||'')}" autocomplete="off"></label><label class="f">Album<input id="rb" value="${esc(f.album||'')}" autocomplete="off"></label>
+ <div class="chips" role="group" aria-label="Format">${RQF.map(x=>`<button class="chip" data-a="rqfmt" data-v="${x}" aria-pressed="${f.fmt===x}">${x}</button>`).join('')}</div>
+ <label class="f">Notes (optional)<input id="rn" value="${esc(f.notes||'')}" placeholder="e.g. colored vinyl, any pressing"></label>
+ <button class="btn" data-a="rqadd" style="align-self:flex-start">+ Add another record</button></section>
+ <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px"><h2 style="font-weight:800;font-size:20px">The customer</h2>
+ <label class="f">Name<input id="rcn" value="${esc(f.name||'')}" autocomplete="off"></label><label class="f">Phone<input id="rcp" type="tel" inputmode="tel" value="${esc(f.phone||'')}" autocomplete="off" placeholder="(919) 555-0100"></label>
+ <label class="f">Email<input id="rce" type="email" inputmode="email" value="${esc(f.email||'')}" autocomplete="off" placeholder="Gets a confirmation and the ‘it’s in’ email"></label>
+ <p class="why">Phone or email is needed. With an email, they get a confirmation now and an email when it arrives.</p>
+ <button class="btn p big" data-a="rqsave" id="rqsave">Save request</button></section></div>`}
+const rqVal=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
+function redf(ids,msg){let first;ids.forEach(id=>{const e=document.getElementById(id);if(e){e.classList.add('bad');first=first||e}});if(first)first.focus();toast(msg)}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('bad')&&t.value.trim())t.classList.remove('bad')});document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('bad')&&t.value)t.classList.remove('bad')});
+function rqKeep(){const f=S.rqf;if(!f)return;f.artist=rqVal('ra');f.album=rqVal('rb');f.notes=rqVal('rn');f.name=rqVal('rcn');f.phone=rqVal('rcp');f.email=rqVal('rce')}
+A.newreq=b=>{S.rqfrom=S.tab==='requests'?'requests':'today';const q=(b&&b.dataset&&b.dataset.q==='1')?rqVal('q'):'',c=b&&b.dataset&&b.dataset.id&&S.cust.find(x=>x.id===b.dataset.id);S.rqf={items:[],fmt:'Vinyl',artist:q,name:c?c.name:'',phone:c?c.phone:'',email:c?c.email:''};S.tab='rq';render();scrollTo(0,0);const e=document.getElementById(q?'rb':'ra');if(e)e.focus()};
+A.reqfor=b=>A.newreq({dataset:{q:'1'}});
+A.rqcancel=()=>{S.rqf=null;S.tab=S.rqfrom==='requests'?'requests':'today';render()};
+A.rqfmt=b=>{rqKeep();S.rqf.fmt=b.dataset.v;render()};
+A.rqadd=()=>{rqKeep();const f=S.rqf;if(!f.artist||!f.album){toast('Type the artist and album first.');return}f.items.push({artist:tcase(f.artist),album:tcase(f.album),format:f.fmt,notes:f.notes});f.artist=f.album=f.notes='';f.fmt='Vinyl';render();document.getElementById('ra').focus()};
+A.rqdel=b=>{rqKeep();S.rqf.items.splice(+b.dataset.i,1);render()};
+A.rqsave=async b=>{rqKeep();const f=S.rqf,items=f.items.slice();if(f.artist&&f.album)items.push({artist:tcase(f.artist),album:tcase(f.album),format:f.fmt,notes:f.notes});
+ if(!items.length){redf([!f.artist?'ra':'',!f.album?'rb':''].filter(Boolean),'Add the artist and album.');return}if(!f.name){redf(['rcn'],'Add the customer’s name.');return}
+ if(!f.phone&&!f.email){redf(['rcp','rce'],'Add a phone number or an email.');return}if(f.email&&!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(f.email)){redf(['rce'],'That email doesn’t look right.');return}
+ const mail=f.email?Object.assign({to:f.email},rqReqEmail(f.name,items)):null;b.disabled=true;b.textContent='Saving…';
+ try{await api('log',{task:'request',summary:'Request: '+items.map(r=>r.artist+' - '+r.album).join('; ')+(mail?'. Confirmation emailed to '+f.email+'.':''),data:{name:f.name,phone:f.phone,email:f.email,items,autoEmail:mail}});
+  S.rqf=null;S.tab=S.rqfrom==='requests'?'requests':'today';await Promise.all([loadReqs(),loadToday()]);render();scrollTo(0,0);toast(mail?'<b>Request saved.</b> Confirmation emailed to '+esc(f.email)+'.':'<b>Request saved.</b>')}
+ catch(e){b.disabled=false;b.textContent='Save request';toast(esc(/required|look right|Phone or email/i.test(e.message)?e.message:'Couldn’t save. Check the wifi and try again.'))}};
+/* the list: on Today. Staff check off arrivals and pickups; managers also quote, order and close. */
+function rqActs(r){const m=mgr(),B=(op,l,p)=>`<button class="btn ${p?'p':''}" data-a="rqop" data-op="${op}" data-id="${esc(r.id)}">${l}</button>`;
+ if(r.status==='New')return m?B('quote','Quote',1)+B('cantget','Can’t get'):'';
+ if(r.status==='Quoted')return m?B('accepted','Ordered',1)+B('declined','Declined'):'';
+ if(r.status==='Ordered')return B('arrived','It’s in',1)+(m?B('cantget','Can’t get'):'');
+ if(r.status==='Waiting for pickup')return B('pickedup','Picked up',1);return ''}
+function rqCard(){const L=rqOpen().filter(r=>mgr()||['Ordered','Waiting for pickup'].includes(r.status)).sort((a,b)=>String(b.created).localeCompare(String(a.created)));
+ return `<section class="card"><div class="ch"><h2>Requests · ${nf(L.length)}</h2><span>${mgr()?'open, oldest first':'on order and waiting for pickup'}</span><button class="btn" data-a="newreq" style="margin-left:auto">+ New</button></div>
+ ${RQERR?`<p class="empty">${RQERR}</p>`:L.slice(0,S.rqall?999:8).map(r=>`<div class="row clk" data-a="rqview" data-id="${esc(r.id)}"><span class="dot t-${r.status==='Waiting for pickup'?'or':'grey'}">${ic('msg')}</span><div>${rqRec(r)}<span class="s">${esc(r.name||'')} · ${RQST[r.status]}${r.quote!=null&&r.quote!==''?' · '+money(+r.quote):''}${r.holdUntil&&r.status==='Waiting for pickup'?' · hold until '+new Date(r.holdUntil).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}${r.asked>1?' · '+nf(r.asked)+' asked':''}</span></div><span class="acts" style="display:flex;gap:8px">${rqActs(r)}</span></div>`).join('')||'<p class="empty">No open requests.</p>'}
+ ${L.length>8&&!S.rqall?`<button class="btn" data-a="rqall" style="margin:10px 16px">Show all ${nf(L.length)}</button>`:''}</section>`}
+A.rqall=()=>{S.rqall=1;render()};
+let RQBUSY=false;
+async function rqDo(ids,op,extra){if(RQBUSY)return;close();RQBUSY=true;toast('Saving…');
+ try{await api('requpdate',Object.assign({ids,op},extra||{}));await loadReqs();render();toast(op==='arrived'?'Marked in. The customer gets the ‘it’s in’ email.':op==='quote'?'Quote saved. The customer gets an email.':'Saved.')}
+ catch(e){toast(esc(e.message||'Couldn’t save. Try again.'))}finally{RQBUSY=false}}
+A.rqop=b=>{const r=RQL.find(x=>x.id===b.dataset.id),op=b.dataset.op;if(!r)return;
+ if(op==='quote'){modal(`<h2>Quote</h2><div class="rqbox">${rqRec(r)}</div><p>For ${esc(r.name)}. They get an email with the price.</p><label class="f">List price (what the supplier charges)<input id="rql" inputmode="decimal" placeholder="e.g. 44.98" oninput="const v=parseFloat(this.value),o=document.getElementById('rqp');if(v>0){o.value=String(Math.ceil(v)+1)}"></label><p class="why" style="margin:-4px 0 10px">Our price = list price rounded up to the next dollar, plus $1. Fills the price below; you can still change it.</p><label class="f">Our price (what the customer is quoted)<input id="rqp" inputmode="decimal" placeholder="e.g. 46"></label><label class="f">Note (optional)<input id="rqn" placeholder="e.g. ships in about 2 weeks"></label><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="rqquote" data-id="${esc(r.id)}">Send quote</button></div>`);setTimeout(()=>document.getElementById('rqp').focus(),50);return}
+ if(op==='cantget'||op==='declined'){modal(`<h2>${op==='cantget'?'Can’t get it?':'Customer declined?'}</h2><div class="rqbox">${rqRec(r)}</div><p>For ${esc(r.name)}. This closes the request.</p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="rqconfirm" data-op="${op}" data-id="${esc(r.id)}">Close request</button></div>`);return}
+ rqDo([r.id],op)};
+A.rqconfirm=b=>{close();rqDo([b.dataset.id],b.dataset.op)};
+A.rqquote=b=>{const p=parseFloat(rqVal('rqp'));if(!(p>0)){redf(['rqp'],'Enter the price, like 32.99');return}const n=rqVal('rqn');close();rqDo([b.dataset.id],'quote',{price:p,note:n})};
+{const _t=today;today=function(){return _t().replace('<section class="done">',rqCard()+'<section class="done">')}}
+{const _f=find;find=function(){return _f()+`<p class="why" style="margin-top:12px">Not in the shop? <button class="lnk" data-a="newreq" data-q="1">Take a request</button> and we’ll try to order it.</p>`}}
+
+/* ---- 3. Drop-offs: same Drop-offs tab, emails and gift cards as v1 (log task 'dropoff', droplist, dropupdate) ---- */
+let DPL=[],DPERR='';
+async function loadDrops(){try{const j=await api('droplist');DPL=(j.drops||[]).filter(d=>!d.legacy&&(!d.shop||d.shop==='Raleigh'));DPERR=''}catch(e){DPERR='Couldn’t load drop-offs.'}}
+const DPST={'New':'Waiting on an offer','Offer made':'Offer emailed, waiting on them','Accepted':'Accepted','Declined':'Declined','Paid':'Paid'};
+function dpPage(){const f=S.dpf||(S.dpf={pay:'',left:''});
+ const req=`<abbr class="req" title="Required">*</abbr>`;
+ const big=(k,arr)=>`<div class="bigchips" id="dg_${k}">${arr.map(([v,l,sub])=>`<button class="bigchip" data-a="dpset" data-k="${k}" data-v="${v}" aria-pressed="${f[k]===v}"><b>${l}</b><span>${sub}</span></button>`).join('')}</div>`;
+ return header('Drop off your records','Tell us about what you brought in. We’ll look through it and email you an offer.',`<span class="reqkey">${req} Required</span>`,['dpcancel'])+
+ `<div class="dpform"><div class="dpcols"><div class="dpl">
+ <section class="card dfc"><div class="dfh"><i>1</i><h2>About you</h2></div>
+  <div class="dfg"><label class="f"><span class="lt">Your name ${req}</span><input id="dn" value="${esc(f.name||'')}" autocomplete="off" placeholder="First and last name"></label>
+  <label class="f"><span class="lt">Your email ${req}</span><input id="de" type="email" inputmode="email" value="${esc(f.email||'')}" autocomplete="off" placeholder="name@email.com"><small class="hint">We send your offer and any gift card here.</small></label>
+  <label class="f"><span class="lt">Confirm your email ${req}</span><input id="dce" type="email" inputmode="email" value="${esc(f.email2||'')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type it again"></label>
+  <label class="f"><span class="lt">Your phone ${req}</span><input id="dph" type="tel" inputmode="tel" value="${esc(f.phone||'')}" autocomplete="off" placeholder="(919) 555-0123"></label></div></section>
+ <section class="card dfc"><div class="dfh"><i>3</i><h2>If we make you an offer</h2></div>
+  <div class="dfpair"><div><p class="dfq">How would you like to be paid? ${req}</p>${big('pay',[['Cash','Cash / digital','Cash, Venmo or PayPal'],['Store credit','Store credit','Gift card sent to your email']])}
+</div><div><p class="dfq">If there are records we don’t buy ${req}</p>${big('left',[['Donate','Please donate them','Give them away for me'],['Return','I’ll pick them up','We’ll hold them for you']])}</div></div></section>
+ </div><div class="dpr">
+ <section class="card dfc"><div class="dfh"><i>2</i><h2>What you brought in</h2></div>
+  <div class="dfg2"><div class="stack"><label class="f"><span class="lt">What did you bring them in? ${req}</span><input id="di" value="${esc(f.items||'')}" placeholder="e.g. 2 crates, a bag"></label>
+  <label class="f"><span class="lt">About how many records? <em>optional</em></span><input id="dc" inputmode="numeric" value="${esc(f.count||'')}" placeholder="e.g. 150"></label>
+  <label class="f"><span class="lt">Anything we should know? <em>optional</em></span><textarea id="dnote" rows="3" placeholder="Condition, special requests">${esc(f.note||'')}</textarea></label></div>
+  <div class="dphoto">${f.photo?`<img src="${f.photo}" alt="Photo of your records"><div class="dpbtns"><button class="btn" data-a="dpphoto">Retake</button><button class="btn" data-a="dpphotoX">Remove</button></div>`:`<button class="photobtn" data-a="dpphoto">${ic('cam',34,2)}<b>Take a photo of your records</b><span>Your boxes or crates, so we can see</span></button>`}<input type="file" id="dphoto" accept="image/*" capture="environment" hidden></div></div></section>
+ </div></div>
+ <div class="dterms" id="dterms"><button class="dtbig" data-a="dterms"><span><b>Read the terms</b><small>Tap to read before you agree</small></span><i>›</i></button><div class="dtk" data-a="dterms" role="button"><input type="checkbox" id="dtc" disabled ${f.terms?'checked':''}><span><b>${f.terms?'You agreed to the terms':'I agree to the drop-off terms'}</b> ${req}</span></div></div>
+ <div class="dfsave"><button class="btn p big" data-a="dpsave" id="dpsave">Send my drop-off</button></div></div>`}
+function dpShrink(file,max){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.72))};img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('photo'))};img.src=url})}
+document.addEventListener('change',async e=>{if(e.target&&e.target.id==='dphoto'&&e.target.files[0]&&S.dpf){dpKeep();try{S.dpf.photo=await dpShrink(e.target.files[0],1400);render()}catch(x){toast('Couldn’t read that photo. Try again.')}}});
+const DTD={offer:10,pickup:30};const DTERMS=['Dropping records off is not a sale. We look through them and make an offer, and we can decline any or all of them.','We contact you by phone or email with our offer. Please keep your contact information up to date.','Our offer is good for '+DTD.offer+' days from the day we contact you. Please accept or decline within that time.','If we can’t reach you, or we hear nothing from you within '+DTD.offer+' days of our offer, your records are treated as unclaimed and will be donated.','Records we don’t buy are returned or donated, whichever you chose at drop-off. Returned records must be picked up within '+DTD.pickup+' days of our notice. After that they are donated.','Payment is cash or store credit, as you chose at drop-off.','Store credit is sent to the email address you gave us. It’s how you receive your gift card.','Once records are donated we can’t return them or pay for them.'];
+A.dterms=()=>{dpKeep();modal(`<h2>Drop-off terms</h2><p class="why" style="margin:4px 0 10px">Hunky Dory Records, Raleigh</p><ol class="tlist">${DTERMS.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="x"><button class="btn" data-a="close">Close</button><button class="btn p" data-a="dtagree">I have read and agree</button></div>`,true)};
+A.dtagree=()=>{S.dpf.terms=true;close();render()};
+function dpThanks(){modal(`<div class="thx"><div class="thxi">${ic('check',56,2.6)}</div><h2>Thank you!</h2><p>We’ve got your records. We’ll look through them and email you our offer. Bell will be in touch.</p><div class="x"><button class="btn p big" data-a="close">Done</button></div></div>`);clearTimeout(window.__thx);window.__thx=setTimeout(()=>{if(document.querySelector('.thx'))close()},12000)}
+A.dpphoto=()=>{const e=document.getElementById('dphoto');e&&e.click()};
+A.dpphotoX=()=>{dpKeep();S.dpf.photo='';render()};
+function dpKeep(){const f=S.dpf;if(!f)return;f.name=rqVal('dn');f.email=rqVal('de');f.email2=rqVal('dce');const tc=document.getElementById('dtc');if(tc)f.terms=tc.checked;f.phone=rqVal('dph');f.items=rqVal('di');f.count=rqVal('dc');f.note=rqVal('dnote')}
+A.drop=b=>{S.dpfrom=S.tab==='dropoffs'?'dropoffs':'today';const c=b&&b.dataset&&b.dataset.id&&S.cust.find(x=>x.id===b.dataset.id);S.dpf={pay:'',left:'',name:c?c.name:'',email:c?c.email:'',phone:c?c.phone:''};S.tab='dp';render();scrollTo(0,0)};
+A.dpcancel=()=>{S.dpf=null;S.tab=S.dpfrom==='dropoffs'?'dropoffs':'today';render()};
+A.dpset=b=>{dpKeep();S.dpf[b.dataset.k]=b.dataset.v;render()};
+A.dpsave=async b=>{dpKeep();const f=S.dpf;
+ const bad=[],msg=[];if(!f.name){bad.push('dn');msg.push('your name')}if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(f.email)){bad.push('de');msg.push('a valid email')}if(!f.items){bad.push('di');msg.push('what you brought them in')}if(f.phone.replace(/\D/g,'').length<10){bad.push('dph');msg.push('your phone number (10 digits)')}if(!bad.includes('de')&&f.email.toLowerCase()!==(f.email2||'').toLowerCase()){bad.push('dce');msg.push('your email typed the same twice')}if(!f.terms){bad.push('dterms');msg.push('your agreement to the terms')}
+ const bg=[];if(!f.pay){bg.push('dg_pay');msg.push('how you’d like to be paid')}if(!f.left){bg.push('dg_left');msg.push('what to do with records we don’t buy')}
+ if(bad.length||bg.length){bg.forEach(id=>{const e=document.getElementById(id);e&&e.classList.add('badg')});if(bad.length){redf(bad,'Still needed: '+msg.join(', ')+'.');if(bad.includes('dterms'))document.getElementById('dterms').scrollIntoView({block:'center'})}else{toast('Still needed: '+msg.join(', ')+'.');document.getElementById(bg[0]).scrollIntoView({block:'center'})}return}
+ b.disabled=true;b.textContent='Saving…';
+ try{await api('log',{task:'dropoff',summary:'Drop-off ('+f.pay+'; unwanted: '+f.left.toLowerCase()+')',data:{payment:f.pay,unwanted:f.left,name:f.name,phone:f.phone,email:f.email,items:f.items,count:f.count,note:f.note||'',photo:f.photo||'',terms:true}});
+  S.dpf=null;S.tab=S.dpfrom==='dropoffs'?'dropoffs':'today';await Promise.all([loadDrops(),loadToday()]);render();scrollTo(0,0);dpThanks()}
+ catch(e){b.disabled=false;b.textContent='Send my drop-off';toast(esc(/required|Missing/i.test(e.message)?e.message:'Couldn’t save. Check the wifi and try again.'))}};
+function dpActs(d){const m=mgr(),B=(op,l,p)=>`<button class="btn ${p?'p':''}" data-a="dpop" data-op="${op}" data-id="${esc(d.id)}">${l}</button>`;
+ if(d.status==='New')return m?B('offer','Make offer',1):'';
+ if(d.status==='Offer made')return m?B('accepted','They said yes',1)+B('declined','They said no')+B('offer','New offer'):'';
+ if(d.status==='Accepted')return m?(d.pay==='Cash'?B('paid','Paid cash / digital',1):d.pay==='Store credit'?B('credit','eGift card issued',1):B('credit','eGift card issued',1)+B('paid','Paid cash / digital')):'';
+ if(d.status==='Paid'||d.status==='Declined')return (d.leftDone?'':B('leftdone',d.left==='Return'?'Leftovers picked up':'Leftovers donated',1))+(d.leftDone||d.status==='Declined'?B('done','Done',d.leftDone?1:0):'');
+ return ''}
+function dpCard(){const L=DPL.filter(d=>d.status!=='Done').sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));if(!L.length&&!mgr())return '';
+ return `<section class="card"><div class="ch"><h2>Drop-offs · ${nf(L.length)}</h2><span>open, oldest first</span><button class="btn" data-a="drop" style="margin-left:auto">+ Log</button></div>
+ ${DPERR?`<p class="empty">${DPERR}</p>`:L.map(d=>`<div class="row"><span class="dot t-${d.status==='New'?'or':'grey'}">${ic('box')}</span><div><b>${esc(d.name)}</b><span class="s">${esc(d.items)} · ${esc(DPST[d.status]||d.status)}${d.offer?' · '+money(+d.offer):''} · ${esc(d.pay)}${d.leftDone?' · leftovers handled':''}</span></div><span class="acts" style="display:flex;gap:8px;flex-wrap:wrap">${dpActs(d)}</span></div>`).join('')||'<p class="empty">No open drop-offs.</p>'}</section>`}
+let DPBUSY=false;
+async function dpDo(id,op,extra){if(DPBUSY)return;close();DPBUSY=true;toast('Saving…');
+ try{const j=await api('dropupdate',Object.assign({id,op},extra||{}));await loadDrops();render();const c=j&&j.drop&&j.drop.check;toast(op==='offer'?'Offer emailed.':op==='credit'?(c&&c.found?'<b>Confirmed in Square.</b> eGift card'+(c.gan?' ending '+esc(c.gan):'')+' found.':c&&c.local?'Marked paid. (Local copy: Square isn’t checked.)':'Marked paid. <b>Couldn’t find the eGift card in Square yet.</b> Check that it went out.'):'Saved.')}
+ catch(e){toast(esc(e.message||'Couldn’t save. Try again.'))}finally{DPBUSY=false}}
+A.dpop=b=>{const d=DPL.find(x=>x.id===b.dataset.id),op=b.dataset.op;if(!d)return;
+ if(op==='offer'){const o=dpOffers(d);modal(`<h2>Offer for ${esc(d.name)}</h2><p>${esc(d.items)}. They asked for <b>${esc((d.pay||'').toLowerCase())}</b> at drop-off. Fill in one or both. If you give both, they pick in the email.</p><div class="offgrid"><label class="f"><span class="lt">Store credit offer $</span><input id="dpoc" inputmode="decimal" placeholder="e.g. 120" value="${o.credit||''}"></label><label class="f"><span class="lt">Cash / digital offer $</span><input id="dpoh" inputmode="decimal" placeholder="e.g. 90" value="${o.cash||''}"></label></div><p class="why" style="margin-top:8px">At least one is required.</p><label class="lvchk"><input type="checkbox" id="dpleft"${dpHasLeft(d)?' checked':''}><span><b>There are records to pick up</b><small>Some of what they left, we’re not buying. ${d.left==='Return'?'They asked to get them back.':'They asked us to donate them.'}</small></span></label><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="dpoffer" data-id="${esc(d.id)}">Email the offer</button></div>`);setTimeout(()=>document.getElementById(d.pay==='Cash'?'dpoh':'dpoc').focus(),50);return}
+ if(op==='accepted'){const o=dpOffers(d);if(o.cash&&o.credit){modal(`<h2>Which did ${esc(d.name)} pick?</h2><div class="offpick"><button class="bigchip" data-a="dpconfirm" data-op="accepted" data-choice="Store credit" data-id="${esc(d.id)}"><b>Store credit</b><span>${money(o.credit)} eGift card</span></button><button class="bigchip" data-a="dpconfirm" data-op="accepted" data-choice="Cash" data-id="${esc(d.id)}"><b>Cash / digital</b><span>${money(o.cash)}</span></button></div><div class="x"><button class="btn" data-a="close">Cancel</button></div>`);return}}
+ if(op==='credit'){const em=esc(d.email||'(no email on file)');modal(`<h2>Did you issue the eGift card in Square POS?</h2><p>Square emails the card to the customer. In Square POS, sell an <b>eGift card</b> with these details:</p><div class="egbox"><div><small>Amount</small><b>${money(+d.offer)}</b><button class="btn" data-a="cpy" data-t="${(+d.offer).toFixed(2)}">Copy</button></div><div><small>Send to this email</small><b>${em}</b>${d.email?`<button class="btn" data-a="cpy" data-t="${em}">Copy</button>`:''}</div></div><p style="margin-top:12px"><b>${esc(d.name)}</b> gets it from Square. Tap Yes only after you’ve sent it.</p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="dpconfirm" data-op="credit" data-id="${esc(d.id)}">Yes, I issued and sent it</button></div>`);return}
+ if(op==='paid'){modal(`<h2>Paid ${esc(d.name)} ${money(+d.offer)} cash / digital?</h2><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="dpconfirm" data-op="paid" data-id="${esc(d.id)}">Yes, paid</button></div>`);return}
+ dpDo(d.id,op,b.dataset.how?{how:b.dataset.how}:null)};
+A.dpconfirm=b=>{close();dpDo(b.dataset.id,b.dataset.op,b.dataset.choice?{choice:b.dataset.choice}:null)};
+A.cpy=async b=>{try{await navigator.clipboard.writeText(b.dataset.t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>{b.textContent=o},1200)}catch(e){toast('Select it and copy by hand.')}};
+A.dpoffer=b=>{const c=parseFloat(rqVal('dpoc')),h=parseFloat(rqVal('dpoh'));if(!(c>0)&&!(h>0)){redf(['dpoc','dpoh'],'Fill in at least one: a store credit offer or a cash / digital offer.');return}const hl=!!document.getElementById('dpleft')?.checked;close();dpDo(b.dataset.id,'offer',{credit:c>0?c:0,cash:h>0?h:0,hasLeft:hl})};
+{const _t=today;today=function(){return _t().replace('<section class="done">',dpCard()+'<section class="done">')}}
+dropCard=()=>'';
+
+/* ---- 4. Add records (Used, New, CD, Trove) + bulk add used: log task 'record', same as v1 (Records tab, Trove tab, Square item for Used/New/CD) ---- */
+const R_GENRES=['Indie/Pop','Rock','Hard Rock/Punk','Hip Hop','Electronic','Soul/R&B','Jazz','Classical','Country/Folk','Soundtrack','Holiday','World','Reggae','Spoken Word/Comedy','Misc'];
+const TROVE_SECTIONS=['Bar wall','Bar cubbies','Wall trove','Trove bin: Freshest','Trove bin: Rock','Trove bin: Indie Pop','Trove bin: Hard Rock/Punk/Metal','Trove bin: HipHop','Trove bin: Electronic','Trove bin: Soul/R&B/Funk/Disco','Trove bin: Jazz','Trove bin: Country/Folk','Trove bin: World/Latin/Reggae','Trove bin: Misc','Backfill cubbie'];
+const R_CONDS=['M','NM','VG+','VG','G+','G','F','P'];
+const arCode=pre=>{const k='hd.v2.codes',m=JSON.parse(localStorage.getItem(k)||'{}');m[pre]=(m[pre]||0)+1;localStorage.setItem(k,JSON.stringify(m));return pre+'-'+String(m[pre]).padStart(4,'0')};
+const opts=(L,v,ph)=>(ph?`<option value="">${ph}</option>`:'')+L.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+function arPage(){const f=S.arf||(S.arf={type:'Used',fmt:'Vinyl',print:true,listed:{}}),t=f.type;
+ return header('Add inventory','Saved to the Ops Log. New records and CDs also go into Square.','',['arcancel'])+
+ `<div class="chips" role="group" aria-label="What kind" style="margin-bottom:14px">${['New','CD'].map(x=>`<button class="chip" data-a="arset" data-k="type" data-v="${x}" aria-pressed="${t===x}">${x==='CD'?'CD':x}</button>`).join('')}</div>
+ <div class="split"><section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px">
+ <label class="f">Artist<input id="aa" value="${esc(f.artist||'')}" autocomplete="off"></label><label class="f">Album<input id="ab" value="${esc(f.album||'')}" autocomplete="off"></label>
+ <div class="g2"><label class="f">Genre<select id="ag">${opts(R_GENRES,f.genre,'Choose a genre')}</select></label><label class="f">Format<select id="af">${opts(t==='CD'?['CD']:['Vinyl','Tape','CD','45'],t==='CD'?'CD':f.fmt)}</select></label></div>
+ ${t==='New'?`<label class="f">Barcode (optional)<input id="abc" inputmode="numeric" value="${esc(f.barcode||'')}" autocomplete="off" placeholder="Scan or type the UPC"></label>`:''}</section>
+ <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px">
+ ${t==='Used'||t==='CD'?`<p style="font-weight:700">Condition (optional)</p><div class="chips">${R_CONDS.map(x=>`<button class="chip" data-a="arset" data-k="cond" data-v="${x}" aria-pressed="${f.cond===x}">${x}</button>`).join('')}</div>`:''}
+ <label class="f">Price<input id="ap" inputmode="decimal" value="${esc(f.price||'')}" placeholder="e.g. 24.99" autocomplete="off"></label>
+ ${t==='Used'?`<div id="arTv" ${(parseFloat(f.price)>=40)?'':'hidden'}><div class="tvnote"><b>$40 and up goes in the Trove.</b> Pick the shelf. It gets a Trove barcode label.</div><label class="f">Shelf location<select id="al">${opts(TROVE_SECTIONS,f.loc,'Choose a location')}</select></label><p style="font-weight:700;margin-top:10px">Also listed on (optional)</p><div class="chips">${['Discogs','eBay','Email'].map(x=>`<button class="chip" data-a="arlist" data-v="${x}" aria-pressed="${!!f.listed[x]}">${x}</button>`).join('')}</div></div>`:''}
+ ${t==='Trove'?`<label class="f">Shelf location<select id="al">${opts(TROVE_SECTIONS,f.loc,'Choose a location')}</select></label><p style="font-weight:700">Also listed on</p><div class="chips">${['Discogs','eBay','Email'].map(x=>`<button class="chip" data-a="arlist" data-v="${x}" aria-pressed="${!!f.listed[x]}">${x}</button>`).join('')}</div>`:''}
+ <label class="f">Notes (optional)<input id="an" value="${esc(f.notes||'')}" autocomplete="off" placeholder="${t==='Trove'||t==='New'?'e.g. blue vinyl, original pressing':'e.g. cracked case, ring wear'}"></label>
+ ${t==='Trove'?'':`<label class="agree"><input type="checkbox" id="apr" ${f.print?'checked':''}> Add a label to the print queue</label>`}
+ <button class="btn p big" data-a="arsave" id="arsave">Add to inventory</button>
+ ${S.arlast?`<p class="why">Last added: <b>${esc(S.arlast)}</b></p>`:''}</section></div>`}
+function arKeep(){const f=S.arf;if(!f)return;f.artist=rqVal('aa');f.album=rqVal('ab');f.genre=rqVal('ag');f.fmt=rqVal('af')||f.fmt;f.price=rqVal('ap');f.notes=rqVal('an');f.barcode=rqVal('abc');f.loc=rqVal('al');const p=document.getElementById('apr');if(p)f.print=p.checked}
+A.arecvgo=b=>{S.arf={type:'Used',fmt:'Vinyl',print:true,listed:{}};S.arlast='';S.tab='ar';render();scrollTo(0,0)};
+A.addcat=b=>{const v=b.dataset.v;S.arf={type:v==='CD'?'CD':'Used',fmt:v==='Tape'?'Tape':v==='CD'?'CD':'Vinyl',print:true,listed:{}};S.arlast='';S.tab='ar';render();scrollTo(0,0)};
+A.arcancel=()=>{S.arf=null;S.tab=mgr()?'records':'today';render()};
+A.arset=b=>{arKeep();const f=S.arf;f[b.dataset.k]=(b.dataset.k==='cond'&&f.cond===b.dataset.v)?null:b.dataset.v;render()};
+A.arlist=b=>{arKeep();S.arf.listed[b.dataset.v]=!S.arf.listed[b.dataset.v];render()};
+async function arSend(d){const j=await api('log',{task:'record',summary:'Added '+d.type+': '+d.artist+' - '+d.album+' ($'+d.price+')',data:d});return j}
+A.arsave=async b=>{arKeep();const f=S.arf,t=f.type,price=parseFloat(f.price);
+ if(!f.artist||!f.album){redf([!f.artist?'aa':'',!f.album?'ab':''].filter(Boolean),'Add the artist and album.');return}if(!f.genre){redf(['ag'],'Pick a genre.');return}if(!(price>0)){redf(['ap'],'Add the price, like 24.99');return}const tv=(t==='Trove')||(t==='Used'&&price>=40);if(tv&&!f.loc){redf(['al'],'$40 and up goes in the Trove. Pick the shelf location.');return}
+ const d={type:tv?'Trove':t,artist:tcase(f.artist),album:tcase(f.album),genre:f.genre,format:t==='CD'?'CD':f.fmt,price,notes:f.notes,printLabel:tv?true:!!f.print};
+ if((t==='Used'||t==='CD')&&!tv){d.condition=f.cond||'';d.code=arCode(t==='CD'?'CD':'UD')}
+ if(t==='New'){d.condition='';d.code=arCode('NW');if(f.barcode)d.barcode=f.barcode}
+ if(tv){d.location=f.loc;if(t==='Used'&&f.cond)d.notes=(d.notes?d.notes+' · ':'')+f.cond;d.status=/Backfill/.test(f.loc)?'Backfill':'Active';d.listed=Object.keys(f.listed).filter(k=>f.listed[k]).join(', ')}
+ b.disabled=true;b.textContent='Saving…';
+ try{const j=await arSend(d);if(tv&&j.code)d.code=j.code;
+  if(d.printLabel)lbAdd({code:d.code||'',artist:d.artist,title:d.album,genre:d.genre,price,notes:d.notes});
+  const sq=j.square;S.arlast=`${d.artist}, ${d.album} · ${money(price)}${d.code?' · '+d.code:''}`;
+  Object.assign(f,{artist:'',album:'',price:'',notes:'',barcode:'',cond:null,listed:{}});render();scrollTo(0,0);document.getElementById('aa').focus();
+  toast(`<b>Added${tv?' to the Trove':''}.</b>${d.printLabel?' Label is in the print queue.':''}${sq&&sq.ok===false?' Square didn’t update: '+esc(String(sq.note||'').slice(0,80))+'. Tell Adam.':''}`);if(tv)loadTrove()}
+ catch(e){b.disabled=false;b.textContent='Add to inventory';toast(esc(/Missing/.test(e.message)?e.message:'Couldn’t save. Check the wifi and try again.'))}};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='ap'){const b=document.getElementById('arTv');if(b)b.hidden=!(parseFloat(e.target.value)>=40)}});
+/* bulk add used: ONE form on top (type it, or take a photo and it fills in), Add moves it into the bank below, Complete sends the whole bank to Square + the print queue.
+   Photos live in memory only. The photo is read on the server (Apps Script + Gemini). */
+const ubF=()=>(S.ubf&&S.ubf.form)||{};
+const ubPr=r=>parseFloat(r.price);
+function ubThumb(r,c){return r.img?`<img src="${r.img}" alt="" class="${c}">`:`<span class="${c} ph0">${ic('rec',22,2)}</span>`}
+function ubBank(){const B=S.ubf.bank,tot=B.reduce((a,r)=>a+(ubPr(r)||0),0);
+ return `<div class="ubbh"><h2>Added · ${nf(B.length)}</h2><span>${B.length?money(tot):''}</span></div>`+(B.length?B.map(r=>`<div class="ubb" role="button" tabindex="0" data-a="ubedit" data-id="${r.id}">${ubThumb(r,'ubbt')}<span class="ubbx"><b>${esc(r.album)}</b><i>${esc(r.artist)} · ${esc(r.genre)}</i></span>${ubPr(r)>=40?'<em class="ubtv">Trove</em>':''}<strong>${money(ubPr(r))}</strong></div>`).join(''):'<p class="empty">Nothing added yet. Fill in the form and tap Add.</p>')}
+function ubCamIn(img){return img?`<img src="${img}" alt="Your photo of the cover"><span class="ubct"><b>Retake photo</b><small>Check the fields, then type the price</small></span>`:`${ic('cam',30,2)}<span class="ubct"><b>Add by photo</b><small>Snap the cover. It fills the form.</small></span>`}
+function ubPage(){const f=S.ubf||(S.ubf={form:{},bank:[],fmt:'Vinyl',cond:''}),m=f.form;
+ return header('Used Records',f.drop?`Logging ${esc(f.dropName)}’s drop-off · ${nf(dpLogged()[f.drop]||0)} so far`:'Type it or snap the cover. Tap Add. Tap Complete when you’re done.','',['ubcancel'])+
+ `<section class="card ubform"><div class="ubtopr"><label class="ubcam ${m.img?'has':''}" id="ubcam">${ubCamIn(m.img)}<input type="file" accept="image/*" capture="environment" id="ubfile" style="position:absolute;width:1px;height:1px;opacity:0"></label><label class="ubscan">${ic('barcode',32,2)}<span class="ubsc"><input id="ubbc" inputmode="numeric" placeholder="Scan barcode" aria-label="Barcode" autocomplete="off"><small>${S.ubf&&S.ubf.mode==='scan'?'Scan now…':'Tap, then scan. It fills the form.'}</small></span></label></div>
+ <p class="ubor"><span>or type it</span><button class="ubclr" data-a="ubclear">Clear</button></p>
+ <div class="ubfs"><div class="ubrow"><input id="uba" value="${esc(m.artist||'')}" placeholder="Artist" aria-label="Artist" autocomplete="off"><input id="ubb" value="${esc(m.album||'')}" placeholder="Album" aria-label="Album" autocomplete="off"><select id="ubg" aria-label="Genre">${opts(R_GENRES,m.genre,'Genre')}</select><input id="ubp" inputmode="decimal" value="${esc(m.price||'')}" placeholder="Price $" aria-label="Price" autocomplete="off"><select id="ubl" class="ubshelf" aria-label="Trove shelf" ${ubPr(m)>=40?'':'hidden'}>${opts(TROVE_SECTIONS,m.loc||(ubPr(m)>=40?'Backfill cubbie':''),'Trove shelf…')}</select><button class="btn p ubadd" data-a="ubadd">Add</button></div><p class="ubrd" id="ubrd"></p></div></section>
+ <section class="card ubbank" id="ubbank">${ubBank()}</section>
+ <div class="ubfoot"><div><b id="ubcnt">${nf(f.bank.length)} ready</b><span>Sends them to Square and the print queue</span></div><button class="btn p big" data-a="ubdone" id="ubdone" ${f.bank.length?'':'disabled'}>Complete</button></div>`}
+function ubSync(){const e=id=>document.getElementById(id);if(S.tab!=='ub'||!S.ubf||!e('ubbank'))return;e('ubbank').innerHTML=ubBank();const n=S.ubf.bank.length;e('ubcnt').textContent=`${nf(n)} ready`;e('ubdone').disabled=!n}
+function ubGrab(){const f=S.ubf,m=f.form,v=id=>{const x=document.getElementById(id);return x?x.value:''};m.artist=v('uba');m.album=v('ubb');m.genre=v('ubg');m.price=v('ubp');m.loc=v('ubl')||m.loc}
+function ubShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const m=1000,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.72))}catch(e){rej(e)}};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Couldn’t open that photo.'))};im.src=u})}
+const ubSay=t=>{const n=document.getElementById('ubrd');if(n)n.textContent=t||''};
+async function ubPhoto(file){const f=S.ubf,m=f.form;if(!file)return;ubGrab();const tok=m.tok=Math.random();ubSay('Reading the cover…');
+ let img;try{img=await ubShrink(file)}catch(e){ubSay(e.message);return}
+ if(m.tok!==tok)return;m.img=img;const cam=document.getElementById('ubcam');if(cam){const inp=cam.querySelector('input');cam.classList.add('has');cam.innerHTML=ubCamIn(img);cam.appendChild(inp)}
+ try{const j=await Promise.race([api('coverread',{image:img,genres:R_GENRES}),new Promise((_,x)=>setTimeout(()=>x(new Error('slow')),45000))]);if(m.tok!==tok||S.ubf!==f)return;
+  const x=j.result||{};ubGrab();const g=R_GENRES.find(y=>y===x.genre);
+  if(!m.artist&&x.artist){m.artist=tcase(String(x.artist).slice(0,120));document.getElementById('uba').value=m.artist}
+  if(!m.album&&x.album){m.album=tcase(String(x.album).slice(0,160));document.getElementById('ubb').value=m.album}
+  if(!m.genre&&g){m.genre=g;document.getElementById('ubg').value=g}
+  ubSay(x.artist&&x.album?(x.confidence==='low'?'Not sure. Check it against the photo, then type the price.':'Check it, then type the price.'):'Couldn’t read this cover. Type it.')}
+ catch(e){if(m.tok===tok)ubSay(/Too many/.test(e.message)?'Too many photos read today. Type it.':'Couldn’t read it. Type it.')}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!S.ubf||S.tab!=='ub')return;if(t.id==='ubfile'){const fl=t.files&&t.files[0];t.value='';ubPhoto(fl);return}if(['ubg','ubl'].includes(t.id))ubGrab()});
+document.addEventListener('input',e=>{const t=e.target;if(!t||!S.ubf||S.tab!=='ub')return;if(t.id==='ubp'){S.ubf.form.price=t.value;const b=document.getElementById('ubl');if(b){const o=parseFloat(t.value)>=40;b.hidden=!o;if(o&&!b.value){b.value='Backfill cubbie';S.ubf.form.loc=b.value;b.classList.remove('bad')}}}else if(t.id==='uba'){S.ubf.form.artist=t.value;S.ubf.mode='type'}else if(t.id==='ubb'){S.ubf.form.album=t.value;S.ubf.mode='type'}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!S.ubf||S.tab!=='ub'||!e.target)return;if(e.target.id==='ubbc'){e.preventDefault();A.ubscan();return}if(['uba','ubb','ubp'].includes(e.target.id)){e.preventDefault();A.ubadd()}});
+A.ubscan=async()=>{const f=S.ubf,i=document.getElementById('ubbc'),code=String(i&&i.value||'').replace(/\D/g,'');if(i)i.value='';if(code.length<6){toast('That barcode looks too short.');return}
+ f.mode='scan';ubGrab();const m=f.form,tok=m.tok=Math.random();ubSay('Looking up '+code+'…');
+ try{const j=await Promise.race([api('barcodelookup',{code,genres:R_GENRES}),new Promise((_,x)=>setTimeout(()=>x(new Error('slow')),20000))]);if(m.tok!==tok||S.ubf!==f)return;const x=j.result||{};
+  if(!x.artist&&!x.album){ubSay('Barcode '+code+' not found. Type it.');const a=document.getElementById('uba');a&&a.focus();return}
+  ubGrab();const g=R_GENRES.find(y=>y===x.genre);
+  if(!m.artist){m.artist=tcase(String(x.artist||'').slice(0,120));document.getElementById('uba').value=m.artist}
+  if(!m.album){m.album=tcase(String(x.album||'').slice(0,160));document.getElementById('ubb').value=m.album}
+  if(!m.genre&&g){m.genre=g;document.getElementById('ubg').value=g}
+  ubSay((x.year?x.year+' · ':'')+(x.label?x.label+' · ':'')+'From the barcode. Type the price.');const p=document.getElementById('ubp');p&&p.focus()}
+ catch(e){if(m.tok===tok){ubSay('Couldn’t look that up. Type it.');const a=document.getElementById('uba');a&&a.focus()}}};
+A.ubulk=()=>{S.ubf={form:{},bank:[],fmt:'Vinyl',cond:'',mode:'type'};S.tab='ub';render();scrollTo(0,0)};
+A.ubcancel=()=>{const n=S.ubf&&S.ubf.bank.length;if(n&&!confirm(`Throw away ${n} unsent record${n===1?'':'s'}?`))return;const fr=S.ubf&&S.ubf.drop?(S.ubf.from||'dropoffs'):'records';S.ubf=null;S.tab=fr;render()};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.ubscan');if(!t||S.tab!=='ub'||!S.ubf)return;const f=S.ubf;if(document.activeElement&&document.activeElement.id==='ubbc'&&f.armed)return;f.form={loc:f.form.loc};f.mode='scan';f.armed=true;render();ubFocus()});
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('bad'))e.target.classList.remove('bad')});document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('bad'))e.target.classList.remove('bad')});
+A.ubclear=()=>{const f=S.ubf;f.form={loc:f.form.loc};render();ubFocus()};
+const ubFocus=()=>setTimeout(()=>{const a=document.getElementById(S.ubf&&S.ubf.mode==='scan'?'ubbc':'uba');a&&a.focus()},60);
+A.ubadd=()=>{ubGrab();const f=S.ubf,m=f.form,p=ubPr(m);
+ const miss=[['uba',!m.artist.trim()],['ubb',!m.album.trim()],['ubg',!m.genre],['ubp',!(p>0)],['ubl',p>=40&&!m.loc]].filter(x=>x[1]).map(x=>x[0]);
+ document.querySelectorAll('.ubfs .bad').forEach(e=>e.classList.remove('bad'));
+ if(miss.length){miss.forEach(id=>{const e=document.getElementById(id);e&&e.classList.add('bad')});const e=document.getElementById(miss[0]);e&&e.focus();toast(miss.includes('ubl')&&miss.length===1?'$40 and up goes in the Trove. Pick the shelf.':'Fill in the red fields.');return}
+ f.bank.unshift({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),artist:tcase(m.artist),album:tcase(m.album),genre:m.genre,price:p,loc:p>=40?m.loc:'',img:m.img||null});
+ f.form={loc:m.loc};render();ubFocus()};
+A.ubedit=b=>{const r=S.ubf.bank.find(x=>x.id===b.dataset.id);if(!r)return;
+ modal(`<h2>Fix this record</h2><label class="f">Artist<input id="uea" value="${esc(r.artist)}"></label><label class="f">Album<input id="ueb" value="${esc(r.album)}"></label><div class="g2"><label class="f">Genre<select id="ueg">${opts(R_GENRES,r.genre,'Genre')}</select></label><label class="f">Price<input id="uep" inputmode="decimal" value="${esc(String(r.price))}"></label></div><label class="f" id="uelw" ${r.price>=40?'':'hidden'}>Trove shelf<select id="uel">${opts(TROVE_SECTIONS,r.loc,'Choose a location')}</select></label><div class="x"><button class="btn" data-a="ubrm" data-id="${r.id}" style="color:var(--late)">Remove</button><button class="btn p" data-a="ubsv" data-id="${r.id}">Save</button></div>`);
+ const pe=document.getElementById('uep');pe&&pe.addEventListener('input',()=>{document.getElementById('uelw').hidden=!(parseFloat(pe.value)>=40)})};
+A.ubsv=b=>{const r=S.ubf.bank.find(x=>x.id===b.dataset.id),v=id=>rqVal(id),p=parseFloat(v('uep'));if(!r)return;
+ if(!v('uea')||!v('ueb')||!v('ueg')||!(p>0)){toast('Artist, album, genre and price are needed.');return}if(p>=40&&!v('uel')){toast('$40 and up goes in the Trove. Pick the shelf.');return}
+ Object.assign(r,{artist:tcase(v('uea')),album:tcase(v('ueb')),genre:v('ueg'),price:p,loc:p>=40?v('uel'):''});close();ubSync()};
+A.ubrm=b=>{S.ubf.bank=S.ubf.bank.filter(r=>r.id!==b.dataset.id);close();ubSync()};
+A.ubdone=async b=>{const f=S.ubf,R=f.bank.slice().reverse();if(!R.length)return;b.disabled=true;let n=0;
+ for(const r of R){b.textContent=`Adding ${n+1} of ${R.length}…`;const tv=r.price>=40,d={type:tv?'Trove':'Used',artist:r.artist,album:r.album,genre:r.genre,format:'Vinyl',price:r.price,notes:'',condition:'',printLabel:true,code:tv?'':arCode('UD')};
+  if(tv){d.location=r.loc;d.status=/Backfill/.test(r.loc)?'Backfill':'Active';d.listed=''}
+  try{const j=await arSend(d);if(tv&&j.code)d.code=j.code;lbAdd({code:d.code,artist:d.artist,title:d.album,genre:d.genre,price:r.price,notes:''});f.bank=f.bank.filter(x=>x!==r);n++}catch(e){break}}
+ if(R.some(r=>r.price>=40))loadTrove();render();
+ toast(n===R.length?`<b>${nf(n)} added.</b> Labels are in the print queue.`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`)};
+
+
+/* ---- Merch & Other: same bank pattern as Used Records, for merch, snacks and anything that isn't a record. Square: Merch -> Merch, Snack -> Food & Snacks, Other -> Merch (same as the older Add stock flow). ---- */
+const UMC=[['Merch','Merch'],['Snack','Snacks'],['Other','Other']];
+function umBank(){const B=S.umf.bank,tot=B.reduce((a,r)=>a+r.price*r.qty,0);
+ return `<div class="ubbh"><h2>Added · ${nf(B.length)}</h2><span>${B.length?money(tot):''}</span></div>`+(B.length?B.map(r=>`<div class="ubb" role="button" tabindex="0" data-a="umrm" data-id="${r.id}"><span class="ubbt ph0">${ic('box',22,2)}</span><span class="ubbx"><b>${esc(r.name)}</b><i>${esc((UMC.find(c=>c[0]===r.cat)||[0,r.cat])[1])}${r.qty>1?' · ×'+r.qty:''}${r.upc?' · '+esc(r.upc):''}</i></span><strong>${money(r.price)}</strong></div>`).join(''):'<p class="empty">Nothing added yet. Fill in the form and tap Add.</p>')}
+function umPage(){const f=S.umf;
+ return header('Merch & Other','Merch, snacks and anything that isn’t a record. Tap Add. Tap Complete when you’re done.','',['umcancel'])+`
+ <section class="card ubform"><div class="ubtopr"><label class="ubscan">${ic('barcode',32,2)}<span class="ubsc"><input id="umu" inputmode="numeric" placeholder="Scan barcode (optional)" aria-label="Barcode" autocomplete="off"><small>Scan it if it has a barcode.</small></span></label></div>
+ <p class="ubor"><span>or type it</span></p>
+ <div class="ubfs"><div class="ubrow"><input id="umn" placeholder="Name, e.g. Logo tote" aria-label="Name" autocomplete="off"><select id="umc" aria-label="Category">${UMC.map(c=>`<option value="${c[0]}" ${f.cat===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select><input id="ump" inputmode="decimal" placeholder="Price $" aria-label="Price" style="flex:0 0 120px;width:120px"><input id="umq" inputmode="numeric" placeholder="Qty" aria-label="Quantity" value="1" style="flex:0 0 70px;width:70px;text-align:center"><button class="btn p ubadd" data-a="umadd">Add</button></div></div></section>
+ <section class="card ubbank" id="umbank">${umBank()}</section>
+ <div class="ubfoot"><div><b id="umcnt">${nf(f.bank.length)} ready</b><span>Sends them to Square and the print queue</span></div><button class="btn p big" data-a="umdone" id="umdone" ${f.bank.length?'':'disabled'}>Complete</button></div>`}
+function umSync(){const e=id=>document.getElementById(id);if(S.tab!=='um'||!S.umf||!e('umbank'))return;e('umbank').innerHTML=umBank();const n=S.umf.bank.length;e('umcnt').textContent=`${nf(n)} ready`;e('umdone').disabled=!n}
+A.umnew=()=>{S.umf={bank:[],cat:'Merch'};S.tab='um';render();scrollTo(0,0);setTimeout(()=>{const n=document.getElementById('umn');n&&n.focus()},60)};
+A.umcancel=()=>{const n=S.umf&&S.umf.bank.length;if(n&&!confirm(`Throw away ${n} unsent item${n===1?'':'s'}?`))return;S.umf=null;S.tab=mgr()?'records':'today';render()};
+A.umadd=()=>{const f=S.umf,v=id=>(document.getElementById(id)||{}).value||'',name=v('umn').trim(),cat=v('umc'),p=parseFloat(v('ump')),q=parseInt(v('umq'),10),upc=v('umu').replace(/\D/g,'');
+ f.cat=cat;document.querySelectorAll('.ubfs .bad').forEach(e=>e.classList.remove('bad'));
+ const miss=[['umn',!name],['ump',!(p>0)],['umq',!(q>0)]].filter(x=>x[1]).map(x=>x[0]);
+ if(miss.length){miss.forEach(id=>{const e=document.getElementById(id);e&&e.classList.add('bad')});const e=document.getElementById(miss[0]);e&&e.focus();toast('Fill in the red fields.');return}
+ f.bank.unshift({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),name:tcase(name),cat,price:p,qty:q,upc:upc.length>=6?upc:''});
+ render();setTimeout(()=>{const n=document.getElementById('umn');n&&n.focus()},60)};
+A.umrm=b=>{const r=S.umf.bank.find(x=>x.id===b.dataset.id);if(!r||!confirm(`Remove ${r.name}?`))return;S.umf.bank=S.umf.bank.filter(x=>x!==r);umSync()};
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!S.umf||S.tab!=='um'||!e.target)return;if(e.target.id==='umu'){e.preventDefault();const n=document.getElementById('umn');n&&n.focus();return}if(['umn','ump','umq'].includes(e.target.id)){e.preventDefault();A.umadd()}});
+document.addEventListener('input',e=>{if(S.tab==='um'&&e.target.classList&&e.target.classList.contains('bad'))e.target.classList.remove('bad')});
+A.umdone=async b=>{const f=S.umf,R=f.bank.slice().reverse();if(!R.length)return;b.disabled=true;let n=0;
+ for(const r of R){b.textContent=`Adding ${n+1} of ${R.length}…`;const d={type:r.cat,artist:r.name,album:(UMC.find(c=>c[0]===r.cat)||[0,r.cat])[1],genre:'',format:'',price:r.price,qty:r.qty,barcode:r.upc,notes:'',condition:'',printLabel:true,code:arCode('MS')};
+  try{await arSend(d);lbAdd({code:d.code,artist:d.artist,title:d.album,genre:'',price:r.price,notes:''});f.bank=f.bank.filter(x=>x!==r);n++}catch(e){break}}
+ render();toast(n===R.length?`<b>${nf(n)} added.</b> Labels are in the print queue.`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`)};
+
+
+/* ---- Receive kegs: photo of the invoice is the main way in (same server action as v1: scaninvoice, Gemini, 40 a day). By hand stays as the quiet option. ---- */
+A.recv=()=>{S.rvFrom=null;S.rv=kegBlank();S.view==='phone'?S.ptab='recv':S.tab='recv';render();scrollTo(0,0)};
+A.recvadd=()=>{A.recv();S.rvFrom='records';render()};
+{const _recv=recv;recv=function(){const r=S.rv||{};const back=['go',S.rvFrom||'bar'];
+ if(r.busy)return header('Receive kegs','','',back)+`<section class="card" style="padding:44px 20px;text-align:center"><h2 style="font-size:22px">Reading the invoice…</h2><p class="why">This takes a few seconds.</p></section>`;
+ return _recv()}}
+function kegBlank(err){return {manual:true,err:err||'',sup:'',inv:'',lines:[{brew:'',name:'',size:'1/6',cost:'',abv:'',style:''}]}}
+function kegTile(r){return `<section class="card ubform"><div class="ubtopr"><label class="ubcam" id="ubcam">${ic('cam',30,2)}<span class="ubct"><b>${r.photo?'Retake photo':'Add by photo'}</b><small>${r.photo?'Read from the invoice. Check each line below.':'Snap the invoice. The fields below fill in.'}</small></span><input type="file" accept="image/*" capture="environment" id="invph" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>${r.err?`<p class="lk nf" style="margin:0">${esc(r.err)}</p>`:''}</section>`}
+function kegSize(z){return /1\/2/.test(String(z||''))?'1/2':'1/6'}
+async function kegPhoto(file){if(!file)return;S.rv={busy:true};render();
+ try{const img=await ubShrink(file);const known=[...(S.kegs||[]),...(S.kexp||[])].map(k=>(k.name||'')+' | '+(k.brew||'')).filter(x=>x.length>4).join('\n');
+  const j=await Promise.race([api('scaninvoice',{image:img,known}),new Promise((_,x)=>setTimeout(()=>x(new Error('timed out')),35000))]);
+  const r=j.result||{},K=(r.kegs||[]).filter(k=>k&&k.beer&&+k.cost>0);if(!K.length)throw new Error('none');
+  S.rv={manual:true,sup:String(r.supplier||'').trim(),inv:String(r.invoice||'').trim(),photo:img.split(',')[1],lines:K.map(k=>({brew:String(k.brewery||'').trim(),name:String(k.beer||'').trim(),size:kegSize(k.size),cost:Math.round(+k.cost*100)/100,abv:'',style:''}))};render();
+ }catch(e){S.rv=kegBlank(e.message==='timed out'?'That took too long. Retake the photo, or type it below.':e.message==='none'?'Couldn’t find any kegs on that invoice. Retake the photo, or type it below.':/not set up/i.test(e.message)?'Invoice reading isn’t set up yet. Type it below.':'Couldn’t read that photo. Retake it, or type it below.');render()}}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='invph'&&S.rv){e.stopImmediatePropagation();const f=t.files&&t.files[0];t.value='';kegPhoto(f)}},true);
+
+/* ---- 5. Trove record edits (managers): troveedit / trovemove / trovedel, same as v1 (Square name and price follow) ---- */
+{const _it=A.item;A.item=b=>{_it(b);const t=(S.trove||[]).find(x=>x.id===b.dataset.id);if(!t||!t.live||!t.code||!mgr())return;const x=SH.querySelector('.x');
+ if(x&&!x.querySelector('[data-a=tredit]'))x.insertAdjacentHTML('afterbegin',`<button class="btn" data-a="tredit" data-id="${esc(t.id)}">Edit</button><button class="btn" data-a="trmove" data-id="${esc(t.id)}">Move</button><button class="btn" data-a="trdel" data-id="${esc(t.id)}" style="color:var(--late)">Delete</button>`)}}
+const trBy=id=>(S.trove||[]).find(x=>x.id===id);
+A.tredit=b=>{const t=trBy(b.dataset.id);if(!t)return;modal(`<h2>Edit ${esc(t.code)}</h2><label class="f">Artist<input id="tea" value="${esc(t.artist)}"></label><label class="f">Title<input id="tet" value="${esc(t.title)}"></label><div class="g2"><label class="f">Price<input id="tep" inputmode="decimal" value="${t.price!=null?esc(String(t.price)):''}"></label><label class="f">Genre<input id="teg" value="${esc(t.genre||'')}"></label></div><p class="why">Square’s name and price change too.</p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="tresave" data-id="${esc(t.id)}">Save</button></div>`)};
+A.tresave=async b=>{const t=trBy(b.dataset.id);if(!t)return;const artist=rqVal('tea'),title=rqVal('tet'),pr=rqVal('tep'),genre=rqVal('teg');if(!artist&&!title){toast('Needs an artist or a title.');return}if(pr!==''&&!(parseFloat(pr)>=0)){toast('That price doesn’t look right.');return}
+ b.disabled=true;b.textContent='Saving…';try{const j=await api('troveedit',{code:t.code,artist,title,price:pr===''?'':Number(pr),genre});close();await loadTrove();render();toast('Saved.'+(j.square&&/NOT/.test(j.square)?' '+esc(j.square):''))}catch(e){b.disabled=false;b.textContent='Save';toast(esc(e.message||'Couldn’t save.'))}};
+A.trmove=b=>{const t=trBy(b.dataset.id);if(!t)return;modal(`<h2>Move ${esc(t.title||t.artist)}</h2><label class="f">New location<select id="tml">${opts(TROVE_SECTIONS,t.where,'')}</select></label><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="trmovesave" data-id="${esc(t.id)}">Move</button></div>`)};
+A.trmovesave=async b=>{const t=trBy(b.dataset.id),loc=rqVal('tml');if(!t||!loc)return;b.disabled=true;try{await api('trovemove',{code:t.code,location:loc});close();await loadTrove();render();toast('Moved to '+esc(loc)+'.')}catch(e){b.disabled=false;toast(esc(e.message||'Couldn’t move.'))}};
+A.trdel=b=>{const t=trBy(b.dataset.id);if(!t)return;modal(`<h2>Delete ${esc(t.code)}?</h2><p><b>${esc(t.artist)}, ${esc(t.title)}</b> comes off the Trove list. It’s kept in the Trove Deleted tab.</p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="trdelok" data-id="${esc(t.id)}" style="background:var(--late);border-color:var(--late)">Delete</button></div>`)};
+A.trdelok=async b=>{const t=trBy(b.dataset.id);if(!t)return;b.disabled=true;try{await api('trovedel',{code:t.code,artist:t.artist,title:t.title});close();await loadTrove();render();toast('Deleted '+esc(t.title||t.code)+'.')}catch(e){b.disabled=false;toast(esc(e.message||'Couldn’t delete.'))}};
+/* ---- 6. Beer requests: staff ask managers for a beer (log task 'beerreq', emails managers, same as v1) ---- */
+A.beerreq=()=>modal(`<h2>Request a beer</h2><div class="chips" role="group">${['A specific beer','A style'].map((x,i)=>`<button class="chip" data-a="brkind" data-v="${x}" aria-pressed="${i===0}">${x}</button>`).join('')}</div><label class="f">Which beer or style<input id="brw" placeholder="e.g. Pilsner, or Fullsteam Paycheck"></label><label class="f">Note (optional)<input id="brn" placeholder="e.g. customers keep asking"></label><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="brsave">Send to managers</button></div>`);
+A.brkind=b=>{SH.querySelectorAll('[data-a=brkind]').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+A.brsave=async b=>{const w=rqVal('brw'),n=rqVal('brn'),k=(SH.querySelector('[data-a=brkind][aria-pressed=true]')||{}).dataset?.v||'A specific beer';if(!w){toast('Type the beer or style.');return}
+ b.disabled=true;try{await api('log',{task:'beerreq',summary:'Beer request: '+w+(n?' - '+n:''),data:{kind:k,beer:w,note:n}});close();loadToday();toast('Sent to the managers.')}catch(e){b.disabled=false;toast('Couldn’t send. Check the wifi.')}};
+const MENU_URL='https://adamhajnos.github.io/hd-receiving/jukebox.html';
+{const _b=bar;bar=function(){let h=_b().replace(/<div class="tiles t4">.*?<\/div>(?=<div class="seg")/s,'');
+ const act=`<div class="baract"><button class="btn" data-a="recv">${ic('keg',20,2)}Receive keg</button><button class="btn" data-a="beerreq">${ic('beer',20,2)}Request a beer</button></div><div class="menulink"><span class="mlt"><b>Beer menu, for any browser or TV</b><a href="${MENU_URL}" target="_blank" rel="noopener" id="menuurl">${MENU_URL.replace('https://','')}</a></span><button class="btn" data-a="menucopy">Copy link</button><a class="btn" href="${MENU_URL}" target="_blank" rel="noopener">Open</a></div>`;
+ return h.replace('</header>','</header>'+act)}}
+A.menucopy=async b=>{try{await navigator.clipboard.writeText(MENU_URL);toast('Link copied.')}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('menuurl'));const g=getSelection();g.removeAllRanges();g.addRange(r);toast('Select and copy the link.')}};
+
+/* ---- 7. Manager Today ("Your turn"): Bell's weekly shift is a drop-off pipeline.
+   Dropped off -> Send quote -> Waiting on answer -> Accepted: log records, pay -> Leftovers, done -> Print labels. Empty = All clear. ---- */
+const dAgo=iso=>{const d=Math.floor((Date.now()-new Date(iso).getTime())/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'};
+const dpLogged=()=>JSON.parse(localStorage.getItem('hd.v2.dplog')||'{}');
+function av(name,big){const w=String(name||'?').trim().split(/\s+/).filter(Boolean),f=x=>((x||'').match(/[A-Za-z0-9]/)||[''])[0].toUpperCase(),t=w.length>1?f(w[0])+f(w[w.length-1]):f(w[0])||'?';return `<span class="av${big?' avb':''}" aria-hidden="true">${t}</span>`}
+function ytRow(d,sub,btns){return `<div class="yt clk" data-a="dpview" data-id="${esc(d.id)}"><div class="ytl">${av(d.name)}<div><button class="nm" data-a="dpview" data-id="${esc(d.id)}">${esc(d.name)}<i>›</i></button><span>${sub}</span></div></div><div class="ytb">${btns}</div></div>`}
+function ytSec(title,hint,rows){return rows.length?`<section class="card ytc"><div class="yth"><h2>${title}</h2><span>${hint}</span></div>${rows.join('')}</section>`:''}
+function yourTurn(){const D=DPL.filter(d=>d.status!=='Done').sort((a,b)=>String(b.ts).localeCompare(String(a.ts))),LG=dpLogged(),B=(a,l,id,p,extra='')=>`<button class="btn ${p?'p':''} big2" data-a="${a}" data-id="${esc(id)}" ${extra}>${l}</button>`;
+ const q=D.filter(d=>d.status==='New').map(d=>ytRow(d,`${esc(d.items)} · dropped off ${dAgo(d.ts)}`,B('dpop','Make offer',d.id,1,'data-op="offer"')));
+ const w=D.filter(d=>d.status==='Offer made').map(d=>ytRow(d,`${dpOfrTxt(d)} offered · dropped off ${dAgo(d.ts)}`,B('dpop','They said yes',d.id,1,'data-op="accepted"')+B('dpop','They said no',d.id,0,'data-op="declined"')));
+ const a=D.filter(d=>d.status==='Accepted').map(d=>{const n=LG[d.id]||0;return ytRow(d,`<span class="dpill o">Needs payment</span> ${money(+d.offer)} ${d.pay==='Cash'?'cash / digital':'store credit'} · ${n?nf(n)+' logged':'nothing logged yet'}`,dpPay(d,B,!!n)+B('ytlog','Log inventory',d.id,!n))});
+ const f=D.filter(d=>d.status==='Paid'||d.status==='Declined').map(d=>ytRow(d,`${d.status==='Paid'?'<span class="dpill ok">Paid</span>':'<span class="dpill g">Declined</span>'} leftover records waiting for them`,B('dpop','Picked up',d.id,1,'data-op="leftdone" data-how="Picked up"')+B('dpop','Donated',d.id,0,'data-op="leftdone" data-how="Donated"')));
+ const lb=lbCount(),R=rqOpen().filter(r=>r.status==='New'||r.status==='Quoted');
+ const n=q.length+w.length+a.length+f.length+(lb?1:0)+R.length,dn=S.done.filter(x=>S.now-x.at<24).length;
+ const oc=S.open?'<button class="btn" data-a="openclose">Close shop</button>':'';
+ return header('Your turn',`${shopLine()}${n?` · ${nf(n)} thing${n===1?'':'s'} waiting`:''}`,oc)+
+ (n?`${ytSec('1 · Waiting on offer','dropped off, Bell makes an offer',q)}${ytSec('2 · Offer sent','emailed, no answer yet',w)}${ytSec('3 · Accepted','log the records, then pay',a)}${ytSec('4 · Waiting on pickup','paid, their leftover records are still here',f)}
+ ${lb?`<section class="card ytc"><div class="yt"><div><b>${nf(lb)} label${lb===1?'':'s'} to print</b><span>barcodes for what you logged</span></div><div class="ytb"><button class="btn p big2" data-a="go" data-v="labels">Print labels</button></div></div></section>`:''}
+ ${R.length?ytSec('Record requests','a customer wants one ordered',R.map(r=>`<div class="yt clk" data-a="rqview" data-id="${esc(r.id)}"><div class="ytl">${av(r.name||'?')}<div>${rqRec(r)}<span>${esc(r.name||'')} · ${r.status==='New'?'needs a quote':'quoted '+money(+r.quote)}</span></div></div><div class="ytb">${rqActs(r)}</div></div>`)):''}`
+ :`<section class="allclear">${ic('check',56,2.4)}<h2>All clear</h2><p>Nothing is waiting on you.</p></section>`)+
+ `<button class="lnk ytdone" data-a="ytmore">${nf(dn)} thing${dn===1?'':'s'} done today${S.ytmore?' · hide':''}</button>${S.ytmore?`<section class="card" style="padding:10px 16px">${S.done.slice(0,30).map(x=>`<p style="padding:6px 0;border-top:1px solid var(--line)">${esc(x.t)}</p>`).join('')}</section>`:''}
+ <p class="why" style="margin-top:18px">Need something else? <button class="lnk" data-a="drop">Log a drop-off</button> · <button class="lnk" data-a="arecvgo">Add inventory</button> · <button class="lnk" data-a="newreq">New request</button> · <button class="lnk" data-a="shiftnote">Shift note</button></p>`}
+A.ytmore=()=>{S.ytmore=!S.ytmore;render()};
+/* ---- Drop-offs page (replaces Customers in the menu): the whole pipeline, plus past drop-offs ---- */
+function dropoffsPage(){
+ if(!S._dpl||Date.now()-S._dpl>20000){S._dpl=Date.now();loadDrops().then(()=>{if(S.tab==='dropoffs')render()})}
+ const m=mgr(),LG=dpLogged(),open=DPL.filter(d=>d.status!=='Done').sort((a,b)=>String(b.ts).localeCompare(String(a.ts))),past=DPL.filter(d=>d.status==='Done').sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
+ const B=(a,l,id,p,extra='')=>m?`<button class="btn ${p?'p':''} big2" data-a="${a}" data-id="${esc(id)}" ${extra}>${l}</button>`:'';
+ const pl=(t,c)=>`<span class="dpill ${c}">${t}</span>`;
+ const rows=(arr)=>arr.join('');
+ const q=open.filter(d=>d.status==='New').map(d=>ytRow(d,`${esc(d.items)} · dropped off ${dAgo(d.ts)}`,B('dpop','Make offer',d.id,1,'data-op="offer"')||pl('Waiting on Bell','o')));
+ const w=open.filter(d=>d.status==='Offer made').map(d=>ytRow(d,`${dpOfrTxt(d)} offered · dropped off ${dAgo(d.ts)}`,B('dpop','They said yes',d.id,1,'data-op="accepted"')+B('dpop','They said no',d.id,0,'data-op="declined"')||pl('Offer sent','g')));
+ const a=open.filter(d=>d.status==='Accepted').map(d=>{const n=LG[d.id]||0;return ytRow(d,`${pl('Needs payment','o')} ${money(+d.offer)} ${esc((d.pay||'').toLowerCase())==='cash'?'cash / digital':'store credit'} · ${n?nf(n)+' logged':'nothing logged yet'}`,dpPay(d,B,!!n)+B('ytlog','Log inventory',d.id,!n)||'')});
+ const f=open.filter(d=>d.status==='Paid'||d.status==='Declined').map(d=>ytRow(d,`${d.status==='Paid'?pl(d.pay==='Cash'?'Paid · cash / digital':'Paid · eGift card issued','ok'):pl('Declined','g')} leftover records waiting for them`,B('dpop','Picked up',d.id,1,'data-op="leftdone" data-how="Picked up"')+B('dpop','Donated',d.id,0,'data-op="leftdone" data-how="Donated"')||''));
+ const lb=lbCount(),shown=S.dpall?past:past.slice(0,15),O=S.dpsec||(S.dpsec={});
+ const op=(k,n)=>O[k]==null?(k==='past'?false:n>0):O[k];
+ const sec=(k,title,hint,arr)=>{const n=arr.length,o=op(k,n);return `<section class="card dsec"><button class="dsh" data-a="dpsec" data-k="${k}" aria-expanded="${o}"><svg class="dch ${o?'':'dcl'}" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="dst"><b>${title}</b><small>${hint}</small></span><span class="dcn ${n?'':'z'}">${nf(n)}</span></button>${o?(n?rows(arr):'<p class="empty" style="padding:6px 18px 16px">Nothing here.</p>'):''}</section>`};
+ const pastRows=shown.map(d=>`<div class="yt clk" data-a="dpview" data-id="${esc(d.id)}"><div class="ytl">${av(d.name)}<div><button class="nm" data-a="dpview" data-id="${esc(d.id)}">${esc(d.name)}<i>›</i></button><span>${esc(d.items)} · ${dAgo(d.ts)}${d.count?` · ${nf(+d.count)} records`:''}</span></div></div><div class="ytb"><span class="why">${(d.hist||[]).includes('Declined')?'Declined':d.offer>0?money(+d.offer)+(d.pay?' · '+esc(d.pay.toLowerCase()):''):'No offer'}${(d.hist||[]).includes('Donated')?' · leftovers donated':(d.hist||[]).includes('Picked up')?' · leftovers picked up':''}</span></div></div>`);
+ return header('Drop-offs',`${nf(open.length)} open · ${nf(past.length)} past`,'')+dpBig()+dpFloat()+
+ (DPERR?`<p class="empty">${DPERR}</p>`:'')+
+ sec('q','1 · Waiting on offer','Dropped off. Bell makes an offer.',q)+sec('w','2 · Offer sent','Emailed. The customer hasn’t answered yet.',w)+sec('a','3 · Accepted','Log the records, then pay.',a)+sec('f','4 · Waiting on pickup','Paid. Their leftover records are waiting for them.',f)+
+ (lb?`<section class="card ytc"><div class="yt"><div><b>${nf(lb)} label${lb===1?'':'s'} to print</b><span>barcodes for what was logged</span></div><div class="ytb"><button class="btn p big2" data-a="go" data-v="labels">Print labels</button></div></div></section>`:'')+
+ sec('past','Past drop-offs','Newest first.',pastRows)+(op('past',past.length)&&past.length>15?`<button class="lnk" style="padding:4px 4px 16px" data-a="dpall">${S.dpall?'Show fewer':`Show all ${nf(past.length)}`}</button>`:'')}
+A.dpsec=b=>{const O=S.dpsec||(S.dpsec={}),k=b.dataset.k,cur=b.getAttribute('aria-expanded')==='true';O[k]=!cur;render()};
+A.dpall=()=>{S.dpall=!S.dpall;render()};
+function dpHasLeft(d){return d.hasLeft===undefined?d.left==='Return':!!d.hasLeft}
+function dpOffers(d){let c=+d.cashOffer||0,r=+d.creditOffer||0;if(!c&&!r&&+d.offer>0){if(d.pay==='Cash')c=+d.offer;else r=+d.offer}return{cash:c,credit:r}}
+function dpOfrTxt(d){const o=dpOffers(d),a=[];if(o.credit)a.push(money(o.credit)+' store credit');if(o.cash)a.push(money(o.cash)+' cash / digital');return a.join(' or ')||'No offer'}
+
+/* Accepted: the payment button(s). Cash shows Paid cash, store credit shows eGift card issued; if no payment type was recorded, show both. */
+function dpPay(d,B,p,popup){const cash=d.pay==='Cash',cred=d.pay==='Store credit',mk=(op,l)=>popup?B(op==='paid'?'paid':'credit',l,p):B('dpop',l,d.id,p,`data-op="${op}"`);return (!cash?mk('credit','eGift card issued'):'')+(!cred?mk('paid','Paid cash / digital'):'')}
+
+function dpBig(){return `<button class="dpbig" data-a="drop"><span class="dpbi">${ic('plus',34,3)}</span><span class="dpbt"><b>Log a drop-off</b></span><span class="dpbc">›</span></button>`}
+function dpFloat(){return `<button class="dpfloat" data-a="drop" aria-label="Log a drop-off">${ic('plus',26,3)}<b>Log a drop-off</b></button>`}
+
+/* ---- Drop-off detail popup: everything entered at drop-off, as separate labeled fields, plus the photo ---- */
+function dpDetail(d){const m=mgr(),LG=dpLogged(),B=(op,l,p,x='')=>`<button class="btn ${p?'p':''} big2" data-a="dpop" data-op="${op}" data-id="${esc(d.id)}" ${x}>${l}</button>`;
+ const dt=d.ts?new Date(d.ts).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+ const F=(l,v,w)=>v?`<div class="${w?'w':''}"><small>${l}</small><b>${v}</b></div>`:'';
+ const st={'New':'Waiting on offer','Offer made':'Offer sent','Accepted':'Accepted','Paid':'Paid','Declined':'Declined','Done':'Done'}[d.status]||d.status;
+ let acts='';if(m){if(d.status==='New')acts=B('offer','Make offer',1);else if(d.status==='Offer made')acts=B('accepted','They said yes',1)+B('declined','They said no')+B('offer','New offer');
+  else if(d.status==='Accepted'){const n=LG[d.id]||0;acts=dpPay(d,(op,l,p)=>B(op,l,p),!!n,1)+`<button class="btn ${n?'':'p'} big2" data-a="ytlog" data-id="${esc(d.id)}">Log inventory</button>`}
+  else if(d.status==='Paid'||d.status==='Declined')acts=B('leftdone','Picked up',1,'data-how="Picked up"')+B('leftdone','Donated',0,'data-how="Donated"')}
+ return `<div class="ddh"><div class="ddn">${av(d.name,1)}<div><h2>${esc(d.name)}</h2><span class="dpill ${d.status==='Paid'?'ok':d.status==='New'||d.status==='Accepted'?'o':'g'}">${esc(st)}</span></div></div><button class="btn" data-a="close" aria-label="Close">Close</button></div>
+ <div class="dd">${F('Container',esc(d.items||'Not entered'),1)}${F('How many records',d.count?'about '+nf(+d.count):'')}${F(d.status==='New'||d.status==='Offer made'?'Asked for at drop-off':'Paying by',esc(d.pay||''))}${F('Records we don’t buy',d.left==='Return'?'They pick them up':d.left==='Donate'?'We donate them':'')}${F('Phone',esc(d.phone||''))}${F('Email',esc(d.email||''))}${F('Notes',esc(d.note||'').replace(/\n/g,'<br>'),1)}${F('Dropped off',esc(dt)+(d.who?' · logged by '+esc(d.who):''),1)}${F('Offer',d.status==='New'?'':dpOfrTxt(d))}${F('Records logged',LG[d.id]?nf(LG[d.id]):'')}${d.status==='Paid'?F('Paid',d.pay==='Cash'?'Cash / digital':'eGift card issued in Square POS'):''}</div>
+ <div class="ddp"><small>Photo</small>${d.hasPhoto||d.photo?'<div id="ddph" class="ddphw">Loading photo…</div>':'<p class="empty" style="padding:6px 0">No photo was taken.</p>'}</div>
+ ${acts?`<div class="x ddx">${acts}</div>`:''}`}
+A.dpview=async b=>{const d=DPL.find(x=>x.id===b.dataset.id);if(!d)return;modal(dpDetail(d),true);
+ if(d.hasPhoto||d.photo){try{const j=await api('dropphoto',{id:d.id}),e=document.getElementById('ddph');if(e)e.innerHTML=j&&j.photo?`<img src="data:image/jpeg;base64,${j.photo}" alt="Photo from the drop-off">`:'<p class="empty" style="padding:6px 0">No photo was taken.</p>'}catch(x){const e=document.getElementById('ddph');if(e)e.innerHTML='<p class="empty" style="padding:6px 0">Couldn’t load the photo.</p>'}}};
+
+function dpNeed(){try{return DPL.filter(d=>d.status==='New'||d.status==='Accepted').length}catch(e){return 0}}
+function rqRec(r){return `<b class="rqa">${esc(r.artist)}</b><em class="rqb">${esc(r.album)}${r.format?`<span class="rqf">${esc(r.format)}</span>`:''}</em>`}
+function rqNew(){try{return RQL.filter(r=>r.status==='New').length}catch(e){return 0}}
+/* ---- Requests page: people buying from us. Same twirl-open sections as Drop-offs. ---- */
+function requestsPage(){
+ const m=mgr(),by=st=>RQL.filter(r=>r.status===st).sort((a,b)=>String(b.created).localeCompare(String(a.created)));
+ const hold=r=>r.holdUntil?' · hold until '+new Date(r.holdUntil).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+ const pl=(t,c)=>`<span class="dpill ${c}">${t}</span>`;
+ const row=(r,sub,btns)=>`<div class="yt clk" data-a="rqview" data-id="${esc(r.id)}"><div class="ytl">${av(r.name||'?')}<div>${rqRec(r)}<span>${sub}</span></div></div><div class="ytb">${btns}</div></div>`;
+ const who=r=>esc(r.name||'No name')+(r.asked>1?' · '+nf(r.asked)+' asked':'')+' · '+dAgo(r.created);
+ const ops=r=>rqActs(r).replace(/class="btn( p)?"/g,'class="btn$1 big2"');
+ const O=S.rqsec||(S.rqsec={}),op=(k,n)=>O[k]==null?(k==='past'?false:n>0):O[k];
+ const sec=(k,title,hint,arr)=>{const n=arr.length,o=op(k,n);return `<section class="card dsec"><button class="dsh" data-a="rqsec" data-k="${k}" aria-expanded="${o}"><svg class="dch ${o?'':'dcl'}" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="dst"><b>${title}</b><small>${hint}</small></span><span class="dcn ${n?'':'z'}">${nf(n)}</span></button>${o?(n?arr.join(''):'<p class="empty" style="padding:6px 18px 16px">Nothing here.</p>'):''}</section>`};
+ const N=by('New').map(r=>row(r,who(r),ops(r)||pl('Waiting on Bell','o')));
+ const Q=by('Quoted').map(r=>row(r,`${pl(money(+r.quote)+' quoted','g')} ${who(r)}`,ops(r)||pl('Quote sent','g')));
+ const D=by('Ordered').map(r=>row(r,`${who(r)}${r.quote!=null&&r.quote!==''?' · '+money(+r.quote):''}`,ops(r)));
+ const W=by('Waiting for pickup').map(r=>row(r,`${pl('In the shop','ok')} ${who(r)}${hold(r)}`,ops(r)));
+ const P=RQL.filter(r=>r.status==='Picked up'||r.status==='Closed').sort((a,b)=>String(b.changed||b.created).localeCompare(String(a.changed||a.created))).slice(0,S.rqpast?999:15).map(r=>row(r,`${pl(r.status==='Picked up'?'Picked up':'Closed','g')} ${who(r)}${r.reason&&r.status==='Closed'?' · '+esc(r.reason):''}`,''));
+ const pastN=RQL.filter(r=>r.status==='Picked up'||r.status==='Closed').length,openN=N.length+Q.length+D.length+W.length;
+ return header('Requests',`${nf(openN)} open`,`<button class="btn p" data-a="newreq">${ic('plus',18,2.4)}New request</button>`)+
+ (RQERR?`<p class="empty">${RQERR}</p>`:'')+
+ (m?sec('n','1 · New','Needs a quote, or a “can’t get it”.',N)+sec('q','2 · Quoted','Quote emailed. Waiting for them to say yes.',Q):'')+
+ sec('d',(m?'3 · ':'1 · ')+'Ordered','On order. Mark it in when it arrives.',D)+sec('w',(m?'4 · ':'2 · ')+'Waiting for pickup','It’s in the shop. Held 10 days.',W)+
+ (m?sec('past','Picked up and closed','Newest first.',P)+(op('past',pastN)&&pastN>15?`<button class="lnk" style="padding:4px 4px 16px" data-a="rqpast">${S.rqpast?'Show fewer':`Show all ${nf(pastN)}`}</button>`:''):'')}
+
+/* ---- Request detail popup ---- */
+function rqDetail(r){const F=(l,v,w)=>v?`<div class="${w?'w':''}"><small>${l}</small><b>${v}</b></div>`:'';
+ const dt=x=>x?new Date(x).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+ return `<div class="ddh"><div class="ddn">${av(r.name||'?',1)}<div><h2>${esc(r.name||'No name')}</h2><span class="dpill ${r.status==='New'?'o':r.status==='Waiting for pickup'?'ok':'g'}">${esc(RQST[r.status]||r.status)}</span></div></div><button class="btn" data-a="close">Close</button></div>
+ <div class="dd">${F('Artist','<span class="rqa">'+esc(r.artist)+'</span>',1)}${F('Album','<em class="rqb">'+esc(r.album)+'</em>',1)}${F('Format',esc(r.format||''))}${F('Asked by',r.asked>1?nf(r.asked)+' customers':'')}${F('Phone',esc(r.phone||''))}${F('Email',esc(r.email||''))}${F('Notes',esc(r.notes||'').replace(/\n/g,'<br>'),1)}${F('Requested',esc(dt(r.created)))}${F('Quote',r.quote!=null&&r.quote!==''?money(+r.quote)+(r.qnote?' · '+esc(r.qnote):''):'')}${F('Hold until',r.status==='Waiting for pickup'?esc(dt(r.holdUntil)):'')}${F('Why closed',r.status==='Closed'?esc(r.reason||''):'')}</div>
+ ${rqActs(r)?`<div class="x ddx">${rqActs(r)}</div>`:''}`}
+A.rqview=b=>{const r=RQL.find(x=>x.id===b.dataset.id);if(r)modal(rqDetail(r),true)};
+A.rqsec=b=>{const O=S.rqsec||(S.rqsec={}),cur=b.getAttribute('aria-expanded')==='true';O[b.dataset.k]=!cur;render()};
+A.rqpast=()=>{S.rqpast=!S.rqpast;render()};
+
+
+A.ytlog=b=>{const d=DPL.find(x=>x.id===b.dataset.id);if(!d)return;S.ubf={form:{},bank:[],fmt:'Vinyl',cond:'',mode:'type',drop:d.id,dropName:d.name,from:S.tab};S.tab='ub';render();scrollTo(0,0)};
+{const _t=today;today=function(){return mgr()?yourTurn():_t()}}
+/* add-records page knows which drop-off it is logging */
+{const _a=arPage;arPage=function(){const f=S.arf||{};let h=_a();if(f.drop)h=h.replace('<div class="chips" role="group" aria-label="What kind"',`<div class="dpbanner"><span>Logging <b>${esc(f.dropName)}</b>’s drop-off · ${nf(dpLogged()[f.drop]||0)} so far</span><button class="btn p" data-a="ytback">Finished logging</button></div><div class="chips" role="group" aria-label="What kind"`);return h}}
+{const _s=arSend;arSend=async function(d){const f=S.arf||{},u=S.tab==='ub'&&S.ubf&&S.ubf.drop,id=u||f.drop;if(id){d.dropId=id;}const j=await _s(d);if(id){const m=dpLogged();m[id]=(m[id]||0)+1;localStorage.setItem('hd.v2.dplog',JSON.stringify(m))}return j}}
+A.ytback=()=>{S.arf=null;S.tab='today';render();scrollTo(0,0)};
+
+
+/* ---- 8. First thing each day: until the shop is opened, Today IS the opening checklist. After that, "Shop opened" + Close shop. ---- */
+const hm=ts=>new Date(ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const shopLine=()=>S.open?`Shop opened ${S.openedAt?hm(S.openedAt):''}${S.openedBy?' by '+esc(S.openedBy):''}`:S.closedAt?`Shop closed ${hm(S.closedAt)}`:'Shop not open yet';
+const gateOn=()=>!!(S.tdok&&!S.open&&!S.closedAt&&!window.__hdSkipOpen);
+/* until opening is done, only the checklist (and Refresh / Sign out) can be used */
+{const _r=render;render=function(){if(gateOn()&&S.tab!=='today'&&S.tab!=='tc'){S.tab='today'}document.body.classList.toggle('gate-on',gateOn());return _r.apply(this,arguments)}}
+document.addEventListener('click',e=>{if(!gateOn())return;const b=e.target.closest('[data-a]');if(!b)return;if(['ocset','ocfin','close','reload','signout','login','pin','key','tcgo','tcback','tcok','tcskip','tcfin','tctog','tcfilt','tcchk'].includes(b.dataset.a))return;if(b.closest('#pin,.pin,#login'))return;e.stopImmediatePropagation();e.preventDefault();toast('Finish opening first.')},true);
+{const _t=today;today=function(){if(gateOn()){S.ocf='opening';return ocPage().replace(/<button class="btn backb"[^>]*>‹ Back<\/button>/,'').replace('<h1>Open the shop</h1><p>','<h1>Open the shop</h1><p>First thing today · ')}
+ if(mgr())return _t();
+ return _t().replace(/<header class="top">[\s\S]*?<\/header>/,m=>m.replace(/<p>[\s\S]*?<\/p>/,`<p>${shopLine()}</p>`).replace(/<div class="r">[\s\S]*<\/div><\/header>$/,`<div class="r">${S.open?'<button class="btn" data-a="openclose">Close shop</button>':''}</div></header>`))}}
+/* ---- 9. Scan the Trove (opening + closing step): scan every Trove record in shelf order. ---- */
+let tcKey=()=>ocKey('tc-'+(S.ocf||'opening'));
+const tcGet=()=>{try{return JSON.parse(localStorage.getItem(tcKey())||'{}')}catch(e){return {}}};
+const tcSet=v=>localStorage.setItem(tcKey(),JSON.stringify(v));
+const tcList=()=>S.trove||[];
+const tcNext=st=>tcList().find(i=>!st.f?.[i.code]&&!st.sk?.[i.code]);
+let _tac=null;
+function tcBeep(k){try{_tac=_tac||new (window.AudioContext||window.webkitAudioContext)();if(_tac.state==='suspended')_tac.resume();
+ const q=k==='ok'?[[880,.09,'sine']]:k==='dup'?[[520,.09,'sine'],[520,.09,'sine']]:[[200,.2,'square'],[200,.2,'square'],[200,.2,'square']];
+ let t=_tac.currentTime;q.forEach(([f,d,w])=>{const o=_tac.createOscillator(),g=_tac.createGain();o.type=w;o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(_tac.destination);o.start(t);o.stop(t+d);t+=d+.07})}catch(e){}}
+function tcPage(){const st=tcGet(),L=tcList(),n=L.length,f=L.filter(i=>st.f?.[i.code]).length,nx=tcNext(st),m=S.tcmsg,pct=n?Math.round(100*f/n):0;
+ if(!n)return header('Scan the Trove','Loading the Trove list…','',['tcback'])+`<section class="card" style="padding:24px"><p>${S.troveLive?'There are no Trove records to check.':'One moment…'}</p></section>`;
+ const W=i=>i.where||'No location',cnt={},dn={};L.forEach(i=>{cnt[W(i)]=(cnt[W(i)]||0)+1;if(st.f?.[i.code])dn[W(i)]=(dn[W(i)]||0)+1});
+ let last=null;const rows=(S.tcnf?L.filter(i=>!st.f?.[i.code]):L).map(i=>{const on=!!st.f?.[i.code],sk=!!st.sk?.[i.code],bd=!!st.bad?.[i.code],w=W(i),isn=nx&&nx.code===i.code,hd=w!==last?`<div class="tclo"><b>${esc(w)}</b><span>${nf(dn[w]||0)} of ${nf(cnt[w])} checked</span></div>`:'';last=w;
+  return hd+`<div class="tcr ${on?'on':''} ${isn?'nx':''} ${bd?'bd':''}" role="button" tabindex="0" data-a="tctog" data-c="${esc(i.code)}" aria-pressed="${on}"><span class="tcb2">${on?ic('check',22,3):''}</span>${i.cover?`<img class="cov img" alt="" loading="lazy" src="${esc(i.cover)}" onerror="this.style.visibility='hidden'">`:`<span class="cov" aria-hidden="true" style="background:#E9D9B8">${esc(i.artist.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}<span class="tct"><b>${esc(i.title)}</b><i>${esc(i.artist)}</i></span><em><strong class="tcp">${i.price!=null?money(i.price):''}</strong>${bd?'<small class="tcbd">out of order</small>':''}${sk&&!on?'<small>skipped</small>':''}</em>${isn?`<button class="btn tcskb" data-a="tcskip" data-c="${esc(i.code)}">Skip</button>`:''}</div>`}).join('');
+ return `<div class="tcbarw"><div class="tcbarr"><button class="btn" data-a="tcback">‹ Back</button><div class="tcbc"><b>${nf(f)} of ${nf(n)}</b><div class="tcbar"><i style="width:${pct}%"></i></div></div><input id="tcin" autocomplete="off" autocapitalize="characters" placeholder="Scan a barcode…" enterkeyhint="go"><button class="btn p" data-a="tcfin">${n-f?`Finish · ${nf(n-f)} left`:'Finish'}</button></div>
+ <div class="tcmsg ${m?m.k:'wait'}">${m?`<b>${esc(m.h)}</b><span>${esc(m.t)}</span>${m.k==='bad'?'<button class="btn" data-a="tcok">OK</button>':''}`:`<b>Waiting for a scan</b><span>${nx?'Next up: '+esc(nx.title)+' · '+esc(nx.artist):'Every record is checked. Tap Finish.'}</span>`}<button class="lnk tcfl" data-a="tcfilt">${S.tcnf?'Show all':'Only not checked'}</button></div></div>
+ <section class="card tcl">${rows||'<p class="empty">Everything is checked.</p>'}</section>`}
+function tcScan(code){code=String(code||'').trim();if(code.length<3)return;const st=tcGet();st.f=st.f||{};st.bad=st.bad||{};S.tcnf=false;
+ const it=tcList().find(i=>String(i.code).toLowerCase()===code.toLowerCase());
+ if(!it){S.tcmsg={k:'bad',h:'Not a Trove barcode',t:code};tcBeep('bad')}
+ else if(st.f[it.code]){S.tcmsg={k:'dup',h:'Already checked',t:it.artist+' · '+it.title};tcBeep('dup')}
+ else{const nx=tcNext(st),ok=nx&&nx.code===it.code;st.f[it.code]=1;if(st.sk)delete st.sk[it.code];
+  if(ok){S.tcmsg={k:'ok',h:'✓ Checked',t:it.artist+' · '+it.title};tcBeep('ok')}
+  else{st.bad[it.code]=1;S.tcmsg={k:'bad',h:'Out of order',t:it.artist+' · '+it.title+' is in the wrong spot. It should go after '+(nx?nx.artist+' · '+nx.title:'the last record')+'.'};tcBeep('bad')}}
+ tcSet(st);render();tcFocus();if(it)setTimeout(()=>{const el=document.querySelector(`.tcr[data-c="${CSS.escape(it.code)}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add(S.tcmsg&&S.tcmsg.k==='ok'?'fl':S.tcmsg&&S.tcmsg.k==='dup'?'fld':'flb');setTimeout(()=>el.classList.remove('fl','fld','flb'),1800)}},30)}
+function tcFocus(){setTimeout(()=>{const i=document.getElementById('tcin');if(i)i.focus()},30)}
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='tcin'&&e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';tcScan(v)}});
+A.tcgo=()=>{S.tcmsg=null;S.tcnf=false;S.tab='tc';render();scrollTo(0,0);tcFocus();if(!tcList().length)loadTrove().then(()=>{if(S.tab==='tc'){render();tcFocus()}})};
+A.tcback=()=>{S.tab='oc';if(gateOn())S.tab='today';render();scrollTo(0,0)};
+A.tctog=b=>{const st=tcGet(),c=b.dataset.c;st.f=st.f||{};if(st.f[c]){delete st.f[c];if(st.bad)delete st.bad[c]}else{st.f[c]=1;if(st.sk)delete st.sk[c]}tcSet(st);S.tcmsg=null;const y=scrollY;render();scrollTo(0,y);tcFocus()};
+A.tcfilt=()=>{S.tcnf=!S.tcnf;render()};
+A.tcchk=b=>{const st=tcGet(),c=b.dataset.c;st.f=st.f||{};st.f[c]=1;if(st.sk)delete st.sk[c];tcSet(st);S.tcmsg=null;render();tcFocus()};
+A.tcok=()=>{S.tcmsg=null;render();tcFocus()};
+A.tcskip=b=>{const st=tcGet();st.sk=st.sk||{};st.sk[b.dataset.c]=1;tcSet(st);S.tcmsg=null;render();tcFocus()};
+A.tcfin=b=>{const st=tcGet(),miss=tcList().filter(i=>!st.f?.[i.code]);
+ if(miss.length&&!b.dataset.sure){modal(`<h2>${nf(miss.length)} not checked</h2><p>${miss.slice(0,8).map(i=>esc(i.artist+' · '+i.title)).join('<br>')}${miss.length>8?`<br>+ ${nf(miss.length-8)} more`:''}</p><p>Finish anyway? They’ll be reported as not found.</p><div class="x"><button class="btn" data-a="close">Keep scanning</button><button class="btn p" data-a="tcfin" data-sure="1">Finish anyway</button></div>`);return}
+ close();const f=S.ocf||'opening',ti=OC[f].findIndex(s=>s.trove),o=ocGet(f),oo=Object.keys(st.bad||{}).length;
+ o[ti]=miss.length?{s:'cant',reason:'Not found: '+miss.slice(0,6).map(i=>i.artist+' - '+i.title).join('; ')+(miss.length>6?' +'+(miss.length-6)+' more':'')+'.'+(oo?' Out of order: '+oo+'.':'')}:{s:'done'};
+ ocSet(f,o);S.tcmsg=null;A.tcback()};
+OC.opening.forEach(s=>{if(s.t==='Scan the Trove')s.trove=true});OC.closing.forEach(s=>{if(s.t==='Scan the Trove')s.trove=true});
+/* the Trove step gets a Start scan button instead of Done */
+{const _o=ocPage;ocPage=function(){const f=S.ocf||'opening',ti=OC[f].findIndex(s=>s.trove),x=ocGet(f)[ti]||{};let h=_o();if(ti<0)return h;
+ return h.replace(`<button class="btn ${x.s==='done'?'p':''}" data-a="ocset" data-i="${ti}" data-v="done" aria-pressed="${x.s==='done'}">Done</button>`,
+  `<button class="btn ${x.s?'':'p'}" data-a="tcgo">${x.s?'Scan again':'Start scan'}</button>`)}}
+
+/* ---- 10. Count the register: Done stays disabled until an amount is entered. ---- */
+const ocAmtOk=(f,i)=>AMT.test(String((ocGet(f)[i]||{}).amount||'').trim());
+{const _o=ocPage;ocPage=function(){let h=_o();const f=S.ocf||'opening';OC[f].forEach((s,i)=>{if(s.amount&&!ocAmtOk(f,i))h=h.replace(`data-a="ocset" data-i="${i}" data-v="done"`,`data-a="ocset" data-i="${i}" data-v="done" disabled`)});return h}}
+{const _s=A.ocset;A.ocset=function(b){const f=S.ocf,i=+b.dataset.i;if(b.dataset.v==='done'&&OC[f][i].amount&&!ocAmtOk(f,i)){toast('Enter the register amount first.');return}return _s(b)}}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.oc==null||t.dataset.k!=='amount')return;const f=S.ocf,i=+t.dataset.oc,ok=ocAmtOk(f,i),row=t.closest('.ocr'),d=row&&row.querySelector('[data-v="done"]');if(!d)return;d.disabled=!ok;if(!ok){const st=ocGet(f);if(st[i]&&st[i].s==='done'){delete st[i].s;ocSet(f,st);d.classList.remove('p');d.setAttribute('aria-pressed','false');row.classList.remove('done');ocRefresh()}}});
+/* ---- 11. Daily tasks on Today ("Your turn · Wednesday"). Tasks belong to the weekday; whoever is working ticks them.
+   Skipped tasks carry over to the next day. Stock checks: OK / Running low. Low items go to the nightly supplies email (Code.gs sendSupplyDigest). ---- */
+const dtDay=()=>window.__hdDay!=null?+window.__hdDay:new Date().getDay();
+const DT_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const dtDate=()=>new Date().toLocaleDateString('en-CA');
+const dtYest=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.toLocaleDateString('en-CA')};
+const dtGet=k=>{try{return JSON.parse(localStorage.getItem('hd.v2.dt.'+k)||'{}')}catch(e){return {}}};
+const dtSet=(k,v)=>localStorage.setItem('hd.v2.dt.'+k,JSON.stringify(v));
+const expToday=()=>(S.kexp||[]).some(e=>String(e.eta||'').slice(0,10)===dtDate());
+const DT_ALL={
+ post:{t:'Post on social',sub:'One post today. Stuck? Tap “I’m stuck” for an idea.',k:'post'},
+ kegs:{t:'Glance at the kegs',sub:'Any tap running out?',k:'done',go:{a:'btab',v:'taps',l:'Open Bar'}},
+ recv:{t:'Receive deliveries',sub:'Something is expected today.',k:'done',go:{a:'btab',v:'expected',l:'Open Expected'},when:expToday},
+ beer5:{t:'Post: $5 beer day',sub:'Same post every Sunday. Tap to get the text.',k:'beer5'},
+ cups:{t:'Cups and napkins',sub:'Enough for the week?',k:'stock',item:'Cups and napkins'},
+ sleeves:{t:'Inner and outer sleeves',sub:'Enough for the week?',k:'stock',item:'Inner and outer sleeves'},
+ plabels:{t:'Print the waiting labels',sub:'',k:'done',go:{a:'go',v:'labels',l:'Open Labels'},subf:()=>lbCount()?`${nf(lbCount())} waiting`:'None waiting right now'},
+ kegfull:{t:'Full keg check',sub:'Look at every keg: on tap, on deck, empties.',k:'done',go:{a:'btab',v:'taps',l:'Open Bar'}},
+ beerorder:{t:'Order beer (by 2pm)',sub:'Send the order to the reps before 2pm.',k:'done',go:{a:'btab',v:'order',l:'Open Order beer'}},
+ towels:{t:'Paper towels',sub:'Enough for the week?',k:'stock',item:'Paper towels'},
+ empties:{t:'Email reps to pick up empties',sub:'',k:'done',go:{a:'btab',v:'empties',l:'Open Empties'}},
+ clean:{t:'Cleaning supplies',sub:'Enough for the week?',k:'stock',item:'Cleaning supplies'},
+ cans:{t:'Reorganize the cans and check stock',sub:'Tidy the cans, then say if any are running low.',k:'stock',item:'Cans'},
+ holds:{t:'Check the requests list for holds',sub:'Anything waiting for pickup that’s been sitting?',k:'done'},
+ newrel:{t:'Put out the new releases',sub:'Then post about them.',k:'done'},
+ usedrop:{t:'Put out the used-record drop',sub:'',k:'done'},
+ refile:{t:'Re-file records from Just Listened back to their spot',sub:'Not tied to a day. It shows every day until it’s ticked.',k:'done'},
+ room:{t:'Make room on the Just Arrived shelf',sub:'For Saturday’s used-record drop.',k:'done'}
+};
+const DT_WEEK={0:['beer5','cups'],1:['sleeves','plabels'],2:['kegfull','beerorder','towels','empties'],3:['clean'],4:['cans','holds'],5:['newrel','room'],6:['usedrop']};
+function dtList(){const day=dtDay(),st=dtGet(dtDate()),ids=['post','kegs','refile','recv',...(DT_WEEK[day]||[])].filter(id=>!DT_ALL[id].when||DT_ALL[id].when());
+ const L=ids.map(id=>({key:id,id,def:DT_ALL[id],s:(st[id]||{}).s||''}));
+ const y=dtGet(dtYest()),yd=(day+6)%7,yids=['post','kegs','refile','recv',...(DT_WEEK[yd]||[])];
+ yids.forEach(id=>{if((y[id]||{}).s==='skip'&&!ids.includes(id)&&DT_ALL[id])L.unshift({key:'c:'+id,id,def:DT_ALL[id],carried:1,s:(st['c:'+id]||{}).s||''})});
+ return L}
+function dtRow(x){const d=x.def,sub=d.subf?d.subf():d.sub,B=(a,l,p,extra='')=>`<button class="btn ${p?'p':''}" data-a="${a}" data-k="${esc(x.key)}" ${extra}>${l}</button>`;
+ let btns='';
+ if(d.k==='stock')btns=B('dtset','OK',1,'data-v="ok"')+B('dtset','Running low',0,'data-v="low"');
+ else if(d.k==='post')btns=B('dtidea','I’m stuck',0)+B('dtset','Posted',1,'data-v="done"');
+ else if(d.k==='beer5')btns=B('dtbeer5','Get the post',0)+B('dtset','Posted',1,'data-v="done"');
+ else btns=(d.go?`<button class="btn" data-a="${d.go.a}" data-v="${d.go.v}">${d.go.l}</button>`:'')+B('dtset','Done',1,'data-v="done"');
+ return `<div class="dtr"><div><b>${esc(d.t)}</b>${x.carried?'<span class="dtc">from yesterday</span>':''}<span>${esc(sub||'')}</span></div><div class="dtb">${btns}<button class="lnk" data-a="dtset" data-k="${esc(x.key)}" data-v="skip">Skip</button></div></div>`}
+function dtSection(){const L=dtList(),open=L.filter(x=>!x.s),dn=L.filter(x=>x.s),day=DT_NAMES[dtDay()];
+ const dline=x=>`<div class="dtd"><span>${x.s==='skip'?'↷':x.s==='low'?'⚠':'✓'} ${esc(x.def.t)}${x.s==='low'?' · running low':x.s==='skip'?' · skipped, shows again tomorrow':''}</span><button class="lnk" data-a="dtset" data-k="${esc(x.key)}" data-v="">Undo</button></div>`;
+ return `<section class="card dtc2"><div class="yth"><h2>${day}’s list</h2><span>${open.length?`${nf(open.length)} to do`:'All done'}</span></div>
+ ${open.length?open.map(dtRow).join(''):`<div class="dtall">${ic('check',34,2.6)}<b>All done for today</b></div>`}
+ ${dn.length?`<div class="dtdn">${dn.map(dline).join('')}</div>`:''}</section>`}
+A.dtset=async b=>{const k=b.dataset.k,v=b.dataset.v,st=dtGet(dtDate()),x=dtList().find(t=>t.key===k),was=(st[k]||{}).s;
+ if(v)st[k]={s:v,at:Date.now()};else delete st[k];dtSet(dtDate(),st);
+ const item=x&&x.def.item;
+ if(item&&(v==='low'||(was==='low'&&v!=='low'))){try{await api('log',{task:'supplies',summary:v==='low'?item+': running low':item+': OK now',data:v==='low'?{item,count:'low',reorderAt:'',low:true}:{item,cancelled:true}});if(v==='low')toast('<b>Noted.</b> '+esc(item)+' goes in tonight’s email to Bell.')}catch(e){toast('Couldn’t save that. Check the wifi.');if(was)st[k]={s:was};else delete st[k];dtSet(dtDate(),st)}}
+ else if(v==='skip')toast('Skipped. It will show again tomorrow.');
+ render()};
+const dtOnTap=()=>(S.kegs||[]).filter(k=>k.st==='tap').sort((a,b)=>a.tap-b.tap).map(k=>k.name).filter(Boolean);
+const DT_BDAY=[[1,8,'David Bowie',1947],[1,8,'Elvis Presley',1935],[1,9,'Jimmy Page',1944],[1,19,'Janis Joplin',1943],[2,6,'Bob Marley',1945],[2,20,'Kurt Cobain',1967],[2,25,'George Harrison',1943],[2,26,'Johnny Cash',1932],[3,2,'Lou Reed',1942],[3,17,'Nat King Cole',1919],[3,26,'Diana Ross',1944],[4,4,'Muddy Waters',1913],[4,7,'Billie Holiday',1915],[4,25,'Ella Fitzgerald',1917],[4,29,'Duke Ellington',1899],[5,13,'Stevie Wonder',1950],[5,24,'Bob Dylan',1941],[6,18,'Paul McCartney',1942],[6,20,'Lionel Richie',1949],[7,14,'Woody Guthrie',1912],[8,3,'Tony Bennett',1926],[8,4,'Louis Armstrong',1901],[8,16,'Aretha Franklin',1942],[8,20,'Robert Plant',1948],[8,29,'Michael Jackson',1958],[8,29,'Charlie Parker',1920],[9,7,'Buddy Holly',1936],[9,9,'Otis Redding',1941],[9,23,'John Coltrane',1926],[10,9,'John Lennon',1940],[10,21,'Dizzy Gillespie',1917],[11,12,'Neil Young',1945],[11,27,'Jimi Hendrix',1942],[12,8,'Jim Morrison',1943],[12,12,'Frank Sinatra',1915],[12,31,'John Denver',1943]];
+function dtBdays(){const now=new Date(),yy=now.getFullYear(),out=[];DT_BDAY.forEach(([m,d,n,y])=>{let t=new Date(yy,m-1,d);const today=new Date(yy,now.getMonth(),now.getDate());if(t<today)t=new Date(yy+1,m-1,d);const dd=Math.round((t-today)/864e5);out.push({n,y,dd,m,d})});return out.filter(x=>x.dd<=14).sort((a,b)=>a.dd-b.dd)}
+function dtIdeaText(kind){
+ if(kind==='bday'){const B=dtBdays(),b=B[0];if(!b)return 'Nobody on the list this week. Try new arrivals or what’s on tap.';const w=b.dd===0?'Happy birthday':'Birthday coming up on '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][b.m-1]+' '+b.d;return `${w}, ${b.n}! Born ${b.y}. Come dig through the bins for something of theirs at Hunky Dory today.`}
+ if(kind==='new'){const A=(S.done||[]).map(x=>x.t).filter(t=>/Added (Used|New|CD|Trove)/.test(t)).slice(0,4).map(t=>t.replace(/^.*?Added \w+: /,'').replace(/\s*\(\$[\d.]+\)\s*$/,''));return A.length?`Just in at Hunky Dory: ${A.join(', ')}. Come grab them before they’re gone.`:'New arrivals just hit the bins at Hunky Dory. Come see what’s fresh. (Add a photo of what you put out today.)'}
+ const T=dtOnTap();return T.length?`On tap right now at Hunky Dory: ${T.join(', ')}. Grab a pint and flip through the bins.`:'Fresh pours on tap at Hunky Dory today. Come hang out and dig through the bins.'}
+function dtTextModal(title,intro,text,extra=''){modal(`<h2>${title}</h2><p>${intro}</p>${extra}<label class="f"><textarea id="dttx" rows="6" style="width:100%;border-radius:12px;border:1px solid #CFCFCB;padding:12px;font:inherit;font-size:18px">${esc(text)}</textarea></label><div class="x"><button class="btn" data-a="close">Close</button><button class="btn p" data-a="dtcopy">Copy text</button></div>`)}
+A.dtidea=()=>{const B=dtBdays(),tx=dtIdeaText('bday');dtTextModal('Post ideas','Pick one, edit it, copy it.',tx,`<div class="dtch"><button class="btn" data-a="dtpick" data-v="bday">Musician birthday</button><button class="btn" data-a="dtpick" data-v="new">New arrivals</button><button class="btn" data-a="dtpick" data-v="tap">On tap</button></div>${B.length?`<p class="dtbd">Coming up: ${B.slice(0,4).map(x=>esc(x.n)+(x.dd===0?' (today)':' (in '+x.dd+'d)')).join(' · ')}</p>`:''}`)};
+A.dtpick=b=>{const t=document.getElementById('dttx');if(t)t.value=dtIdeaText(b.dataset.v)};
+A.dtbeer5=()=>{const T=dtOnTap();dtTextModal('$5 beer day','The same post every Sunday. Edit it if you like, then copy it.',`$5 beer day at Hunky Dory! Every beer on tap is $5 all day.${T.length?' On tap: '+T.join(', ')+'.':''} Grab a pint and flip through the bins.`)};
+A.dtcopy=async()=>{const t=document.getElementById('dttx');if(!t)return;try{await navigator.clipboard.writeText(t.value);toast('Copied.')}catch(e){t.select();document.execCommand('copy');toast('Copied.')}};
+/* show the list on Today: staff right under the header, managers after the drop-off pipeline */
+{const _t=today;today=function(){const h=_t();if(mgr())return h.replace('<button class="lnk ytdone"',dtSection()+'<button class="lnk ytdone"');if(!h.includes('</header>'))return h;return h.replace('</header>','</header>'+dtSection())}}
+
+/* ---- 12. Inventory: a clear "Add records" row (Used / New / CD / Trove / Bulk) at the top. ---- */
+A.arnew=b=>{S.arf={type:b.dataset.t,fmt:b.dataset.t==='CD'?'CD':'Vinyl',print:true,listed:{}};S.arlast='';S.tab='ar';render();scrollTo(0,0)};
+records=function(){const T=[['New','New record'],['CD','CD']];
+ const tr=tcList(),tot=tr.reduce((a,t)=>a+(+t.price||0),0);
+ const A2=(S.done||[]).filter(x=>/Added (Used|New|CD|Trove):/.test(x.t)&&S.now-x.at<24);
+ const rows=A2.map(x=>{const m=x.t.match(/^(?:(.*?): )?Added (\w+): (.+?) - (.+?) \(\$([\d.]+)\)/);if(!m)return `<div class="iad"><div><b>${esc(x.t)}</b></div></div>`;const tv=m[2]==='Trove'?tr.find(t=>t.artist===m[3]&&t.title===m[4]):null;
+  return `<div class="iad"><div><b>${esc(m[4])}</b><span>${esc(m[3])} · ${esc(m[2])}${m[1]?' · '+esc(m[1]):''}</span></div><strong>${money(+m[5])}</strong>${tv?`<button class="btn" data-a="item" data-id="${esc(tv.id)}">Open</button>`:''}</div>`}).join('');
+ return header('Add inventory','Everything else is in Square. Add new stock here.')+
+ `<section class="card invadd"><div class="invtl">${T.slice(0,1).concat([['__u','Used Records']],T.slice(1),[['__k','Receive keg'],['__m','Merch & Other']]).map(([t,l])=>t==='__k'?`<button class="btn invt" data-a="recvadd">${ic('keg',30,2)}<b>${l}</b></button>`:t==='__u'?`<button class="btn invt" data-a="ubulk">${ic('box',30,2)}<b>${l}</b></button>`:t==='__m'?`<button class="btn invt" data-a="umnew">${ic('shirt',30,2)}<b>${l}</b></button>`:`<button class="btn invt" data-a="arnew" data-t="${t}">${ic('rec',30,2)}<b>${l}</b></button>`).join('')}</div></section>
+ <section class="card invtv"><div><b>Trove · ${nf(tr.length)}</b><span>${tr.length?money(tot)+' on the tags':'Loading…'}</span></div><button class="btn" data-a="go" data-v="trove">View Trove</button></section>
+ <section class="card"><div class="yth"><h2>Added today · ${nf(A2.length)}</h2>${lbCount()?`<button class="btn" data-a="go" data-v="labels" style="margin-left:auto">${ic('labels',18)}Print labels · ${nf(lbCount())}</button>`:''}</div>${rows||'<p class="empty">Nothing added yet today.</p>'}</section>`}
+/* Supplies gets its own small page (link at the bottom of Today) */
+function supPage(){return header('Supplies','Tap + to request a restock. It goes in tonight’s email.','',['go','today'])+supHTML()}
+A.supgo=()=>{S.tab='sup';render();scrollTo(0,0)};
+{const _t=today;today=function(){const h=_t();return h.replace(/<p class="why"([^>]*)>Need something else\?/,'<p class="why"$1>Need something else? <button class="lnk" data-a="supgo">Supplies</button> ·')}}
+{const _t=today;today=function(){const h=_t();if(h.includes('Need something else?'))return h;return h+'<p class="why" style="margin-top:18px"><button class="lnk" data-a="supgo">Supplies</button> · <button class="lnk" data-a="arecvgo">Add inventory</button></p>'}}
+NAV.forEach(n=>{if(n[0]==='records')n[1]='Add inventory'});
+{const _a=A.arsave;A.arsave=async function(b){const r=await _a.apply(this,arguments);if(document.querySelector('main .bad'))return r;try{await loadToday();render()}catch(e){}return r}}
+
+/* ---- 13. Trove: its own nav button and page with the full list, plus "Scan the Trove" (standalone check). ---- */
+I.barcode='<path d="M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14"/>';
+I.trove='<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5l-5.4 3 1.2-6L3.3 9.3l6.1-.7z"/>';
+if(!NAV.some(n=>n[0]==='trove'))NAV.splice(NAV.findIndex(n=>n[0]==='records')+1,0,['trove','Trove']);
+function trovePage(){const L=tcList(),q=(S.trq||'').toLowerCase().trim(),V=q?L.filter(i=>(i.artist+' '+i.title+' '+(i.where||'')+' '+(i.genre||'')+' '+i.code).toLowerCase().includes(q)):L;
+ const right=`<button class="btn p" data-a="tcgo" data-sa="1">${ic('find',18)}Scan the Trove</button>`;
+ let last=null,cnt={};V.forEach(i=>{const w=i.where||'No location';cnt[w]=(cnt[w]||0)+1});
+ const rows=V.map(i=>{const w=i.where||'No location',hd=w!==last?`<div class="tclo"><b>${esc(w)}</b><span>${nf(cnt[w])} record${cnt[w]===1?'':'s'}</span></div>`:'';last=w;
+  return hd+`<div class="tcr trr" role="button" tabindex="0" data-a="item" data-id="${esc(i.id)}"><span></span>${i.cover?`<img class="cov img" alt="" loading="lazy" src="${esc(i.cover)}" onerror="this.style.visibility='hidden'">`:`<span class="cov" aria-hidden="true" style="background:#E9D9B8">${esc(i.artist.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}<span class="tct"><b>${esc(i.title)}</b><i>${esc(i.artist)}${i.genre?' · '+esc(i.genre):''}</i></span><em><strong class="tcp">${i.price!=null?money(i.price):''}</strong>${i.listed&&/^(no|n)$/i.test(String(i.listed))?'<small>not listed</small>':''}</em></div>`}).join('');
+ return header('Trove',`${nf(L.length)} collectible records${q?` · ${nf(V.length)} match`:''}`,right)+
+ `<label class="f trs"><span class="search">${ic('find',22)}<input id="trq" value="${esc(S.trq||'')}" placeholder="Artist, album, shelf or barcode" autocomplete="off"></span></label>
+ <section class="card tcl tcpl">${L.length?(rows||'<p class="empty">Nothing matches.</p>'):`<p class="empty">${S.troveLive?'No Trove records.':'Loading the Trove…'}</p>`}</section>`}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='trq'){S.trq=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('trq');if(i){i.focus();i.setSelectionRange(p,p)}}});
+/* standalone scan: own progress, never touches the checklist */
+{const _k=tcKey;tcKey=()=>S.tcsa?ocKey('tc-sa'):_k()}
+{const _g=A.tcgo;A.tcgo=b=>{S.tcsa=!!(b&&b.dataset&&b.dataset.sa==='1');return _g(b)}}
+{const _b=A.tcback;A.tcback=()=>{if(S.tcsa){S.tab='trove';render();scrollTo(0,0);return}return _b()}}
+{const _f=A.tcfin;A.tcfin=b=>{if(S.tcsa){const st=tcGet(),miss=tcList().filter(i=>!st.f?.[i.code]);if(miss.length&&!b.dataset.sure){modal(`<h2>${nf(miss.length)} not checked</h2><p>Finish anyway?</p><div class="x"><button class="btn" data-a="close">Keep scanning</button><button class="btn p" data-a="tcfin" data-sure="1">Finish</button></div>`);return}close();localStorage.removeItem(tcKey());S.tcmsg=null;S.tcsa=false;S.tab='trove';render();scrollTo(0,0);toast(miss.length?nf(miss.length)+' not checked.':'<b>Every record checked.</b>');return}return _f(b)}}
+/* @@LIVE@@ */
+{const _t2=today;today=function(){const h=_t2();return h.replace('</header>','</header>'+dpBig())+dpFloat()}}
+window.__hdLive=1;
+/* =================== end LIVE FEATURES =================== */
+
+const _ld=loadKegs;loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove(),loadSup(),loadReqs(),loadDrops()]);loadPick();render()};
 A.reload=()=>loadKegs(false);
 A.signout=()=>signOut('');
 const _reset=A.reset;A.reset=()=>{_reset();if(localStorage.getItem(PINK))loadKegs(true)};
