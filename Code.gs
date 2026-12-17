@@ -28,7 +28,7 @@ var TABS = {
   Backordered: ['Invoice', 'Invoice date', 'PO', 'Product #', 'UPC', 'Artist', 'Title', 'MSRP', 'Qty', 'Alerted'],
   UpcMap: ['Scanned', 'Expected UPC', 'Who', 'When'],
   Receiving: ['Timestamp', 'Who', 'Order', 'Expected', 'Scanned', 'Short', 'Over', 'Not on order', 'Packing list'],
-  DropOffs: ['Timestamp', 'Who', 'Customer', 'Phone', 'Email', 'What they dropped off', 'Approx. records', 'ID', 'Status', 'Pay', 'Unwanted', 'Offer', 'Offer sent', 'Status changed', 'Last action by', 'Leftovers done', 'History', 'Card', 'Card issued', 'Photo', 'Shop'],
+  DropOffs: ['Timestamp', 'Who', 'Customer', 'Phone', 'Email', 'What they dropped off', 'Approx. records', 'ID', 'Status', 'Pay', 'Unwanted', 'Offer', 'Offer sent', 'Status changed', 'Last action by', 'Leftovers done', 'History', 'Card', 'Card issued', 'Photo', 'Shop', 'Notes', 'Cash offer', 'Store credit offer', 'Leftovers', 'Terms accepted'],
   Requests: ['ID', 'Created', 'Source', 'Shop', 'Name', 'Phone', 'Email', 'Artist', 'Album', 'Format', 'Notes', 'Status', 'Status changed', 'Quote', 'Quote note', 'Last action by', 'Hold until', 'Closed reason', 'Reminded'],
   Covers: ['Key', 'URL', 'Updated'],
   Kegs: ['Key', 'Beer', 'Brewery', 'City', 'Style', 'ABV', 'IBU', 'Price', 'Status', 'Tap', 'Tapped at', 'Days', 'Supplier', 'JSON'],
@@ -87,6 +87,8 @@ function doPost(e) {
     else if (req.action === 'labelsearch') out = labelSearch_(req);
     else if (req.action === 'learnupc') out = { ok: true, saved: learnUpc_(req, who) };
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
+    else if (req.action === 'coverread') out = { ok: true, result: scanCover_(req) };
+    else if (req.action === 'barcodelookup') out = { ok: true, result: lookupBarcode_(req) };
     else if (req.action === 'beerinfo') out = { ok: true, info: beerInfo_(req) };
     else if (req.action === 'trovedel') out = { ok: true, removed: deleteTrove_(req, who) };
     else if (req.action === 'troveedit') out = editTrove_(req, who);
@@ -101,6 +103,7 @@ function doPost(e) {
 /** Public, PII-free feed for the tap-list monitor and the website: GET <web app url>?feed=taps */
 function doGet(e) {
   var feed = e && e.parameter && e.parameter.feed;
+  if (e && e.parameter && e.parameter.drop) return dropReply_(e.parameter); // Accept / Decline link in the offer email
   if (feed === 'taps') return json_({ ok: true, shop: myShop_(), asOf: Date.now(), taps: kegPublic_() });
   return json_({ ok: true });
 }
@@ -275,6 +278,98 @@ function resetNewBadges() {
 }
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/**
+ * Reads the FRONT COVER of a record from a photo: returns {artist, album, genre, confidence}. Genre is one of req.genres.
+ * Same GEMINI_KEY as the invoice reader. Capped at 400 cover reads a day. Never guesses: an unreadable cover comes back empty.
+ */
+function scanCover_(req) {
+  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  if (!key) throw new Error('Cover reading is not set up yet');
+  var img = String(req.image || '').replace(/^data:image\/\w+;base64,/, '');
+  if (!img || img.length > 6000000) throw new Error('Photo missing or too large');
+  var cache = CacheService.getScriptCache(), day = 'covers' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd');
+  var n = Number(cache.get(day) || 0);
+  if (n >= 400) throw new Error('Too many covers read today');
+  cache.put(day, String(n + 1), 86400);
+  var genres = (req.genres || []).map(String).slice(0, 30);
+  var prompt = 'This is a photo of the front cover of a record album (vinyl, CD or tape). Read the printed artist name and album title. ' +
+    'Return ONLY JSON: {"artist":string,"album":string,"genre":string,"confidence":"high"|"low"}. ' +
+    'genre must be exactly one of: ' + JSON.stringify(genres) + ' (pick the closest). ' +
+    'If the artist or album title is not clearly printed on the cover and you do not recognise this exact cover with certainty, use empty strings for artist and album and confidence "low". Do not guess. ' +
+    'Use "low" if any part was hard to read. Ignore stickers, price tags and store labels.';
+  var props = PropertiesService.getScriptProperties();
+  var model = props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: img } }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0 }
+    })
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Reader error ' + res.getResponseCode());
+  var cand = (JSON.parse(res.getContentText()).candidates || [])[0] || {};
+  var txt = ((cand.content || {}).parts || []).map(function (c) { return c.text || ''; }).join('');
+  var m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('Could not read the cover');
+  var o = JSON.parse(m[0]);
+  var g = String(o.genre || '');
+  return { artist: String(o.artist || '').slice(0, 120), album: String(o.album || '').slice(0, 160), genre: genres.indexOf(g) >= 0 ? g : '', confidence: o.confidence === 'high' ? 'high' : 'low' };
+}
+
+/**
+ * Looks up a record barcode (UPC/EAN) and returns {artist, album, genre, year, label, source}. The exact pressing is the most reliable match.
+ * Discogs first (Script Property DISCOGS_TOKEN: a personal access token from discogs.com/settings/developers, kept here, never in the page),
+ * then MusicBrainz (no key) if Discogs has no token or no match. Capped at 500 lookups a day.
+ */
+function lookupBarcode_(req) {
+  var code = String(req.code || '').replace(/\D/g, '');
+  if (code.length < 6 || code.length > 14) throw new Error('That barcode looks wrong');
+  var cache = CacheService.getScriptCache(), day = 'barcodes' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd');
+  var n = Number(cache.get(day) || 0);
+  if (n >= 500) throw new Error('Too many lookups today');
+  cache.put(day, String(n + 1), 86400);
+  var hit = cache.get('bc' + code);
+  if (hit) return JSON.parse(hit);
+  var genres = (req.genres || []).map(String), ua = { 'User-Agent': 'HunkyDoryBackstage/1.0 (shop inventory)' };
+  var out = { artist: '', album: '', genre: '', year: '', label: '', source: '' };
+  var token = PropertiesService.getScriptProperties().getProperty('DISCOGS_TOKEN');
+  if (token) {
+    var r = UrlFetchApp.fetch('https://api.discogs.com/database/search?type=release&per_page=5&barcode=' + encodeURIComponent(code) + '&token=' + encodeURIComponent(token), { muteHttpExceptions: true, headers: ua });
+    if (r.getResponseCode() === 200) {
+      var d = ((JSON.parse(r.getContentText()).results) || [])[0];
+      if (d && d.title) {
+        var i = d.title.indexOf(' - ');
+        out.artist = (i > 0 ? d.title.slice(0, i) : '').replace(/\s*\(\d+\)$/, '').replace(/\*$/, '').trim();
+        out.album = (i > 0 ? d.title.slice(i + 3) : d.title).trim();
+        out.year = String(d.year || ''); out.label = ((d.label || [])[0] || '').replace(/\s*\(\d+\)$/, '');
+        out.genre = mapGenre_((d.style || []).concat(d.genre || []), genres); out.source = 'Discogs';
+      }
+    }
+  }
+  if (!out.album) {
+    var m = UrlFetchApp.fetch('https://musicbrainz.org/ws/2/release/?fmt=json&limit=3&query=' + encodeURIComponent('barcode:' + code), { muteHttpExceptions: true, headers: ua });
+    if (m.getResponseCode() === 200) {
+      var rel = ((JSON.parse(m.getContentText()).releases) || [])[0];
+      if (rel) {
+        out.album = String(rel.title || ''); out.artist = (((rel['artist-credit'] || [])[0]) || {}).name || '';
+        out.year = String(rel.date || '').slice(0, 4); out.source = 'MusicBrainz';
+      }
+    }
+  }
+  if (out.album) cache.put('bc' + code, JSON.stringify(out), 21600);
+  return out;
+}
+/** Maps Discogs styles/genres onto the app's genre list. Returns '' when nothing fits. */
+function mapGenre_(tags, genres) {
+  var rules = [[/punk|metal|hardcore|grunge/i, 'Hard Rock/Punk'], [/hip hop|rap|trap/i, 'Hip Hop'], [/reggae|dub|ska/i, 'Reggae'], [/soul|funk|r&b|disco|rhythm/i, 'Soul/R&B'],
+    [/jazz|bop|swing/i, 'Jazz'], [/classical|opera|baroque/i, 'Classical'], [/country|folk|bluegrass|americana/i, 'Country/Folk'], [/soundtrack|score|stage|screen/i, 'Soundtrack'],
+    [/electronic|house|techno|ambient|synth|electro/i, 'Electronic'], [/indie|pop|new wave|alternative/i, 'Indie/Pop'], [/rock|blues/i, 'Rock'], [/latin|world|afro|reggaeton/i, 'World'],
+    [/spoken|comedy|non-music/i, 'Spoken Word/Comedy'], [/holiday|christmas/i, 'Holiday']];
+  for (var t = 0; t < tags.length; t++) for (var r = 0; r < rules.length; r++) if (rules[r][0].test(tags[t]) && genres.indexOf(rules[r][1]) >= 0) return rules[r][1];
+  return '';
+}
 
 /**
  * Reads a keg invoice photo with the Google Gemini API (free tier) and returns {supplier, invoice, kegs:[{brewery,beer,size,cost}]}.
@@ -731,11 +826,13 @@ function logEntry_(req, who) {
       var dem = clean_(d.email), dpay = clean_(d.payment), dleft = clean_(d.unwanted);
       if (!clean_(d.name) || !clean_(d.items) || ['Cash', 'Store credit'].indexOf(dpay) < 0 || ['Donate', 'Return'].indexOf(dleft) < 0) throw new Error('Missing drop-off details');
       if (!EMAIL_RE_.test(dem)) throw new Error('A valid email is required'); // offers and store credit go by email
+      if (String(d.phone || '').replace(/\D/g, '').length < 10) throw new Error('A phone number is required');
+      if (!d.terms) throw new Error('The customer must agree to the terms');
       var dsh = dropSheet_(), drow = new Array(DR_W).fill('');
       drow[DR.TS] = now; drow[DR.WHO] = who; drow[DR.NAME] = clean_(d.name); drow[DR.PHONE] = phoneFmt_(d.phone); drow[DR.EMAIL] = dem; drow[DR.ITEMS] = clean_(d.items);
       drow[DR.COUNT] = Number(d.count) || ''; drow[DR.ID] = 'D' + Utilities.getUuid().replace(/-/g, '').slice(0, 7).toUpperCase(); drow[DR.STATUS] = 'New';
       drow[DR.PAY] = dpay; drow[DR.LEFT] = dleft; drow[DR.CHANGED] = now; drow[DR.BY] = who; drow[DR.HIST] = '[]';
-      drow[DR.PHOTO] = d.photo ? saveIssuePhoto_(String(d.photo), now, tz) : ''; drow[DR.SHOP] = myShop_();
+      drow[DR.PHOTO] = d.photo ? saveIssuePhoto_(String(d.photo), now, tz) : ''; drow[DR.SHOP] = myShop_(); drow[DR.NOTE] = clean_(d.note).slice(0, 600); drow[DR.TERMS] = now; // terms accepted: when (who logged it is in the Logged by column)
       dsh.getRange(dsh.getLastRow() + 1, 1, 1, DR_W).setValues([drow]);
       result.drop = drow;
     }
@@ -744,7 +841,7 @@ function logEntry_(req, who) {
   }
   if (clean_(d.type) === 'Trove') { try { troveSquareSync_(false); } catch (e) { /* the TroveSync tab shows what is pending; re-run troveSquareRun */ } }
   if (task === 'record') { try { var sqr = sqRecordAdd_(d); if (sqr) result.square = sqr; } catch (e) { result.square = { ok: false, note: String(e.message || e).slice(0, 160) }; } }
-  if (result.drop) { try { dropAlert_(result.drop); } catch (e) { /* the drop-off is saved; a mail problem must never block it */ } }
+  // New drop-offs no longer email Bell right away: they appear in his summary email (sendBellDigest).
   if (task === 'receive') { try { squareSync(); } catch (e) { /* stays queued in SquareSync; the hourly retry picks it up */ } }
   if (d.autoEmail) sendAutoEmail_(d.autoEmail, task, who);
   return result;
@@ -1640,7 +1737,7 @@ function sendSupplyDigest() {
     if (d.cancelled) { items[name] = null; return; }
     items[name] = d.request
       ? 'restock requested' + (d.need && d.need.length ? ' (' + d.need.join(', ') + ')' : '')
-      : 'running low (' + d.count + ' left, reorder at ' + d.reorderAt + ')';
+      : (d.low ? 'running low' : 'running low (' + d.count + ' left, reorder at ' + d.reorderAt + ')');
   });
   var lines = order.filter(function (n) { return items[n]; }).map(function (n) { return '- ' + n + ': ' + items[n]; });
   if (!lines.length) return;
@@ -1658,7 +1755,7 @@ function installSupplyDigestTrigger() {
 
 /** Who gets the evening supplies email (also run by installSupplyDigestTrigger). */
 function setSupplyRecipients() {
-  PropertiesService.getScriptProperties().setProperty('SUPPLY_TO', 'forrest@hunkydoryvinyl.com,hunkydoryraleigh@gmail.com');
+  PropertiesService.getScriptProperties().setProperty('SUPPLY_TO', 'hunkydoryraleigh@gmail.com');
   Logger.log(PropertiesService.getScriptProperties().getProperty('SUPPLY_TO'));
 }
 
@@ -1855,15 +1952,27 @@ function sqRecCat_(type) {
   return f.id;
 }
 
+/** Merch / Snack / Other -> Square categories by name: Merch and Other -> "Merch", Snack -> "Food & Snacks" (same mapping as the Add stock flow). */
+function sqMiscCat_(type) {
+  var nm = type === 'Snack' ? 'Food & Snacks' : 'Merch', props = PropertiesService.getScriptProperties(), key = 'SQ_CAT_' + nm.replace(/\W/g, '');
+  var id = props.getProperty(key);
+  if (id) return id;
+  var res = sq_('post', '/v2/catalog/search', { object_types: ['CATEGORY'], query: { exact_query: { attribute_name: 'name', attribute_value: nm } } });
+  var f = (res.objects || []).filter(function (o) { return !o.is_deleted; })[0];
+  if (!f) throw new Error('No "' + nm + '" category in Square');
+  props.setProperty(key, f.id);
+  return f.id;
+}
+
 function sqRecordAdd_(d) {
-  var type = clean_(d.type);
-  if (['Used', 'New', 'CD'].indexOf(type) < 0) return null;
+  var type = clean_(d.type), misc = ['Merch', 'Snack', 'Other'].indexOf(type) >= 0;
+  if (['Used', 'New', 'CD'].indexOf(type) < 0 && !misc) return null;
   if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return { ok: false, note: 'Square is not connected' };
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    var cat = sqRecCat_(type), name = clean_(d.artist) + ': ' + clean_(d.album), cents = Math.round(Number(d.price) * 100);
+    var cat = misc ? sqMiscCat_(type) : sqRecCat_(type), name = misc ? clean_(d.artist) : clean_(d.artist) + ': ' + clean_(d.album), qty = misc ? String(Math.max(1, Math.min(999, Math.round(Number(d.qty) || 1)))) : '1', cents = Math.round(Number(d.price) * 100);
     if (!(cents > 0)) throw new Error('No price');
-    var vname = clean_(d.variation) || (type === 'Used' ? 'Used $' + Number(d.price) : type === 'CD' ? 'CD $' + Number(d.price) : 'New');
+    var vname = clean_(d.variation) || (misc ? 'Regular' : type === 'Used' ? 'Used $' + Number(d.price) : type === 'CD' ? 'CD $' + Number(d.price) : 'New');
     var upc = /^\d{8,14}$/.test(clean_(d.barcode)) ? clean_(d.barcode) : '';
     var res = sq_('post', '/v2/catalog/search', { object_types: ['ITEM'], query: { exact_query: { attribute_name: 'name', attribute_value: name } } });
     var item = (res.objects || []).filter(function (o) {
@@ -1874,7 +1983,7 @@ function sqRecordAdd_(d) {
     if (item) {
       var vars = item.item_data.variations || [];
       var v = vars.filter(function (x) { var vd = x.item_variation_data; return !x.is_deleted && vd.price_money && vd.price_money.amount === cents && (type !== 'Used' || /^Used/.test(vd.name || '')); })[0];
-      if (v) { vid = v.id; note = 'Added 1 to ' + vname + ' in Square'; }
+      if (v) { vid = v.id; note = 'Added ' + qty + ' to ' + vname + ' in Square'; }
       else {
         var r = sq_('post', '/v2/catalog/object', { idempotency_key: Utilities.getUuid(), object: { type: 'ITEM', id: item.id, version: item.version,
           present_at_all_locations: item.present_at_all_locations, present_at_location_ids: item.present_at_location_ids, item_data: Object.assign({}, item.item_data, {
@@ -1890,7 +1999,7 @@ function sqRecordAdd_(d) {
       vid = c.catalog_object.item_data.variations[0].id; note = 'Created in Square';
     }
     sq_('post', '/v2/inventory/changes/batch-create', { idempotency_key: Utilities.getUuid(), changes: [{ type: 'ADJUSTMENT', adjustment: {
-      catalog_object_id: vid, from_state: 'NONE', to_state: 'IN_STOCK', location_id: SQ.loc, quantity: '1', occurred_at: new Date().toISOString() } }] });
+      catalog_object_id: vid, from_state: 'NONE', to_state: 'IN_STOCK', location_id: SQ.loc, quantity: qty, occurred_at: new Date().toISOString() } }] });
     return { ok: true, note: note };
   } catch (e) { return { ok: false, note: String(e.message || e).slice(0, 160) }; }
   finally { lock.releaseLock(); }
@@ -2196,11 +2305,13 @@ function sendArrival_(rows) {
       '\n\nWe will hold ' + (one ? 'it' : 'them') + ' for you through ' + dateLong_(hold) + '. Reply to this email if you would like to cancel.\n\nHunky Dory Records' }, 'request', 'Backstage');
 }
 function sendCantGet_(rows) {
-  var r = rows[0];
-  rows.forEach(function (x) {
-    sendAutoEmail_({ to: x[RQ.EMAIL], subject: 'Update on your record request: ' + x[RQ.ARTIST] + ', ' + x[RQ.ALBUM],
-      body: 'Hi ' + firstName_(x[RQ.NAME]) + ',\n\nThanks for asking about ' + x[RQ.ARTIST] + ', ' + x[RQ.ALBUM] + '. It is currently out of stock or backordered and we are not able to get it.\n\nHunky Dory Records' }, 'request', 'Backstage');
-  });
+  // One friendly email per customer, no matter how many of their records we could not get.
+  var r = rows[0], one = rows.length === 1;
+  var list = rows.map(function (x) { return '  • ' + x[RQ.ARTIST] + ', ' + x[RQ.ALBUM]; }).join('\n');
+  sendAutoEmail_({ to: r[RQ.EMAIL],
+    subject: 'Update on your record request' + (one ? ': ' + r[RQ.ARTIST] + ', ' + r[RQ.ALBUM] : 's'),
+    body: 'Hi ' + firstName_(r[RQ.NAME]) + ',\n\nThanks for your request at Hunky Dory Records ' + r[RQ.SHOP] + '. Unfortunately our supplier didn’t have ' + (one ? 'this one' : 'these') + ':\n\n' + list +
+      '\n\nThere’s nothing you need to do and nothing to pay. We’ll keep an eye out, and if ' + (one ? 'it turns' : 'they turn') + ' up, or we find something close like another pressing, we’ll reach out. If you’d like us to look for something else, just reply to this email or ask at the shop.\n\nHunky Dory Records' }, 'request', 'Backstage');
 }
 
 /** Daily: quotes with no answer after 14 days close themselves; held records get a reminder on day 8. Run installRequestsTrigger() once. */
@@ -2240,14 +2351,27 @@ function installRequestsTrigger() {
  * SQUARE_TOKEN (needs gift card write permission) for store credit.
  * ===================================================================================== */
 var DR = { TS: 0, WHO: 1, NAME: 2, PHONE: 3, EMAIL: 4, ITEMS: 5, COUNT: 6, ID: 7, STATUS: 8, PAY: 9, LEFT: 10, OFFER: 11, SENT: 12, CHANGED: 13, BY: 14,
-           LEFTDONE: 15, HIST: 16, CARD: 17, CARDOK: 18, PHOTO: 19, SHOP: 20 };
-var DR_W = 21;
+           LEFTDONE: 15, HIST: 16, CARD: 17, CARDOK: 18, PHOTO: 19, SHOP: 20, NOTE: 21, CASHO: 22, CREDO: 23, HASLEFT: 24, TERMS: 25 };
+var DR_W = 26;
 
 function dropSheet_() {
   var sh = sheet_(ss_(), 'DropOffs');
   if (sh.getMaxColumns() < DR_W) sh.insertColumnsAfter(sh.getMaxColumns(), DR_W - sh.getMaxColumns());
-  if (String(sh.getRange(1, DR.ID + 1).getValue()) !== TABS.DropOffs[DR.ID]) sh.getRange(1, 1, 1, DR_W).setValues([TABS.DropOffs]).setFontWeight('bold');
+  if (String(sh.getRange(1, DR.ID + 1).getValue()) !== TABS.DropOffs[DR.ID] || String(sh.getRange(1, DR.TERMS + 1).getValue()) !== TABS.DropOffs[DR.TERMS]) sh.getRange(1, 1, 1, DR_W).setValues([TABS.DropOffs]).setFontWeight('bold');
   return sh;
+}
+
+/** Are there leftover records (ones we are not buying)? Bell ticks this when making the offer. Older rows without the box: Return means yes, Donate means no. */
+function dropHasLeft_(row) {
+  var v = String(row[DR.HASLEFT] || '');
+  return v === 'Yes' ? true : v === 'No' ? false : row[DR.LEFT] === 'Return';
+}
+
+/** The offers on a drop-off: {cash, credit}. Older rows have only a single Offer + Pay. */
+function dropOffers_(row) {
+  var c = Number(row[DR.CASHO]) || 0, r = Number(row[DR.CREDO]) || 0;
+  if (!c && !r && row[DR.OFFER] !== '' && Number(row[DR.OFFER]) > 0) { if (row[DR.PAY] === 'Cash') c = Number(row[DR.OFFER]); else r = Number(row[DR.OFFER]); }
+  return { cash: c, credit: r };
 }
 
 function dropHist_(v) { try { var a = JSON.parse(String(v || '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -2257,7 +2381,7 @@ function dropObj_(row, n, mgr) {
   var legacy = !row[DR.STATUS];
   var o = { id: String(row[DR.ID] || 'L' + n), ts: iso(row[DR.TS]), who: String(row[DR.WHO]), name: String(row[DR.NAME]), items: String(row[DR.ITEMS]),
     pay: String(row[DR.PAY] || ''), left: String(row[DR.LEFT] || ''), status: legacy ? 'Done' : String(row[DR.STATUS]),
-    sts: iso(row[DR.CHANGED] || row[DR.TS]), leftDone: row[DR.LEFTDONE] === 'Yes', legacy: legacy, hasCard: !!row[DR.CARD], hasPhoto: !!row[DR.PHOTO], shop: String(row[DR.SHOP] || '') };
+    sts: iso(row[DR.CHANGED] || row[DR.TS]), leftDone: row[DR.LEFTDONE] === 'Yes', legacy: legacy, hasCard: !!row[DR.CARD], hasPhoto: !!row[DR.PHOTO], shop: String(row[DR.SHOP] || ''), count: row[DR.COUNT] === '' ? '' : String(row[DR.COUNT]), note: String(row[DR.NOTE] || ''), termsAt: row[DR.TERMS] instanceof Date ? row[DR.TERMS].toISOString() : '', hasLeft: dropHasLeft_(row), cashOffer: dropOffers_(row).cash || '', creditOffer: dropOffers_(row).credit || '' };
   if (mgr) {
     o.phone = String(row[DR.PHONE] || ''); o.email = String(row[DR.EMAIL] || ''); o.offer = row[DR.OFFER] === '' ? '' : String(Number(row[DR.OFFER]));
     o.sent = iso(row[DR.SENT]); o.hist = dropHist_(row[DR.HIST]); o.photo = String(row[DR.PHOTO] || ''); o.cardOk = !!row[DR.CARDOK];
@@ -2276,10 +2400,55 @@ function dropList_() {
 function dropAlert_(r) {
   var to = PropertiesService.getScriptProperties().getProperty('DROPOFF_ALERT_TO') || PropertiesService.getScriptProperties().getProperty('REGISTER_ALERT_TO') || Session.getEffectiveUser().getEmail();
   var body = 'A customer dropped off records at HD ' + myShop_() + '.\n\n' +
-    'Customer: ' + r[DR.NAME] + '\nEmail: ' + r[DR.EMAIL] + '\nPhone: ' + (r[DR.PHONE] || 'none') + '\nWhat they dropped off: ' + r[DR.ITEMS] + '\n' +
+    'Customer: ' + r[DR.NAME] + '\nEmail: ' + r[DR.EMAIL] + '\nPhone: ' + (r[DR.PHONE] || 'none') + '\nWhat they dropped off: ' + r[DR.ITEMS] + '\n' + (r[DR.NOTE] ? 'Notes: ' + r[DR.NOTE] + '\n' : '') +
     'Wants to be paid in: ' + r[DR.PAY] + '\nRecords we do not want: ' + String(r[DR.LEFT]).toLowerCase() + '\nLogged by: ' + r[DR.WHO] + '\n' + (r[DR.PHOTO] ? 'Photo: ' + r[DR.PHOTO] + '\n' : '') +
     '\nMake the offer under Drop-off list in HD Backstage.';
   MailApp.sendEmail(to, 'New drop-off: ' + r[DR.NAME], body, { name: 'HD ' + myShop_() });
+}
+
+/**
+ * Bell's summary email: ONE email on a schedule instead of instant alerts. Sections: Needs payment, Waiting on offer,
+ * Waiting on pickup, New requests. Sends nothing when none of them has anything in it.
+ * Settings (Project Settings > Script properties; the defaults below apply when blank):
+ *   BELL_DIGEST_TO    who gets it (comma separated). Default: hunkydoryraleigh@gmail.com (the shop inbox).
+ *   BELL_DIGEST_CC    cc (comma separated). Default: adamh@hunkydoryvinyl.com.
+ *   BELL_DIGEST_DAYS  which days: daily | weekdays | mon,thu (any list of mon,tue,wed,thu,fri,sat,sun). Default: daily.
+ *   BELL_DIGEST_HOUR  hour of day to send, 0-23 in the sheet's time zone. Default: 17 (5pm). Re-run installBellDigestTrigger after changing it.
+ */
+function sendBellDigest(force) {
+  var props = PropertiesService.getScriptProperties(), ss = ss_(), tz = ss.getSpreadsheetTimeZone();
+  var to = props.getProperty('BELL_DIGEST_TO') || 'hunkydoryraleigh@gmail.com';
+  var cc = props.getProperty('BELL_DIGEST_CC') || 'adamh@hunkydoryvinyl.com';
+  var daysPref = String(props.getProperty('BELL_DIGEST_DAYS') || 'daily').toLowerCase().replace(/\s+/g, '');
+  var dow = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][Number(Utilities.formatDate(new Date(), tz, 'u')) % 7];
+  var allowed = daysPref === 'daily' ? ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] : daysPref === 'weekdays' ? ['mon', 'tue', 'wed', 'thu', 'fri'] : daysPref.split(',');
+  if (force !== true && allowed.indexOf(dow) < 0) return;
+  var needPay = [], needOffer = [], needPickup = [], newReq = [], ago = function (d) { var n = Math.floor((Date.now() - new Date(d).getTime()) / 86400000); return n <= 0 ? 'today' : n === 1 ? '1 day ago' : n + ' days ago'; };
+  var dsh = dropSheet_(), dl = dsh.getLastRow();
+  if (dl > 1) dsh.getRange(2, 1, dl - 1, DR_W).getValues().forEach(function (r) {
+    if (!r[DR.NAME]) return;
+    var st = String(r[DR.STATUS]), nm = r[DR.NAME];
+    if (st === 'New') needOffer.push('- ' + nm + ': ' + clean_(r[DR.ITEMS]).slice(0, 80) + ' (dropped off ' + ago(r[DR.TS]) + ')');
+    else if (st === 'Accepted') needPay.push('- ' + nm + ': ' + dropMoney_(r[DR.OFFER]) + ' ' + (r[DR.PAY] === 'Cash' ? 'cash / digital' : 'store credit (issue the eGift card in Square POS to ' + r[DR.EMAIL] + ')'));
+    else if ((st === 'Paid' || st === 'Declined') && dropHasLeft_(r) && r[DR.LEFTDONE] !== 'Yes') needPickup.push('- ' + nm + ': leftover records, ' + (r[DR.LEFT] === 'Donate' ? 'to donate' : 'customer to pick up'));
+  });
+  var rsh = sheet_(ss, 'Requests');
+  if (rsh.getLastRow() > 1) rsh.getRange(2, 1, rsh.getLastRow() - 1, 19).getValues().forEach(function (r) {
+    if (String(r[RQ.STATUS]) === 'New') newReq.push('- ' + r[RQ.ARTIST] + ', ' + r[RQ.ALBUM] + ' (' + r[RQ.NAME] + ', ' + ago(r[RQ.CREATED]) + ')');
+  });
+  var sec = function (t, a) { return a.length ? t + ' (' + a.length + ')\n' + a.join('\n') + '\n\n' : ''; };
+  var body = sec('NEEDS PAYMENT', needPay) + sec('WAITING ON AN OFFER', needOffer) + sec('WAITING ON PICKUP', needPickup) + sec('NEW REQUESTS NEEDING A QUOTE', newReq);
+  if (!body) return;
+  var opts = { name: 'HD Backstage' }; if (cc) opts.cc = cc;
+  MailApp.sendEmail(to, 'HD Backstage: ' + (needPay.length + needOffer.length + needPickup.length + newReq.length) + ' to look at', 'Here is what is waiting on you in Backstage.\n\n' + body + 'Open Backstage to take care of them.', opts);
+}
+
+/** Run once from the editor (and again after changing BELL_DIGEST_HOUR): schedules the summary at the chosen hour. */
+function installBellDigestTrigger() {
+  var hour = Number(PropertiesService.getScriptProperties().getProperty('BELL_DIGEST_HOUR'));
+  if (!(hour >= 0 && hour <= 23)) hour = 17;
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendBellDigest') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sendBellDigest').timeBased().everyDays(1).atHour(hour).create();
 }
 
 /** The photo staff took at drop-off, as a base64 JPEG (any signed-in user). */
@@ -2300,10 +2469,14 @@ function dropUpdate_(req, who) {
   if (['offer', 'accepted', 'declined', 'paid', 'credit', 'undo'].indexOf(op) >= 0) requireManager_();
   else if (['leftdone', 'done'].indexOf(op) < 0) throw new Error('Unknown drop-off action');
   var amount = Math.round(Number(req.amount) * 100) / 100;
-  if (op === 'offer' && !(amount > 0 && amount < 100000)) throw new Error('Enter the offer amount');
+  var cashAmt = Math.round(Number(req.cash) * 100) / 100 || 0, credAmt = Math.round(Number(req.credit) * 100) / 100 || 0, newOffer = req.cash !== undefined || req.credit !== undefined;
+  if (op === 'offer') {
+    if (newOffer) { if (!(cashAmt > 0 || credAmt > 0)) throw new Error('Enter a store credit offer, a cash offer, or both'); if (cashAmt >= 100000 || credAmt >= 100000) throw new Error('That offer is too large'); }
+    else if (!(amount > 0 && amount < 100000)) throw new Error('Enter the offer amount');
+  }
   var FROM = { offer: ['New', 'Offer made'], accepted: ['Offer made'], declined: ['Offer made'], paid: ['Accepted'], credit: ['Accepted'], leftdone: ['Paid', 'Declined'], done: ['Paid', 'Declined'] };
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
-  var row, rowNum, now = new Date(), mail = null, card = null;
+  var row, rowNum, now = new Date(), mail = null, card = null, acceptedAt = null, check = null;
   try {
     var ss = ss_(), sh = dropSheet_(), last = sh.getLastRow();
     var vals = last > 1 ? sh.getRange(2, 1, last - 1, DR_W).getValues() : [];
@@ -2319,17 +2492,27 @@ function dropUpdate_(req, who) {
     } else if (op === 'leftdone') {
       if (FROM.leftdone.indexOf(st) < 0) throw new Error('Not ready for that step');
       row[DR.LEFTDONE] = row[DR.LEFTDONE] === 'Yes' ? '' : 'Yes';
+      if (row[DR.LEFTDONE] === 'Yes') { hist.push(st); hist.push(req.how === 'Donated' ? 'Donated' : 'Picked up'); row[DR.STATUS] = 'Done'; } // picked up or donated: the drop-off is finished
     } else {
       if (FROM[op].indexOf(st) < 0) throw new Error('This drop-off is ' + st + ', so that step is not allowed');
       var ns = { offer: 'Offer made', accepted: 'Accepted', declined: 'Declined', paid: 'Paid', credit: 'Paid', done: 'Done' }[op];
       if (op === 'paid' && row[DR.PAY] !== 'Cash') throw new Error('This customer chose store credit');
       if (op === 'credit' && row[DR.PAY] !== 'Store credit') throw new Error('This customer chose cash');
       if (op === 'done' && st === 'Paid' && row[DR.LEFTDONE] !== 'Yes') throw new Error('Handle the leftover records first');
-      if (op === 'offer') { row[DR.OFFER] = amount; row[DR.SENT] = now; mail = 'offer'; }
-      if (op === 'credit') {
-        try { card = dropIssueCard_(row, id); } catch (e) { sh.getRange(rowNum, 1, 1, DR_W).setValues([row]); throw e; } // keep the card id if only the activation failed
-        mail = 'card';
+      if ((ns === 'Paid' || ns === 'Declined') && !dropHasLeft_(row)) { if (ns === 'Declined') hist.push('Declined'); ns = 'Done'; row[DR.LEFTDONE] = 'Yes'; } // nothing left to do: donated leftovers close the drop-off
+      if (op === 'offer') {
+        if (newOffer) { row[DR.CASHO] = cashAmt > 0 ? cashAmt : ''; row[DR.CREDO] = credAmt > 0 ? credAmt : ''; if (cashAmt > 0 && credAmt > 0) row[DR.OFFER] = ''; else { row[DR.PAY] = cashAmt > 0 ? 'Cash' : 'Store credit'; row[DR.OFFER] = cashAmt > 0 ? cashAmt : credAmt; } }
+        else { row[DR.OFFER] = amount; row[DR.CASHO] = row[DR.PAY] === 'Cash' ? amount : ''; row[DR.CREDO] = row[DR.PAY] === 'Cash' ? '' : amount; }
+        if (req.hasLeft !== undefined) row[DR.HASLEFT] = (req.hasLeft === true || req.hasLeft === 'true' || req.hasLeft === 'Yes') ? 'Yes' : 'No';
+        row[DR.SENT] = now; mail = 'offer';
       }
+      if (op === 'accepted') {
+        var of = dropOffers_(row), ch = clean_(req.choice);
+        if (of.cash && of.credit) { if (ch !== 'Cash' && ch !== 'Store credit') throw new Error('Pick cash or store credit'); row[DR.PAY] = ch; row[DR.OFFER] = ch === 'Cash' ? of.cash : of.credit; }
+        else { row[DR.PAY] = of.cash ? 'Cash' : 'Store credit'; row[DR.OFFER] = of.cash || of.credit; }
+        mail = 'accepted';
+      }
+      if (op === 'credit') { acceptedAt = row[DR.CHANGED]; } // staff issued the eGift card in Square POS themselves; Square emails it. Backstage only marks Paid, then checks Square read-only.
       if (st !== ns) hist.push(st);
       row[DR.STATUS] = ns;
     }
@@ -2337,11 +2520,24 @@ function dropUpdate_(req, who) {
     sh.getRange(rowNum, 1, 1, DR_W).setValues([row]);
     sheet_(ss, 'Log').appendRow([now, Utilities.formatDate(now, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'), who, 'dropstatus', 'Drop-off ' + row[DR.ID] + ': ' + row[DR.STATUS], JSON.stringify({ id: id, op: op })]);
   } finally { lock.releaseLock(); }
-  try { if (mail === 'offer') sendDropOffer_(row); else if (mail === 'card') sendDropCard_(row, card); } catch (e) { /* the step is saved; the customer email can be resent by hand */ }
-  return dropObj_(row, rowNum, true);
+  if (op === 'credit') { try { check = dropCheckCard_(row, acceptedAt); } catch (e) { check = { found: false, error: String(e.message || e).slice(0, 120) }; } }
+  try { if (mail === 'offer') sendDropOffer_(row); } catch (e) { /* the step is saved; the customer email can be resent by hand */ }
+  var out = dropObj_(row, rowNum, true); if (check) out.check = check; return out;
 }
 
-/** Creates and loads a Square digital gift card for the accepted offer. Safe to call twice: the card id is saved before loading, and both Square calls carry fixed idempotency keys. */
+/** Read-only check after staff issue an eGift card in Square POS: looks for a gift card activation or load for this offer's amount since the offer was accepted. Square's API does not expose the recipient email, so this confirms amount and time, not the address. */
+function dropCheckCard_(row, since) {
+  var cents = Math.round(Number(row[DR.OFFER]) * 100), from = new Date((since instanceof Date ? since.getTime() : Date.now() - 6 * 3600000) - 3600000).toISOString();
+  var j = sq_('GET', '/v2/gift-cards/activities?location_id=' + SQ.loc + '&begin_time=' + encodeURIComponent(from) + '&sort_order=DESC&limit=50');
+  var hit = (j.gift_card_activities || []).filter(function (a) {
+    var d = a.activate_activity_details || a.load_activity_details; var amt = d && d.amount_money && Number(d.amount_money.amount);
+    return (a.type === 'ACTIVATE' || a.type === 'LOAD') && amt === cents;
+  })[0];
+  if (!hit) return { found: false };
+  return { found: true, gan: String(hit.gift_card_gan || '').slice(-4), at: hit.created_at || '' };
+}
+
+/** (No longer used: staff issue the card in Square POS.) Creates and loads a Square digital gift card for the accepted offer. Safe to call twice: the card id is saved before loading, and both Square calls carry fixed idempotency keys. */
 function dropIssueCard_(row, id) {
   var cents = Math.round(Number(row[DR.OFFER]) * 100);
   if (!(cents > 0)) throw new Error('No offer amount on this drop-off');
@@ -2507,14 +2703,78 @@ function dropLinkCustomer_(row, gid) {
 
 function dropMoney_(n) { return '$' + Number(n).toFixed(2); }
 
+/** Signed, per-offer token: changes whenever a new offer is sent, so an old link stops working. Secret is made once and kept in Script Properties. */
+function dropToken_(row) {
+  var props = PropertiesService.getScriptProperties(), sec = props.getProperty('DROPOFF_LINK_SECRET');
+  if (!sec) { sec = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('DROPOFF_LINK_SECRET', sec); }
+  var sent = row[DR.SENT] instanceof Date ? row[DR.SENT].getTime() : String(row[DR.SENT]);
+  var raw = Utilities.computeHmacSha256Signature(String(row[DR.ID]) + '|' + sent + '|' + dropOffers_(row).cash + '|' + dropOffers_(row).credit, sec);
+  return raw.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('').slice(0, 32);
+}
+function dropLink_(row, answer) {
+  return ScriptApp.getService().getUrl() + '?drop=' + encodeURIComponent(row[DR.ID]) + '&t=' + dropToken_(row) + '&r=' + answer;
+}
+function dropPage_(title, msg, btn) {
+  var h = '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title></head>' +
+    '<body style="margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#F6F6F5;color:#141414"><div style="max-width:460px;margin:12vh auto;padding:0 20px">' +
+    '<div style="background:#fff;border-radius:16px;padding:28px;box-shadow:0 2px 10px rgba(0,0,0,.08)"><div style="font-weight:800;font-size:14px;letter-spacing:.08em;color:#FF6A1F">HUNKY DORY RECORDS</div>' +
+    '<h1 style="font-size:26px;margin:10px 0 12px">' + title + '</h1><p style="font-size:18px;line-height:1.45;margin:0 0 ' + (btn ? '22' : '0') + 'px">' + msg + '</p>' + (btn || '') + '</div></div></body></html>';
+  return HtmlService.createHtmlOutput(h).setTitle('Hunky Dory Records');
+}
+/** Tells Bell when an offer is accepted (payment is owed: cash or store credit) or declined. */
+function dropAnswerAlert_(row, accepted, how) {
+  var props = PropertiesService.getScriptProperties(), shop = myShop_();
+  var to = props.getProperty('DROPOFF_ALERT_TO') || props.getProperty('REGISTER_ALERT_TO') || Session.getEffectiveUser().getEmail();
+  var what = dropMoney_(row[DR.OFFER]) + ' ' + (row[DR.PAY] === 'Cash' ? 'cash' : 'store credit');
+  MailApp.sendEmail(to, accepted ? 'Payment needed: ' + row[DR.NAME] + ' accepted ' + what : 'Declined: ' + row[DR.NAME],
+    row[DR.NAME] + (accepted ? ' accepted our ' + what + ' offer (' + how + '). Payment is needed.\n\nNext: log the records, then ' + (row[DR.PAY] === 'Cash' ? 'pay cash' : 'send the eGift card') + ' under Drop-offs in Backstage.' : ' declined our ' + dropMoney_(row[DR.OFFER]) + ' offer (' + how + ').\n\nNext: handle the leftover records under Drop-offs in Backstage.'), { name: 'HD ' + shop });
+}
+/** The customer's one-click answer from the offer email. First visit shows a confirm button (so mail scanners that open links cannot answer for them); the button answers. Works only while the drop-off is "Offer made". */
+function dropReply_(q) {
+  var id = clean_(q.drop), tok = String(q.t || ''), ans = q.r === 'decline' ? 'decline' : 'accept', choice = q.r === 'cash' ? 'Cash' : q.r === 'credit' ? 'Store credit' : '', shop = myShop_();
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  var row, rowNum, now = new Date(), done = false;
+  try {
+    var ss = ss_(), sh = dropSheet_(), last = sh.getLastRow(), vals = last > 1 ? sh.getRange(2, 1, last - 1, DR_W).getValues() : [];
+    for (var i = 0; i < vals.length; i++) if (String(vals[i][DR.ID]) === id) { row = vals[i]; rowNum = i + 2; break; }
+    if (!row || !tok || tok !== dropToken_(row)) return dropPage_('This link doesn’t work', 'It may be old or mistyped. Reply to our email or stop by the shop and we’ll sort it out.');
+    var st = String(row[DR.STATUS]), of = dropOffers_(row), chosen = choice === 'Cash' ? of.cash : choice === 'Store credit' ? of.credit : 0, amt = dropMoney_(chosen || row[DR.OFFER]);
+    if (ans === 'accept' && !chosen) return dropPage_('This link doesn’t work', 'It may be old or mistyped. Reply to our email or stop by the shop and we’ll sort it out.');
+    if (st === 'Accepted' || st === 'Paid' || st === 'Done' && row[DR.PAY]) return dropPage_('Already answered', 'We have your answer on this offer. Reply to our email if you need to change anything.');
+    if (st === 'Declined') return dropPage_('Already answered', 'We have your answer on this offer. Reply to our email if you need to change anything.');
+    if (st !== 'Offer made') return dropPage_('This offer is no longer open', 'Reply to our email or stop by the shop and we’ll help.');
+    var sent = row[DR.SENT] instanceof Date ? row[DR.SENT].getTime() : 0;
+    if (sent && now.getTime() - sent > 14 * 86400000) return dropPage_('This offer has expired', 'Offers are open for 14 days. Reply to our email or stop by the shop and we’ll help.');
+    if (String(q.go) !== '1') {
+      var label = ans === 'accept' ? 'Yes, accept ' + amt + (choice === 'Cash' ? ' cash' : ' store credit') : 'No, decline the offer', col = ans === 'accept' ? '#FF6A1F' : '#141414';
+      var btn = '<a href="' + ScriptApp.getService().getUrl() + '?drop=' + encodeURIComponent(id) + '&t=' + tok + '&r=' + q.r + '&go=1" target="_top" style="display:block;text-align:center;background:' + col + ';color:#fff;text-decoration:none;font-weight:800;font-size:20px;padding:18px;border-radius:14px">' + label + '</a>';
+      return dropPage_(ans === 'accept' ? 'Accept our offer?' : 'Decline our offer?', ans === 'accept' ? 'You’re accepting <b>' + amt + '</b> ' + (choice === 'Cash' ? 'in cash' : 'in store credit') + ' for the records we are keeping. Tap below to confirm.' : 'Tap below to decline our offer.', btn);
+    }
+    var hist = dropHist_(row[DR.HIST]); hist.push(st);
+    if (ans === 'accept') { row[DR.PAY] = choice; row[DR.OFFER] = chosen; }
+    row[DR.STATUS] = ans === 'accept' ? 'Accepted' : (!dropHasLeft_(row) ? 'Done' : 'Declined'); if (ans !== 'accept' && !dropHasLeft_(row)) { row[DR.LEFTDONE] = 'Yes'; hist.push('Declined'); } row[DR.HIST] = JSON.stringify(hist.slice(-12)); row[DR.CHANGED] = now; row[DR.BY] = 'Customer (email link)';
+    sh.getRange(rowNum, 1, 1, DR_W).setValues([row]);
+    sheet_(ss, 'Log').appendRow([now, Utilities.formatDate(now, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'), 'Customer', 'dropstatus', 'Drop-off ' + id + ': ' + row[DR.STATUS] + ' (from the offer email)', JSON.stringify({ id: id, op: ans })]);
+    done = true;
+  } finally { lock.releaseLock(); }
+  if (done) {
+    // No instant alert: accepted offers show up as Needs payment in Backstage and in Bell's summary email.
+  }
+  return ans === 'accept' ? dropPage_('Thank you!', 'We have your acceptance. We’ll be in touch about the next step' + (row[DR.PAY] === 'Cash' ? '.' : ' and your store credit.')) : dropPage_('Got it', 'We’ve marked the offer as declined. ' + (row[DR.LEFT] === 'Return' ? 'Your records are held for pickup at the shop.' : 'Thanks for bringing them in.'));
+}
+
 function sendDropOffer_(row) {
-  var cash = row[DR.PAY] === 'Cash', shop = row[DR.SHOP] || myShop_();
+  var shop = row[DR.SHOP] || myShop_(), props = PropertiesService.getScriptProperties(), of = dropOffers_(row), both = of.cash && of.credit;
+  var addr = props.getProperty('SHOP_ADDRESS') || (shop === 'Raleigh' ? '1101 E Whitaker Mill Rd, Ste 114, Raleigh, NC 27604' : '');
+  var hrs = props.getProperty('SHOP_HOURS') || (shop === 'Raleigh' ? 'Mon-Thu 12-8pm, Fri-Sat 12-9pm, Sun 12-6pm' : '');
+  var info = [addr, hrs && 'Hours: ' + hrs].filter(function (x) { return x; }).join('\n');
+  var offerLines = (both ? 'We can offer you either:\n' : 'We can offer you:\n') + (of.credit ? '  • ' + dropMoney_(of.credit) + ' in store credit (an eGift card sent to this email)\n' : '') + (of.cash ? '  • ' + dropMoney_(of.cash) + ' in cash\n' : '');
+  var accept = (of.credit ? '\nTo accept the ' + dropMoney_(of.credit) + ' store credit, tap here:\n' + dropLink_(row, 'credit') + '\n' : '') + (of.cash ? '\nTo accept the ' + dropMoney_(of.cash) + ' cash, tap here:\n' + dropLink_(row, 'cash') + '\n' : '');
   sendAutoEmail_({ shop: shop, to: row[DR.EMAIL], subject: 'Your offer from HD ' + shop,
-    body: 'Hi ' + firstName_(row[DR.NAME]) + ',\n\nThanks for bringing your records in to HD ' + shop + '. We looked through them and can offer you ' + dropMoney_(row[DR.OFFER]) +
-      (cash ? ' in cash' : ' in store credit') + ' for the records we are keeping.\n\n' +
-      (row[DR.LEFT] === 'Donate' ? 'The records we are not buying will be donated.' : 'The records we are not buying are ours to hold for you. You can pick them up at the shop.') +
-      '\n\nReply to this email to accept or decline. If we do not hear back within 10 days, we may donate or dispose of your records, as in the drop-off terms you agreed to.' +
-      (cash ? '' : '\n\nStore credit is sent to this email address as a gift card.') + '\n\nHD ' + shop + '' }, 'dropoff', 'Backstage');
+    body: 'Hi ' + firstName_(row[DR.NAME]) + ',\n\nThanks for bringing your records in to HD ' + shop + '. We looked through them and for the records we are keeping:\n\n' + offerLines +
+      (!dropHasLeft_(row) ? '' : row[DR.LEFT] === 'Donate' ? '\nSome records are not ones we can buy. As you asked, we will donate them.' : '\nSome records are not ones we can buy. You can pick those up at the shop whenever you like.') + '\n' +
+      accept + '\nNot interested? Tap here to decline:\n' + dropLink_(row, 'decline') +
+      '\n\nQuestions? Just reply to this email.' + (info ? '\n\n' + info : '') + '\n\nHD ' + shop }, 'dropoff', 'Backstage');
 }
 
 function sendDropCard_(row, card) {
