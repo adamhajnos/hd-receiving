@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>if(/[?&]training\b/.test(location.search))document.write('<script src="training.js"><\/script>')</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Backstage v2</title>
@@ -315,11 +316,24 @@ label.f textarea{padding:12px 14px!important;resize:vertical;line-height:1.35}
 .lvchk{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:12px 14px;background:#FBF6EE;border-radius:14px;cursor:pointer;color:var(--ink,#141414)}.lvchk input{width:26px;height:26px;flex:none;accent-color:#FF6A1F;margin-top:2px}.lvchk>span{flex:1;min-width:0}.lvchk b{display:block;font-size:17px;color:inherit}.lvchk small{display:block;color:var(--mut);margin-top:2px}.offgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}.offpick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
 .clk{cursor:pointer}.clk:hover{background:#F7EEDF!important}
 .dpform{max-width:none;gap:10px}.dpcols{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:12px;align-items:start}.dpl,.dpr{display:contents}.dpl>section:first-child{order:1}.dpr>section{order:2}.dpl>section:last-child{order:3}.dpcols .dfc{padding:14px 16px;min-width:0}.dpcols .dfh{margin-bottom:10px}.dpcols .dfh h2{font-size:18px;line-height:1.15}.dpcols .dfh i{width:28px;height:28px;font-size:15px;flex:none}.dpcols .dfg,.dpcols .dfg2{grid-template-columns:1fr;gap:10px}.dpcols .dfg2 .stack{gap:10px}.dpcols .stack .lt em{display:none}.dpcols label.f textarea{min-height:0}.dpcols .photobtn{min-height:0;height:auto;flex-direction:row;gap:10px;padding:12px}.dpcols .photobtn b{font-size:17px}.dpcols .photobtn span{display:none}.dpcols .dphoto img{max-height:110px}.dpcols .hint{display:none}.dpcols .dfpair{display:flex;flex-direction:column;gap:10px}.dpcols .bigchips{grid-template-columns:1fr;gap:8px;margin-bottom:0}.dpcols .bigchip{min-height:0;padding:8px 12px}.dpcols .bigchip b{font-size:17px}.dpcols .bigchip span{font-size:13px}.dpcols .dfq{margin:0 0 6px;font-size:15px}.dfsave{padding:8px 0 4px}.dfsave .btn{min-height:56px}
-#rot{display:none}@media (orientation:portrait) and (pointer:coarse){#rot{position:fixed;inset:0;z-index:99999;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px}#rot h1{font-size:40px;margin:20px 0 8px}#rot p{font-size:20px;color:#bbb}}
+.invtl .invt{min-width:0;padding:10px 6px;height:auto;min-height:96px;flex-direction:column;gap:6px;white-space:normal}.invtl .invt b{font-size:clamp(14px,1.6vw,19px);line-height:1.15;text-align:center;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:1100px){.invtl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.invtl{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.invtl .invt b{font-size:16px}}
+@media(max-width:900px){.dpcols{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:901px){.sbwho{display:none}}
+.sbwho{font:inherit;font-weight:700;min-height:44px;padding:0 10px;background:#141414;color:#fff;border:1px solid #555;border-radius:10px}
+@media(max-width:700px){.dterms{display:flex!important;flex-direction:column;gap:10px}.dterms>*{width:100%;box-sizing:border-box}}
+@media(max-width:900px){.dtr{grid-template-columns:minmax(0,1fr)!important;gap:10px}.dtb{flex-wrap:wrap;justify-content:flex-start;width:100%}.dtb .btn{flex:1 1 40%;min-height:52px}.dtb .lnk{flex:1 1 100%;text-align:center;padding:8px}}
+@media(max-width:900px){.dpbt b{font-size:clamp(20px,6.4vw,28px);white-space:nowrap}.dpfloat{display:none!important}.yt,.dsec .yt,.ytc .yt{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 14px}.dsec .yt{padding-left:14px}.ytl{align-items:flex-start;gap:12px}.ytl .av{width:44px;height:44px;font-size:17px}.yt b{font-size:19px;overflow-wrap:anywhere}.yt span{overflow-wrap:anywhere}.yt .ytb{justify-content:stretch;width:100%}.yt .ytb .btn,.ddx .btn{flex:1 1 100%;min-width:0;width:100%;white-space:normal;height:56px}.yt .ytb .btn+.btn{margin-top:0}.dsh{padding:14px 12px;gap:10px;min-height:64px}.dst b{font-size:20px}.dst small{font-size:15px}.dcn{min-width:34px;height:34px;font-size:16px}.ytc .yth{flex-wrap:wrap;gap:6px}.ytc .yth h2{font-size:20px}.rqbox{overflow-wrap:anywhere}.ddn{flex-wrap:wrap}.modal{padding:18px 14px}.modal .x{flex-wrap:wrap}.modal .x .btn{flex:1 1 100%}.g2{grid-template-columns:minmax(0,1fr)}}
+/* phone: menu becomes a bottom bar that scrolls sideways, content gets the full width */
+@media(max-width:600px){.app{flex-direction:column}.rail{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;height:auto;flex-direction:row;align-items:stretch;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;overflow-y:hidden;z-index:50;-webkit-overflow-scrolling:touch}.rail .logo{display:none}.rail .nav{flex:0 0 74px;width:74px;min-height:58px;padding:4px 0}.rail .nav .lbl{font-size:11px}.rail .shift,.shift{display:none}main{width:100%;padding:14px 12px calc(96px + env(safe-area-inset-bottom))}.ubtopr{flex-direction:column}.ubtopr .ubcam,.ubtopr .ubscan{width:100%!important;flex:none!important}.ubrow{flex-wrap:wrap}.ubrow>*{flex:1 1 45%!important;min-width:0}.ubrow .ubadd{flex:1 1 100%!important}.yt .ytb .btn,.ddx .btn{min-width:0;flex:1 1 140px}.ytb{flex-wrap:wrap}.asd{flex-wrap:wrap}.modal,.mbox{max-width:100vw}.ubfoot{flex-wrap:wrap;bottom:78px}}
+@media(max-height:480px) and (max-width:900px){.rail{width:84px}main{padding-bottom:20px}}
+#rot{display:none}@media (orientation:portrait) and (pointer:coarse) and (min-width:700px){#rot{position:fixed;inset:0;z-index:99999;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px}#rot h1{font-size:40px;margin:20px 0 8px}#rot p{font-size:20px;color:#bbb}}
 .dterms{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch;background:transparent;border:0;padding:0;min-width:0;box-sizing:border-box}.dterms>*{box-sizing:border-box;min-width:0;height:72px;border-radius:16px;border-width:3px!important;border-style:solid!important;display:flex;align-items:center}.dtbig{gap:14px;background:#fff;color:#141414;border-color:#FF6A1F!important;padding:0 18px;cursor:pointer;text-align:left;font:inherit}.dtbig svg{color:#FF6A1F;flex:none}.dtbig span{flex:1;display:flex;flex-direction:column}.dtbig b{font-size:21px;font-weight:800}.dtbig small{font-size:14px;color:#141414}.dtbig small{display:block}.dtbig i{font-style:normal;font-size:34px;color:#FF6A1F;line-height:1}.dtbig:active{background:#FFF4EC}.dterms .dtk{background:#fff;border-color:#D8D8D3!important;padding:0 18px;gap:14px;cursor:pointer}.dtk b{font-size:20px}.dterms.bad .dtk{border-color:#D92D20!important;background:#FEF3F2}.dtk{flex:1;display:flex;gap:12px;align-items:center;cursor:pointer}.dtk input{width:28px;height:28px;flex:none;accent-color:#FF6A1F;pointer-events:none;opacity:1}.dtk b{font-size:17px}.dtk small{display:none;color:var(--mut);font-size:13px;margin-top:2px}.tcust{display:inline-block;background:#FFE3D1;color:#B4430A;font-weight:800;border-radius:999px;padding:4px 12px;font-size:14px;margin-bottom:8px}.tlist{padding-left:22px;display:flex;flex-direction:column;gap:9px;font-size:17px;line-height:1.35;max-height:52vh;overflow:auto}
 .thx{text-align:center;padding:10px 6px}.thx h2{font-size:34px;margin:10px 0 6px}.thx p{font-size:19px;color:var(--mut);max-width:440px;margin:0 auto 18px}.thxi{width:96px;height:96px;border-radius:50%;background:#2E7D5B;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto}.thx .btn{width:100%}
 .yt .ytb .btn,.ddx .btn{box-sizing:border-box;height:60px;min-height:60px;min-width:210px;padding:0 16px;font-size:18px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin-top:0}.ytb{align-items:center}
 .rqa{display:block;font-size:21px;font-weight:800;color:var(--ink);line-height:1.2}.rqb{display:block;font-size:17px;font-style:italic;font-weight:500;color:#B4430A;line-height:1.25;margin-top:2px}.yt b.rqa,.row b.rqa{font-size:21px}.yt em.rqb,.row em.rqb{font-size:17px}.rqf{display:inline-block;font-style:normal;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:#EFE9E1;color:var(--ink);margin-left:8px;vertical-align:2px}.dd .rqa{font-size:26px}.dd .rqb{font-size:21px}.rqbox b.rqa{font-size:24px}.rqbox em.rqb{font-size:18px}.rqbox{background:var(--bg);border-radius:12px;padding:12px 16px;margin:6px 0 12px}
+.ubsw{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 14px}.ubsw .chips{margin:0}.ubnew .ubscan{flex:1;min-height:96px}.ubnew .ubsc input{font-size:28px}em.ubnw{background:#DDEFE3;color:#1B6B3A}.exh{font:800 22px 'Archivo Black','Public Sans',sans-serif;margin:0 0 2px}.exs{color:var(--mut);font-size:16px;margin:0 0 10px}.ubnew .exh{margin-bottom:8px}.exscan{padding:16px 18px;margin-bottom:14px}.exscan .ubscan{min-height:84px;width:100%}.exscan .ubsc input{font-size:26px}.exr.exd{opacity:.55}.exr .exq{font-size:19px;font-weight:800;color:var(--ink);white-space:nowrap}.exr .exq.ok{color:#1B6B3A}.asd{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:12px 0}.asd b{display:block;font-size:19px}.asd span{color:var(--mut);font-size:16px}
 /* live build: screens that do not save yet are hidden until they are wired to the Ops Log */
 [data-a=pickreq],[data-a=odraft],[data-a=oadd],[data-a=oaddm],[data-a=scan],[data-a=badscan],[data-a=cedit],[data-a=dpick],[data-a=pickup],[data-a=fhold],[data-a=quickhold],[data-a=reset],[data-a=view],[data-a=role],#rolesg,#sb .seg{display:none!important}
 </style>
@@ -335,6 +349,7 @@ label.f textarea{padding:12px 14px!important;resize:vertical;line-height:1.35}
   <div class="seg" id="rolesg" role="group" aria-label="Role on the iPad"><button data-a="role" data-v="staff" aria-pressed="true">Staff</button><button data-a="role" data-v="manager" aria-pressed="false">Manager</button></div>
   <span class="sp" id="clock"></span>
   <button class="sbb" data-a="reload">Refresh</button>
+  <select class="sbb sbwho" data-a="person" id="sbwho" aria-label="Who's on shift"><option>Adam</option><option>Kim</option><option>Forrest</option><option>Bell</option></select>
   <button class="sbb" data-a="reset" style="border-color:var(--or);color:var(--or2)">Clear practice</button>
   <button class="sbb" data-a="signout">Sign out</button>
 </div>
@@ -1800,7 +1815,7 @@ function rqCard(){const L=rqOpen().filter(r=>mgr()||['Ordered','Waiting for pick
 A.rqall=()=>{S.rqall=1;render()};
 let RQBUSY=false;
 async function rqDo(ids,op,extra){if(RQBUSY)return;close();RQBUSY=true;toast('Saving…');
- try{await api('requpdate',Object.assign({ids,op},extra||{}));await loadReqs();render();toast(op==='arrived'?'Marked in. The customer gets the ‘it’s in’ email.':op==='quote'?'Quote saved. The customer gets an email.':'Saved.')}
+ try{await api('requpdate',Object.assign({ids,op},extra||{}));await loadReqs();render();toast(op==='setaside'?'Set aside for them. No email was sent.':op==='arrived'?'Marked in. The customer gets the ‘it’s in’ email.':op==='quote'?'Quote saved. The customer gets an email.':'Saved.')}
  catch(e){toast(esc(e.message||'Couldn’t save. Try again.'))}finally{RQBUSY=false}}
 A.rqop=b=>{const r=RQL.find(x=>x.id===b.dataset.id),op=b.dataset.op;if(!r)return;
  if(op==='quote'){modal(`<h2>Quote</h2><div class="rqbox">${rqRec(r)}</div><p>For ${esc(r.name)}. They get an email with the price.</p><label class="f">List price (what the supplier charges)<input id="rql" inputmode="decimal" placeholder="e.g. 44.98" oninput="const v=parseFloat(this.value),o=document.getElementById('rqp');if(v>0){o.value=String(Math.ceil(v)+1)}"></label><p class="why" style="margin:-4px 0 10px">Our price = list price rounded up to the next dollar, plus $1. Fills the price below; you can still change it.</p><label class="f">Our price (what the customer is quoted)<input id="rqp" inputmode="decimal" placeholder="e.g. 46"></label><label class="f">Note (optional)<input id="rqn" placeholder="e.g. ships in about 2 weeks"></label><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="rqquote" data-id="${esc(r.id)}">Send quote</button></div>`);setTimeout(()=>document.getElementById('rqp').focus(),50);return}
@@ -1931,16 +1946,19 @@ const ubF=()=>(S.ubf&&S.ubf.form)||{};
 const ubPr=r=>parseFloat(r.price);
 function ubThumb(r,c){return r.img?`<img src="${r.img}" alt="" class="${c}">`:`<span class="${c} ph0">${ic('rec',22,2)}</span>`}
 function ubBank(){const B=S.ubf.bank,tot=B.reduce((a,r)=>a+(ubPr(r)||0),0);
- return `<div class="ubbh"><h2>Added · ${nf(B.length)}</h2><span>${B.length?money(tot):''}</span></div>`+(B.length?B.map(r=>`<div class="ubb" role="button" tabindex="0" data-a="ubedit" data-id="${r.id}">${ubThumb(r,'ubbt')}<span class="ubbx"><b>${esc(r.album)}</b><i>${esc(r.artist)} · ${esc(r.genre)}</i></span>${ubPr(r)>=40?'<em class="ubtv">Trove</em>':''}<strong>${money(ubPr(r))}</strong></div>`).join(''):'<p class="empty">Nothing added yet. Fill in the form and tap Add.</p>')}
+ return `<div class="ubbh"><h2>Added · ${nf(B.length)}</h2><span>${B.length?money(tot):''}</span></div>`+(B.length?B.map(r=>`<div class="ubb" role="button" tabindex="0" data-a="ubedit" data-id="${r.id}">${ubThumb(r,'ubbt')}<span class="ubbx"><b>${esc(r.album)}</b><i>${esc(r.artist)} · ${esc(r.genre)}</i></span>${ubTvR(r)?'<em class="ubtv">Trove</em>':''}${r.kind==='New'?'<em class="ubtv ubnw">New</em>':''}<strong>${money(ubPr(r))}</strong></div>`).join(''):'<p class="empty">Nothing added yet. Fill in the form and tap Add.</p>')}
 function ubCamIn(img){return img?`<img src="${img}" alt="Your photo of the cover"><span class="ubct"><b>Retake photo</b><small>Check the fields, then type the price</small></span>`:`${ic('cam',30,2)}<span class="ubct"><b>Add by photo</b><small>Snap the cover. It fills the form.</small></span>`}
-function ubPage(){const f=S.ubf||(S.ubf={form:{},bank:[],fmt:'Vinyl',cond:''}),m=f.form;
- return header('Used Records',f.drop?`Logging ${esc(f.dropName)}’s drop-off · ${nf(dpLogged()[f.drop]||0)} so far`:'Type it or snap the cover. Tap Add. Tap Complete when you’re done.','',['ubcancel'])+
+const ubTv=(f,p)=>(f.kind||'Used')==='Used'&&f.fmt!=='CD'&&p>=40,ubTvR=r=>(r.kind||'Used')==='Used'&&r.fmt!=='CD'&&r.price>=40;
+function ubPage(){const f=S.ubf||(S.ubf={form:{},bank:[],fmt:'Vinyl',cond:'',kind:'Used'}),m=f.form,nw=f.kind==='New';
+ const sw=f.drop?'':`<div class="ubsw"><div class="chips" role="group" aria-label="New or used">${['New','Used'].map(x=>`<button class="chip" data-a="ubkind" data-v="${x}" aria-pressed="${(f.kind||'Used')===x}">${x}</button>`).join('')}</div></div>`;
+ return header('Add records',f.drop?`Logging ${esc(f.dropName)}’s drop-off · ${nf(dpLogged()[f.drop]||0)} so far`:'Scan it or snap the cover. Tap Add. Tap Complete when you’re done.','',['ubcancel'])+sw+
  `<section class="card ubform"><div class="ubtopr"><label class="ubcam ${m.img?'has':''}" id="ubcam">${ubCamIn(m.img)}<input type="file" accept="image/*" capture="environment" id="ubfile" style="position:absolute;width:1px;height:1px;opacity:0"></label><label class="ubscan">${ic('barcode',32,2)}<span class="ubsc"><input id="ubbc" inputmode="numeric" placeholder="Scan barcode" aria-label="Barcode" autocomplete="off"><small>${S.ubf&&S.ubf.mode==='scan'?'Scan now…':'Tap, then scan. It fills the form.'}</small></span></label></div>
  <p class="ubor"><span>or type it</span><button class="ubclr" data-a="ubclear">Clear</button></p>
- <div class="ubfs"><div class="ubrow"><input id="uba" value="${esc(m.artist||'')}" placeholder="Artist" aria-label="Artist" autocomplete="off"><input id="ubb" value="${esc(m.album||'')}" placeholder="Album" aria-label="Album" autocomplete="off"><select id="ubg" aria-label="Genre">${opts(R_GENRES,m.genre,'Genre')}</select><input id="ubp" inputmode="decimal" value="${esc(m.price||'')}" placeholder="Price $" aria-label="Price" autocomplete="off"><select id="ubl" class="ubshelf" aria-label="Trove shelf" ${ubPr(m)>=40?'':'hidden'}>${opts(TROVE_SECTIONS,m.loc||(ubPr(m)>=40?'Backfill cubbie':''),'Trove shelf…')}</select><button class="btn p ubadd" data-a="ubadd">Add</button></div><p class="ubrd" id="ubrd"></p></div></section>
+ <div class="ubfs"><div class="ubrow"><input id="uba" value="${esc(m.artist||'')}" placeholder="Artist" aria-label="Artist" autocomplete="off"><input id="ubb" value="${esc(m.album||'')}" placeholder="Album" aria-label="Album" autocomplete="off"><select id="ubg" aria-label="Genre">${opts(R_GENRES,m.genre,'Genre')}</select><input id="ubp" inputmode="decimal" value="${esc(m.price||'')}" placeholder="Price $" aria-label="Price" autocomplete="off">${nw?'':`<select id="ubl" class="ubshelf" aria-label="Trove shelf" ${ubTv(f,ubPr(m))?'':'hidden'}>${opts(TROVE_SECTIONS,m.loc||(ubTv(f,ubPr(m))?'Backfill cubbie':''),'Trove shelf…')}</select>`}<button class="btn p ubadd" data-a="ubadd">Add</button></div><p class="ubrd" id="ubrd"></p></div></section>
+ ${nw&&!f.drop?`<div id="exwrap">${exSection()}</div>`:''}
  <section class="card ubbank" id="ubbank">${ubBank()}</section>
  <div class="ubfoot"><div><b id="ubcnt">${nf(f.bank.length)} ready</b><span>Sends them to Square and the print queue</span></div><button class="btn p big" data-a="ubdone" id="ubdone" ${f.bank.length?'':'disabled'}>Complete</button></div>`}
-function ubSync(){const e=id=>document.getElementById(id);if(S.tab!=='ub'||!S.ubf||!e('ubbank'))return;e('ubbank').innerHTML=ubBank();const n=S.ubf.bank.length;e('ubcnt').textContent=`${nf(n)} ready`;e('ubdone').disabled=!n}
+function ubSync(){const e=id=>document.getElementById(id);if(S.tab!=='ub'||!S.ubf||!e('ubbank'))return;e('ubbank').innerHTML=ubBank();if(e('exwrap'))e('exwrap').innerHTML=exSection();const n=S.ubf.bank.length;e('ubcnt').textContent=`${nf(n)} ready`;e('ubdone').disabled=!n}
 function ubGrab(){const f=S.ubf,m=f.form,v=id=>{const x=document.getElementById(id);return x?x.value:''};m.artist=v('uba');m.album=v('ubb');m.genre=v('ubg');m.price=v('ubp');m.loc=v('ubl')||m.loc}
 function ubShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const m=1000,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.72))}catch(e){rej(e)}};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Couldn’t open that photo.'))};im.src=u})}
 const ubSay=t=>{const n=document.getElementById('ubrd');if(n)n.textContent=t||''};
@@ -1952,45 +1970,55 @@ async function ubPhoto(file){const f=S.ubf,m=f.form;if(!file)return;ubGrab();con
   if(!m.artist&&x.artist){m.artist=tcase(String(x.artist).slice(0,120));document.getElementById('uba').value=m.artist}
   if(!m.album&&x.album){m.album=tcase(String(x.album).slice(0,160));document.getElementById('ubb').value=m.album}
   if(!m.genre&&g){m.genre=g;document.getElementById('ubg').value=g}
+  if(m.artist&&m.album)asideAsk({artist:m.artist,title:m.album});
   ubSay(x.artist&&x.album?(x.confidence==='low'?'Not sure. Check it against the photo, then type the price.':'Check it, then type the price.'):'Couldn’t read this cover. Type it.')}
  catch(e){if(m.tok===tok)ubSay(/Too many/.test(e.message)?'Too many photos read today. Type it.':'Couldn’t read it. Type it.')}}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!S.ubf||S.tab!=='ub')return;if(t.id==='ubfile'){const fl=t.files&&t.files[0];t.value='';ubPhoto(fl);return}if(['ubg','ubl'].includes(t.id))ubGrab()});
-document.addEventListener('input',e=>{const t=e.target;if(!t||!S.ubf||S.tab!=='ub')return;if(t.id==='ubp'){S.ubf.form.price=t.value;const b=document.getElementById('ubl');if(b){const o=parseFloat(t.value)>=40;b.hidden=!o;if(o&&!b.value){b.value='Backfill cubbie';S.ubf.form.loc=b.value;b.classList.remove('bad')}}}else if(t.id==='uba'){S.ubf.form.artist=t.value;S.ubf.mode='type'}else if(t.id==='ubb'){S.ubf.form.album=t.value;S.ubf.mode='type'}});
+document.addEventListener('input',e=>{const t=e.target;if(!t||!S.ubf||S.tab!=='ub')return;if(t.id==='ubp'){S.ubf.form.price=t.value;const b=document.getElementById('ubl');if(b){const o=ubTv(S.ubf,parseFloat(t.value));b.hidden=!o;if(o&&!b.value){b.value='Backfill cubbie';S.ubf.form.loc=b.value;b.classList.remove('bad')}}}else if(t.id==='uba'){S.ubf.form.artist=t.value;S.ubf.mode='type'}else if(t.id==='ubb'){S.ubf.form.album=t.value;S.ubf.mode='type'}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!S.ubf||S.tab!=='ub'||!e.target)return;if(e.target.id==='ubbc'){e.preventDefault();A.ubscan();return}if(['uba','ubb','ubp'].includes(e.target.id)){e.preventDefault();A.ubadd()}});
 A.ubscan=async()=>{const f=S.ubf,i=document.getElementById('ubbc'),code=String(i&&i.value||'').replace(/\D/g,'');if(i)i.value='';if(code.length<6){toast('That barcode looks too short.');return}
- f.mode='scan';ubGrab();const m=f.form,tok=m.tok=Math.random();ubSay('Looking up '+code+'…');
- try{const j=await Promise.race([api('barcodelookup',{code,genres:R_GENRES}),new Promise((_,x)=>setTimeout(()=>x(new Error('slow')),20000))]);if(m.tok!==tok||S.ubf!==f)return;const x=j.result||{};
-  if(!x.artist&&!x.album){ubSay('Barcode '+code+' not found. Type it.');const a=document.getElementById('uba');a&&a.focus();return}
-  ubGrab();const g=R_GENRES.find(y=>y===x.genre);
-  if(!m.artist){m.artist=tcase(String(x.artist||'').slice(0,120));document.getElementById('uba').value=m.artist}
-  if(!m.album){m.album=tcase(String(x.album||'').slice(0,160));document.getElementById('ubb').value=m.album}
-  if(!m.genre&&g){m.genre=g;document.getElementById('ubg').value=g}
-  ubSay((x.year?x.year+' · ':'')+(x.label?x.label+' · ':'')+'From the barcode. Type the price.');const p=document.getElementById('ubp');p&&p.focus()}
+ const nw=f.kind==='New';f.mode='scan';ubGrab();const m=f.form,tok=m.tok=Math.random();ubSay('Looking up '+code+'…');
+ try{const slow=new Promise((_,x)=>setTimeout(()=>x(new Error('slow')),20000));
+  const [ex,bl,sp]=await Promise.all([nw?exScan(code):null,Promise.race([api('barcodelookup',{code,genres:R_GENRES}),slow]).catch(()=>null),nw?api('sqprice',{upc:code}).catch(()=>null):null]);
+  if(m.tok!==tok||S.ubf!==f)return;ubGrab();const x=(bl&&bl.result)||{},g=R_GENRES.find(y=>y===x.genre),L=ex&&ex.found?ex.line:null;
+  if(!L&&!x.artist&&!x.album){ubSay(nw?'Not on an invoice, and the barcode isn’t known. Type it.':'Barcode '+code+' not found. Type it.');m.upc=nw?code:'';const a=document.getElementById('uba');a&&a.focus();return}
+  const put=(id,k,v)=>{m[k]=v;const e=document.getElementById(id);if(e)e.value=v};
+  if(L){put('uba','artist',tcase(String(L.artist).slice(0,120)));put('ubb','album',tcase(String(L.title).slice(0,160)));m.list=L.list;m.upc=code}
+  else{if(!m.artist)put('uba','artist',tcase(String(x.artist||'').slice(0,120)));if(!m.album)put('ubb','album',tcase(String(x.album||'').slice(0,160)));if(nw)m.upc=code}
+  if(!m.genre&&g)put('ubg','genre',g);
+  if(nw&&!m.price){if(L&&L.list>0)put('ubp','price',String(Math.ceil(L.list)+1));else if(sp&&sp.found&&sp.price!=null)put('ubp','price',String(sp.price))}
+  if(nw){ubSay(L?`Ticked off invoice ${L.inv} · ${nf(L.got)} of ${nf(L.qty)}. Price is list rounded up + $1. Tap Add.`:ex&&ex.over?'Every copy of that one is already ticked off. Check the fields.':'Not on an invoice. Check the fields, then tap Add.');
+   if(m.artist&&m.album&&m.genre&&ubPr(m)>0){const ad=document.querySelector('.ubadd');ad&&ad.focus()}else{const miss=!m.genre?'ubg':'ubp',e=document.getElementById(miss);e&&e.focus()}
+   if(L)asideAsk(L);return}
+  ubSay((x.year?x.year+' · ':'')+(x.label?x.label+' · ':'')+'From the barcode. Type the price.');if(m.artist&&m.album){if(!RQL.length)loadReqs().then(()=>asideAsk({artist:m.artist,title:m.album}));else asideAsk({artist:m.artist,title:m.album})}const pe=document.getElementById('ubp');pe&&pe.focus()}
  catch(e){if(m.tok===tok){ubSay('Couldn’t look that up. Type it.');const a=document.getElementById('uba');a&&a.focus()}}};
-A.ubulk=()=>{S.ubf={form:{},bank:[],fmt:'Vinyl',cond:'',mode:'type'};S.tab='ub';render();scrollTo(0,0)};
+A.ubulk=b=>{const k=b&&b.dataset&&b.dataset.k||'Used',fm=b&&b.dataset&&b.dataset.f||'Vinyl';S.ubf={form:{},bank:[],fmt:fm,cond:'',kind:k,mode:k==='New'?'scan':'type'};S.tab='ub';render();scrollTo(0,0);ubFocus();if(k==='New')exLoad()};
 A.ubcancel=()=>{const n=S.ubf&&S.ubf.bank.length;if(n&&!confirm(`Throw away ${n} unsent record${n===1?'':'s'}?`))return;const fr=S.ubf&&S.ubf.drop?(S.ubf.from||'dropoffs'):'records';S.ubf=null;S.tab=fr;render()};
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.ubscan');if(!t||S.tab!=='ub'||!S.ubf)return;const f=S.ubf;if(document.activeElement&&document.activeElement.id==='ubbc'&&f.armed)return;f.form={loc:f.form.loc};f.mode='scan';f.armed=true;render();ubFocus()});
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('bad'))e.target.classList.remove('bad')});document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('bad'))e.target.classList.remove('bad')});
 A.ubclear=()=>{const f=S.ubf;f.form={loc:f.form.loc};render();ubFocus()};
 const ubFocus=()=>setTimeout(()=>{const a=document.getElementById(S.ubf&&S.ubf.mode==='scan'?'ubbc':'uba');a&&a.focus()},60);
 A.ubadd=()=>{ubGrab();const f=S.ubf,m=f.form,p=ubPr(m);
- const miss=[['uba',!m.artist.trim()],['ubb',!m.album.trim()],['ubg',!m.genre],['ubp',!(p>0)],['ubl',p>=40&&!m.loc]].filter(x=>x[1]).map(x=>x[0]);
+ const miss=[['uba',!m.artist.trim()],['ubb',!m.album.trim()],['ubg',!m.genre],['ubp',!(p>0)],['ubl',ubTv(f,p)&&!m.loc]].filter(x=>x[1]).map(x=>x[0]);
  document.querySelectorAll('.ubfs .bad').forEach(e=>e.classList.remove('bad'));
  if(miss.length){miss.forEach(id=>{const e=document.getElementById(id);e&&e.classList.add('bad')});const e=document.getElementById(miss[0]);e&&e.focus();toast(miss.includes('ubl')&&miss.length===1?'$40 and up goes in the Trove. Pick the shelf.':'Fill in the red fields.');return}
- f.bank.unshift({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),artist:tcase(m.artist),album:tcase(m.album),genre:m.genre,price:p,loc:p>=40?m.loc:'',img:m.img||null});
+ f.bank.unshift({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),artist:tcase(m.artist),album:tcase(m.album),genre:m.genre,price:p,loc:ubTv(f,p)?m.loc:'',img:m.img||null,kind:f.kind||'Used',fmt:f.fmt||'Vinyl',upc:m.upc||'',list:m.list||0});
  f.form={loc:m.loc};render();ubFocus()};
+A.ubkind=b=>{ubGrab();const f=S.ubf;f.kind=b.dataset.v;f.mode=f.kind==='New'?'scan':'type';render();ubFocus();if(f.kind==='New')exLoad()};
+A.ubfmt=b=>{ubGrab();const f=S.ubf;f.fmt=b.dataset.v;render();ubFocus()};
 A.ubedit=b=>{const r=S.ubf.bank.find(x=>x.id===b.dataset.id);if(!r)return;
- modal(`<h2>Fix this record</h2><label class="f">Artist<input id="uea" value="${esc(r.artist)}"></label><label class="f">Album<input id="ueb" value="${esc(r.album)}"></label><div class="g2"><label class="f">Genre<select id="ueg">${opts(R_GENRES,r.genre,'Genre')}</select></label><label class="f">Price<input id="uep" inputmode="decimal" value="${esc(String(r.price))}"></label></div><label class="f" id="uelw" ${r.price>=40?'':'hidden'}>Trove shelf<select id="uel">${opts(TROVE_SECTIONS,r.loc,'Choose a location')}</select></label><div class="x"><button class="btn" data-a="ubrm" data-id="${r.id}" style="color:var(--late)">Remove</button><button class="btn p" data-a="ubsv" data-id="${r.id}">Save</button></div>`);
- const pe=document.getElementById('uep');pe&&pe.addEventListener('input',()=>{document.getElementById('uelw').hidden=!(parseFloat(pe.value)>=40)})};
+ modal(`<h2>Fix this record</h2><label class="f">Artist<input id="uea" value="${esc(r.artist)}"></label><label class="f">Album<input id="ueb" value="${esc(r.album)}"></label><div class="g2"><label class="f">Genre<select id="ueg">${opts(R_GENRES,r.genre,'Genre')}</select></label><label class="f">Price<input id="uep" inputmode="decimal" value="${esc(String(r.price))}"></label></div><label class="f" id="uelw" ${ubTvR(r)?'':'hidden'}>Trove shelf<select id="uel">${opts(TROVE_SECTIONS,r.loc,'Choose a location')}</select></label><div class="x"><button class="btn" data-a="ubrm" data-id="${r.id}" style="color:var(--late)">Remove</button><button class="btn p" data-a="ubsv" data-id="${r.id}">Save</button></div>`);
+ const pe=document.getElementById('uep');pe&&pe.addEventListener('input',()=>{document.getElementById('uelw').hidden=!ubTvR(Object.assign({},r,{price:parseFloat(pe.value)}))})};
 A.ubsv=b=>{const r=S.ubf.bank.find(x=>x.id===b.dataset.id),v=id=>rqVal(id),p=parseFloat(v('uep'));if(!r)return;
- if(!v('uea')||!v('ueb')||!v('ueg')||!(p>0)){toast('Artist, album, genre and price are needed.');return}if(p>=40&&!v('uel')){toast('$40 and up goes in the Trove. Pick the shelf.');return}
- Object.assign(r,{artist:tcase(v('uea')),album:tcase(v('ueb')),genre:v('ueg'),price:p,loc:p>=40?v('uel'):''});close();ubSync()};
+ if(!v('uea')||!v('ueb')||!v('ueg')||!(p>0)){toast('Artist, album, genre and price are needed.');return}const tvn=ubTvR(Object.assign({},r,{price:p}));if(tvn&&!v('uel')){toast('$40 and up goes in the Trove. Pick the shelf.');return}
+ Object.assign(r,{artist:tcase(v('uea')),album:tcase(v('ueb')),genre:v('ueg'),price:p,loc:tvn?v('uel'):''});close();ubSync()};
 A.ubrm=b=>{S.ubf.bank=S.ubf.bank.filter(r=>r.id!==b.dataset.id);close();ubSync()};
 A.ubdone=async b=>{const f=S.ubf,R=f.bank.slice().reverse();if(!R.length)return;b.disabled=true;let n=0;
- for(const r of R){b.textContent=`Adding ${n+1} of ${R.length}…`;const tv=r.price>=40,d={type:tv?'Trove':'Used',artist:r.artist,album:r.album,genre:r.genre,format:'Vinyl',price:r.price,notes:'',condition:'',printLabel:true,code:tv?'':arCode('UD')};
+ for(const r of R){b.textContent=`Adding ${n+1} of ${R.length}…`;const k=r.kind||'Used',cd=r.fmt==='CD',tv=ubTvR(r),d={type:tv?'Trove':cd?'CD':k,artist:r.artist,album:r.album,genre:r.genre,format:cd?'CD':'Vinyl',price:r.price,notes:'',condition:'',printLabel:true,code:tv?'':arCode(cd?'CD':k==='New'?'NW':'UD')};
+  if(k==='New'&&r.upc)d.barcode=r.upc;if(r.list)d.msrp=r.list;
   if(tv){d.location=r.loc;d.status=/Backfill/.test(r.loc)?'Backfill':'Active';d.listed=''}
   try{const j=await arSend(d);if(tv&&j.code)d.code=j.code;lbAdd({code:d.code,artist:d.artist,title:d.album,genre:d.genre,price:r.price,notes:''});f.bank=f.bank.filter(x=>x!==r);n++}catch(e){break}}
- if(R.some(r=>r.price>=40))loadTrove();render();
+ if(R.some(r=>ubTvR(r)))loadTrove();render();
  toast(n===R.length?`<b>${nf(n)} added.</b> Labels are in the print queue.`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`)};
 
 
@@ -2313,7 +2341,7 @@ records=function(){const T=[['New','New record'],['CD','CD']];
  const rows=A2.map(x=>{const m=x.t.match(/^(?:(.*?): )?Added (\w+): (.+?) - (.+?) \(\$([\d.]+)\)/);if(!m)return `<div class="iad"><div><b>${esc(x.t)}</b></div></div>`;const tv=m[2]==='Trove'?tr.find(t=>t.artist===m[3]&&t.title===m[4]):null;
   return `<div class="iad"><div><b>${esc(m[4])}</b><span>${esc(m[3])} · ${esc(m[2])}${m[1]?' · '+esc(m[1]):''}</span></div><strong>${money(+m[5])}</strong>${tv?`<button class="btn" data-a="item" data-id="${esc(tv.id)}">Open</button>`:''}</div>`}).join('');
  return header('Add inventory','Everything else is in Square. Add new stock here.')+
- `<section class="card invadd"><div class="invtl">${T.slice(0,1).concat([['__u','Used Records']],T.slice(1),[['__k','Receive keg'],['__m','Merch & Other']]).map(([t,l])=>t==='__k'?`<button class="btn invt" data-a="recvadd">${ic('keg',30,2)}<b>${l}</b></button>`:t==='__u'?`<button class="btn invt" data-a="ubulk">${ic('box',30,2)}<b>${l}</b></button>`:t==='__m'?`<button class="btn invt" data-a="umnew">${ic('shirt',30,2)}<b>${l}</b></button>`:`<button class="btn invt" data-a="arnew" data-t="${t}">${ic('rec',30,2)}<b>${l}</b></button>`).join('')}</div></section>
+ `<section class="card invadd"><div class="invtl">${T.slice(0,1).concat([['__u','Used Records']],T.slice(1),[['__k','Receive keg'],['__m','Merch & Other']]).map(([t,l])=>t==='__k'?`<button class="btn invt" data-a="recvadd">${ic('keg',30,2)}<b>${l}</b></button>`:t==='__u'?`<button class="btn invt" data-a="ubulk" data-k="Used" data-f="Vinyl">${ic('box',30,2)}<b>${l}</b></button>`:t==='__m'?`<button class="btn invt" data-a="umnew">${ic('shirt',30,2)}<b>${l}</b></button>`:`<button class="btn invt" data-a="ubulk" data-k="New" data-f="${t==='CD'?'CD':'Vinyl'}">${ic('rec',30,2)}<b>${l}</b></button>`).join('')}</div></section>
  <section class="card invtv"><div><b>Trove · ${nf(tr.length)}</b><span>${tr.length?money(tot)+' on the tags':'Loading…'}</span></div><button class="btn" data-a="go" data-v="trove">View Trove</button></section>
  <section class="card"><div class="yth"><h2>Added today · ${nf(A2.length)}</h2>${lbCount()?`<button class="btn" data-a="go" data-v="labels" style="margin-left:auto">${ic('labels',18)}Print labels · ${nf(lbCount())}</button>`:''}</div>${rows||'<p class="empty">Nothing added yet today.</p>'}</section>`}
 /* Supplies gets its own small page (link at the bottom of Today) */
@@ -2342,6 +2370,44 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='trq'){S.trq=e.
 {const _g=A.tcgo;A.tcgo=b=>{S.tcsa=!!(b&&b.dataset&&b.dataset.sa==='1');return _g(b)}}
 {const _b=A.tcback;A.tcback=()=>{if(S.tcsa){S.tab='trove';render();scrollTo(0,0);return}return _b()}}
 {const _f=A.tcfin;A.tcfin=b=>{if(S.tcsa){const st=tcGet(),miss=tcList().filter(i=>!st.f?.[i.code]);if(miss.length&&!b.dataset.sure){modal(`<h2>${nf(miss.length)} not checked</h2><p>Finish anyway?</p><div class="x"><button class="btn" data-a="close">Keep scanning</button><button class="btn p" data-a="tcfin" data-sure="1">Finish</button></div>`);return}close();localStorage.removeItem(tcKey());S.tcmsg=null;S.tcsa=false;S.tab='trove';render();scrollTo(0,0);toast(miss.length?nf(miss.length)+' not checked.':'<b>Every record checked.</b>');return}return _f(b)}}
+/* ---- Expected: what's coming on the recent Alliance invoices, grouped by invoice. Scanning a record ticks its line off. ---- */
+S.ex=S.ex||null;
+const upcKey=u=>String(u||'').replace(/\D/g,'').replace(/^0+/,'');
+const nrm=x=>String(x||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim();
+async function loadEx(){try{const j=await api('expectedall');S.ex=j.invoices||[];S.exat=Date.now();S.exerr=''}catch(e){S.exerr='Couldn’t load the expected list.'}S.exld=0;if(!S.exat)S.exat=Date.now();const w=document.getElementById('exwrap');if(w)w.innerHTML=exSection()}
+const exLoad=()=>{if(S.exld)return;if(S.ex&&Date.now()-(S.exat||0)<15000)return;S.exld=1;loadEx()};
+const exTot=iv=>iv.lines.reduce((a,l)=>[a[0]+Math.min(l.got,l.qty),a[1]+l.qty],[0,0]);
+function exScanBox(){return `<section class="card exscan"><p class="exh">Scan a record</p><p class="exs">Ticks it off the list below and checks for a customer request.</p><label class="ubscan">${ic('barcode',34,2)}<span class="ubsc"><input id="exsc" inputmode="numeric" placeholder="Scan a record" aria-label="Scan a record" autocomplete="off"><small>Scan a record</small></span></label></section>`}
+function exSection(){
+ if(S.exerr)return `<section class="card"><p class="empty">${esc(S.exerr)}</p></section>`;
+ if(!S.ex)return `<section class="card"><p class="empty">Loading the expected list…</p></section>`;
+ const O=S.exsec||(S.exsec={});
+ if(!S.ex.length)return `<section class="card dsec"><div class="dsh"><span class="dst"><b>Expected</b><small>No recent Alliance invoices yet.</small></span></div></section>`;
+ return S.ex.map(iv=>{const [g,q]=exTot(iv),done=q>0&&g>=q,o=O[iv.inv]==null?!done:O[iv.inv],d=iv.date?new Date(iv.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+  const rows=iv.lines.slice().sort((a,b)=>((a.got>=a.qty)-(b.got>=b.qty))||String(a.artist).localeCompare(String(b.artist))).map(l=>{const dn=l.got>=l.qty;
+   return `<div class="yt exr ${dn?'exd':''}"><div class="ytl">${av(l.artist||'?')}<div>${rqRec({artist:l.artist,album:l.title})}</div></div><div class="ytb"><span class="exq ${dn?'ok':''}">${dn?'✓ ':''}${nf(Math.min(l.got,l.qty))} of ${nf(l.qty)}</span></div></div>`}).join('');
+  return `<section class="card dsec"><button class="dsh" data-a="exsec" data-k="${esc(iv.inv)}" aria-expanded="${o}"><svg class="dch ${o?'':'dcl'}" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="dst"><b>Expected · invoice ${esc(iv.inv)}</b><small>${esc(d)} · ${nf(g)} of ${nf(q)} received</small></span><span class="dcn ${done?'z':''}">${done?'✓':nf(q-g)+' left'}</span></button>${o?rows:''}</section>`}).join('')}
+A.exsec=b=>{const O=S.exsec||(S.exsec={}),cur=b.getAttribute('aria-expanded')==='true';O[b.dataset.k]=!cur;render()};
+/* tick one scanned barcode off the oldest open invoice line that has it. {found,line,inv} | {found:false,over:true} when every copy is already ticked */
+async function exScan(code){const k=upcKey(code);if(k.length<6)return null;if(!S.ex||Date.now()-(S.exat||0)>15000)await loadEx();let hit=null;
+ for(const iv of [...(S.ex||[])].reverse())for(const l of iv.lines)if(!hit&&upcKey(l.upc)===k&&l.got<l.qty)hit={iv,l};
+ if(!hit)return {found:false,over:(S.ex||[]).some(iv=>iv.lines.some(l=>upcKey(l.upc)===k))};
+ hit.l.got++;
+ try{await api('log',{task:'expscan',summary:'Received: '+hit.l.artist+' - '+hit.l.title+' (invoice '+hit.iv.inv+')',data:{got:{[hit.l.upc]:1}}})}catch(e){hit.l.got--;toast('Couldn’t save that scan. Check the wifi.');return {found:false,over:false}}
+ return {found:true,line:Object.assign({},hit.l,{inv:hit.iv.inv}),inv:hit.iv}}
+/* a scanned record that a customer asked for: one tap sets it aside (no email goes out) */
+const rqMatches=(artist,album)=>{const a=nrm(artist),b=nrm(album);return RQL.filter(r=>['Ordered','Quoted','New'].includes(r.status)&&nrm(r.artist)===a&&nrm(r.album)===b).sort((x,y)=>(y.status==='Ordered')-(x.status==='Ordered')||String(x.created).localeCompare(String(y.created)))};
+function asideAsk(l){const M=rqMatches(l.artist,l.title);if(!M.length)return;
+ modal(`<h2>A customer asked for this</h2><div class="rqbox">${rqRec({artist:l.artist,album:l.title})}</div>${M.map(r=>`<div class="asd"><div><b>${esc(r.name||'No name')}</b><span>${r.status==='Ordered'?'We ordered it for them':'Not ordered yet ('+esc(r.status.toLowerCase())+')'} · asked ${esc(dAgo(r.created))}</span></div><button class="btn p big2" data-a="asideyes" data-id="${esc(r.id)}">Yes, that’s their copy</button></div>`).join('')}<div class="x"><button class="btn" data-a="close">No, it’s for the shelf</button></div>`)}
+A.asideyes=b=>rqDo([b.dataset.id],'setaside');
+/* scan box on the Add inventory page: ticks the line; unknown barcodes open the Add records screen with that code */
+A.exscan=async()=>{const i=document.getElementById('exsc'),code=String(i&&i.value||'').replace(/\D/g,'');if(i)i.value='';if(upcKey(code).length<6){toast('That barcode looks too short.');return}
+ if(!RQL.length)await loadReqs();const r=await exScan(code);if(!r)return;
+ if(r.found){render();toast(`<b>${esc(r.line.artist)}, ${esc(r.line.title)}</b> ticked off · ${nf(r.line.got)} of ${nf(r.line.qty)}`);asideAsk(r.line);return}
+ if(r.over){toast('Every copy of that one is already ticked off.');return}
+ toast('Not on an invoice. Opening the add screen.');A.ubulk({dataset:{k:'New',f:'Vinyl'}});const e=document.getElementById('ubbc');if(e){e.value=code;A.ubscan()}};
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target)return;if(e.target.id==='exsc'){e.preventDefault();A.exscan()}});
+{const _rs=render;render=function(){const r=_rs.apply(this,arguments);const w=document.getElementById('sbwho');if(w&&S.person)w.value=S.person;return r}}
 /* @@LIVE@@ */
 {const _t2=today;today=function(){const h=_t2();return h.replace('</header>','</header>'+dpBig())+dpFloat()}}
 window.__hdLive=1;
