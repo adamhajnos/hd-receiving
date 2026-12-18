@@ -81,6 +81,7 @@ function doPost(e) {
     else if (req.action === 'today') out = { ok: true, entries: todayEntries_(), note: latestNote_() };
     else if (req.action === 'log') { var res = logEntry_(req, who) || {}; out = { ok: true, code: res.code || '', square: res.square || null }; }
     else if (req.action === 'expected') out = { ok: true, lines: expectedLines_(), map: upcMap_() };
+    else if (req.action === 'expectedall') out = { ok: true, invoices: expectedAll_() };
     else if (req.action === 'backordered') out = { ok: true, lines: backorderedList_() };
     else if (req.action === 'shortage') out = shortageSend_(req, who);
     else if (req.action === 'sqprice') out = sqPrice_(req);
@@ -815,6 +816,8 @@ function logEntry_(req, who) {
       var pack = d.packing ? saveIssuePhoto_(String(d.packing), now, tz) : (d.noPacking ? 'None in box' : '');
       sheet_(ss, 'Receiving').appendRow([now, who, clean_(d.order), Number(d.expected) || 0, Number(d.scanned) || 0,
         (d.short || []).map(clean_).join('; '), (d.over || []).map(clean_).join('; '), (d.extra || []).map(clean_).join('; '), pack]);
+    } else if (task === 'expscan') {
+      applyReceived_(ss, d.got); // ticks the Expected line only; nothing goes to Square from here
     } else if (task === 'record') {
       if (!clean_(d.artist) || !clean_(d.album) || !(Number(d.price) > 0)) throw new Error('Missing record details');
       if (clean_(d.type) === 'Trove') { result.code = addTrove_(ss, d); d.barcode = result.code; }
@@ -1491,6 +1494,20 @@ function loadInvoice_(p) {
   });
   drop.sort(function (a, b) { return b - a; }).forEach(function (row) { sh.deleteRow(row); });
   return { added: added, backordered: newBo, cleared: cleared };
+}
+
+/** Add inventory > Expected: every line of the most recent invoices, grouped by invoice, newest first. qty = shipped, got = scanned in so far. */
+function expectedAll_() {
+  var sh = ss_().getSheetByName('Expected');
+  if (!sh || sh.getLastRow() < 2) return [];
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues(), by = {}, order = [];
+  rows.forEach(function (r) {
+    if (!r[4]) return;
+    var k = String(r[0]);
+    if (!by[k]) { by[k] = { inv: k, date: dstr_(r[1]), po: String(r[2]), lines: [] }; order.push(k); }
+    by[k].lines.push({ upc: String(r[4]), artist: String(r[5]), title: String(r[6]), list: Number(r[7]) || 0, qty: Number(r[8]) || 0, got: Number(r[9]) || 0, carton: String(r[12] || '') });
+  });
+  return order.map(function (k) { return by[k]; }).sort(function (a, b) { return b.date < a.date ? -1 : b.date > a.date ? 1 : 0; }).slice(0, 8);
 }
 
 /** Titles Alliance still owes us (Backordered tab), oldest first, with how many days since the first invoice. */
@@ -2248,13 +2265,14 @@ var REQ_MOVES_ = { // action: [from statuses, new status]
   declined: [['Quoted'], 'Closed'],
   cantget:  [['New', 'Quoted', 'Ordered'], 'Closed'],
   arrived:  [['Ordered'], 'Waiting for pickup'],
+  setaside: [['New', 'Quoted', 'Ordered'], 'Waiting for pickup'], // a scanned copy is set aside for them; no email goes out
   pickedup: [['Waiting for pickup'], 'Picked up']
 };
 
 /** Staff may only mark Picked up and Arrived (receiving); managers can do every step. {ids:[...], op:'quote'|'accepted'|'declined'|'cantget'|'arrived'|'pickedup', price, note}. Several ids = the same record asked for by several people. */
 function reqUpdate_(req, who) {
   var op = clean_(req.op), mv = REQ_MOVES_[op], setSt = op === 'setstatus' ? clean_(req.status) : '';
-  if (AUTH_ROLE_ !== 'manager' && op !== 'pickedup' && op !== 'arrived') throw new Error('Managers only'); // staff: check people off, and mark arrivals from receiving
+  if (AUTH_ROLE_ !== 'manager' && op !== 'pickedup' && op !== 'arrived' && op !== 'setaside') throw new Error('Managers only'); // staff: check people off, and mark arrivals from receiving
   if (setSt && ['New', 'Quoted', 'Ordered', 'Waiting for pickup', 'Picked up', 'Closed'].indexOf(setSt) < 0) throw new Error('Unknown status');
   if (!mv && !setSt) throw new Error('Unknown request action');
   var ids = (req.ids || []).map(String).slice(0, 25);
