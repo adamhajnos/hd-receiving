@@ -948,7 +948,7 @@ const SF={'1/6':1,'1/4':1.5,'1/2':3};/* the shop only takes sixtels and halves; 
 const KEG_SIZES=['1/6','1/2'];
 const kprice=(cost,size)=>Math.round((cost/(20*SF[size])+1)*2)/2;
 /* pour price shown on On deck cards: saved price, else a suggestion (sixtels only); display only, never saved */
-const deckPrice=k=>k.price>0?{t:money(k.price),s:''}:(k.size==='1/6'&&k.cost>0)?{t:money(kprice(k.cost,k.size)),s:'suggested'}:{t:'Set by hand',s:''};
+const deckPrice=k=>k.price>0?{t:money(k.price),s:''}:(k.size!=='1/2'&&k.cost>0&&SF[k.size])?{t:money(kprice(k.cost,k.size)),s:'suggested'}:{t:'Set by hand',s:''};
 const kmath=(cost,size)=>`${money(cost)} ÷ (20 × ${SF[size]}) + $1 = ${money(Math.round((cost/(20*SF[size])+1)*100)/100)} → ${money(kprice(cost,size))}`;
 const days=at=>{const d=Math.floor((S.now-at)/24);return d<1?'today':d===1?'1 day':d+' days'};
 const SQ={synced:['Square: synced','ok'],pending:['Square: sending…','w'],mismatch:['Square price differs','l'],none:['Not in Square yet','']};
@@ -1433,7 +1433,7 @@ async function loadToday(){try{const j=await api('today');const E=j.entries||[];
  save();render()}catch(e){}}
 /* ---------- v2: beer screens write to the real Kegs tab (same rules as v1 backstage.html) ---------- */
 const POUR2={div:20,plus:1,step:0.5},SIZE2={'1/6':1,'1/4':1.5,'1/2':3};
-function pourPrice(cost,size){const f=SIZE2[String(size||'1/6').replace(/\s*bbl.*/i,'').trim()];if(!f||!(cost>0))return null;const raw=cost/(POUR2.div*f)+POUR2.plus;return Math.floor(raw/POUR2.step+0.5+1e-9)*POUR2.step}
+function pourPrice(cost,size){if(/1\/2|half/i.test(String(size||'')))return null;/* half barrels are priced by hand */const f=SIZE2[String(size||'1/6').replace(/\s*bbl.*/i,'').trim()];if(!f||!(cost>0))return null;const raw=cost/(POUR2.div*f)+POUR2.plus;return Math.floor(raw/POUR2.step+0.5+1e-9)*POUR2.step}
 const bkey=x=>String(x||'').toLowerCase().replace(/&/g,'and').replace(/\(.*?\)/g,' ').replace(/\b(brewing|brewery|brewers|beer|company|co|inc|the)\b/g,' ').replace(/[^a-z0-9]/g,'');
 function kegExpected(L,k){const b=bkey(k.beer),w=bkey(k.brewery);return L.find(x=>x.status==='ordered'&&bkey(x.beer)===b&&(!w||!bkey(x.brewery)||bkey(x.brewery).includes(w)||w.includes(bkey(x.brewery))))}
 function kegIn(L,o){const e=kegExpected(L,o);if(!e){L.push(o);return o}
