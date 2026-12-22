@@ -947,6 +947,8 @@ function custDetail(c){if(!S.cust.length||!S.cust.some(x=>x.id===c.id))return `<
 const SF={'1/6':1,'1/4':1.5,'1/2':3};/* the shop only takes sixtels and halves; 1/4 stays in SF so old kegs still price and display */
 const KEG_SIZES=['1/6','1/2'];
 const kprice=(cost,size)=>Math.round((cost/(20*SF[size])+1)*2)/2;
+/* pour price shown on On deck cards: saved price, else a suggestion (sixtels only); display only, never saved */
+const deckPrice=k=>k.price>0?{t:money(k.price),s:''}:(k.size==='1/6'&&k.cost>0)?{t:money(kprice(k.cost,k.size)),s:'suggested'}:{t:'Set by hand',s:''};
 const kmath=(cost,size)=>`${money(cost)} ÷ (20 × ${SF[size]}) + $1 = ${money(Math.round((cost/(20*SF[size])+1)*100)/100)} → ${money(kprice(cost,size))}`;
 const days=at=>{const d=Math.floor((S.now-at)/24);return d<1?'today':d===1?'1 day':d+' days'};
 const SQ={synced:['Square: synced','ok'],pending:['Square: sending…','w'],mismatch:['Square price differs','l'],none:['Not in Square yet','']};
@@ -963,7 +965,7 @@ const chip=(f,t)=>`<span class="sc" style="background:${FC[f][0]};color:${FC[f][
 function gaps(c){const T=tgt();return Object.keys(T).map(f=>({f,g:T[f]-(c[f]||0)})).filter(x=>x.g>0).sort((a,b)=>b.g-a.g)}
 function mixLine(c){return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([f,n])=>plural(n,f)).join(', ')}
 
-function brow(k,lead,third,right,btn){return `<div class="tr"><span class="tn ${lead.cls||''}">${lead.t}</span><div class="tb"><b>${esc(k.name)}</b><small>${k.style?chip(fam(k),k.style)+' ':''}<span class="brw">${esc(k.brew)}</span>${k.abv!==''&&k.abv!=null?' · '+k.abv+'%':''} · ${k.size}${!k.style||k.abv===''?` · <button class="lnk" style="min-height:0;color:#C24E0E;padding:0" data-a="kinfo" data-id="${k.id}">add ${!k.style?'style':'ABV'}</button>`:''}</small><em>${third}</em></div>${right}<b class="tp">${k.price?money(k.price):'–'}</b>${btn}</div>`}
+function brow(k,lead,third,right,btn){return `<div class="tr"><span class="tn ${lead.cls||''}">${lead.t}</span><div class="tb"><b>${esc(k.name)}</b><small>${k.style?chip(fam(k),k.style)+' ':''}<span class="brw">${esc(k.brew)}</span>${k.abv!==''&&k.abv!=null?' · '+k.abv+'%':''} · ${k.size}${!k.style||k.abv===''?` · <button class="lnk" style="min-height:0;color:#C24E0E;padding:0" data-a="kinfo" data-id="${k.id}">add ${!k.style?'style':'ABV'}</button>`:''}</small><em>${third}</em></div>${right}<b class="tp">${k.st==='deck'?(()=>{const d=deckPrice(k);return d.t+(d.s?`<small style="display:block;font-size:12px;font-weight:600;color:var(--mut)">${d.s}</small>`:'')})():(k.price?money(k.price):'–')}</b>${btn}</div>`}
 function mixGrid(c,title,sub){const T=tgt(),fs=[...new Set([...Object.keys(T),...Object.keys(c)])];
  return `<div class="mixh"><h2>${title}</h2><span>${sub}</span></div><div class="mixg">${fs.map(f=>{const n=c[f]||0,t=T[f]||0,need=t-n;return `<div class="mc ${need>0?'gap':''}"><span class="mcn">${n}</span><span class="sc" style="background:${FC[f][0]};color:${FC[f][1]}">${FL[f]}</span><small>${need>0?`<b>need ${need}</b>`:need<0?`${-need} over`:'on target'}</small></div>`}).join('')}</div>`}
 function nextPick(){const T=S.kegs.filter(k=>k.st==='tap'),Q=S.kegs.filter(k=>k.st==='deck').sort((a,b)=>a.at-b.at),G=gaps(mix(T));return G.map(g=>Q.find(k=>fam(k)===g.f)).find(Boolean)||Q[0]}
@@ -971,7 +973,7 @@ function callout(){
  const T=S.kegs.filter(k=>k.st==='tap'),c=mix(T),G=gaps(c);
  const pick=nextPick();
  return `<section>
- ${pick?`<div class="next" style="margin:0"><div><p class="lbl2">Put on next</p><p class="nn">${esc(pick.name)}</p><p>${pick.style?chip(fam(pick),pick.style):''} ${esc(pick.brew)} · waiting ${days(pick.at)}</p><p class="why">${G.some(g=>g.f===fam(pick))?`Fills your ${FL[fam(pick)]} gap.`:'Oldest on deck.'}</p></div><button class="btn p" style="min-height:56px;font-size:17px" data-a="puton" data-id="${pick.id}" ${T.length<S.taps?'':'disabled'}>${T.length<S.taps?'Put it on tap':'No free tap'}</button>${T.length<S.taps?'':'<p class="why" style="color:#D9D9D6;flex-basis:100%">All taps are full. Kick an empty keg on Taps first.</p>'}</div>`:''}</section>`;
+ ${pick?`<div class="next" style="margin:0"><div><p class="lbl2">Put on next</p><p class="nn">${esc(pick.name)}</p><p>${pick.style?chip(fam(pick),pick.style):''} ${esc(pick.brew)} · waiting ${days(pick.at)}</p><p>Pour price: ${(()=>{const d=deckPrice(pick);return d.t+(d.s?' (suggested)':'')})()}</p><p class="why">${G.some(g=>g.f===fam(pick))?`Fills your ${FL[fam(pick)]} gap.`:'Oldest on deck.'}</p></div><button class="btn p" style="min-height:56px;font-size:17px" data-a="puton" data-id="${pick.id}" ${T.length<S.taps?'':'disabled'}>${T.length<S.taps?'Put it on tap':'No free tap'}</button>${T.length<S.taps?'':'<p class="why" style="color:#D9D9D6;flex-basis:100%">All taps are full. Kick an empty keg on Taps first.</p>'}</div>`:''}</section>`;
 }
 function bar(){
  const bt=S.btab||'taps',T=S.kegs.filter(k=>k.st==='tap').sort((a,b)=>a.tap-b.tap),Q=S.kegs.filter(k=>k.st==='deck').sort((a,b)=>a.at-b.at),E=S.kegs.filter(k=>k.st==='empty').sort((a,b)=>b.at-a.at);
