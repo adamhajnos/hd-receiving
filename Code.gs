@@ -77,10 +77,10 @@ function doPost(e) {
     else if (req.action === 'supplystate') out = { ok: true, state: supplyState_(), last: supplyLast_() };
     else if (req.action === 'pickupstate') { var pw = {}; (req.sups || []).slice(0, 40).forEach(function (n) { var w = pickupWho_(clean_(n)); pw[n] = { rule: w.rule, supplier: w.supplier }; }); out = { ok: true, last: pickupLast_(), who: pw }; }
     else if (req.action === 'pickupmail') out = pickupMail_(req, who);
-    else if (req.action === 'beerstate') out = { ok: true, state: beerOrderState_() };
-    else if (req.action === 'beerboard') { requireManager_(); out = { ok: true, board: beerBoard_(req) }; }
-    else if (req.action === 'beerordermail') { requireManager_(); out = beerOrderMail_(req, who); }
-    else if (req.action === 'beerorderdone') { requireManager_(); out = { ok: true, done: beerOrderDone_(req, who) }; }
+    else if (req.action === 'beerstate') { var bs = null; try { boRequire_(who); bs = beerOrderState_(); } catch (e) { bs = { can: false }; } out = { ok: true, state: bs }; }
+    else if (req.action === 'beerboard') { boRequire_(who); out = { ok: true, board: beerBoard_(req) }; }
+    else if (req.action === 'beerordermail') { boRequire_(who); out = beerOrderMail_(req, who); }
+    else if (req.action === 'beerorderdone') { boRequire_(who); out = { ok: true, done: beerOrderDone_(req, who) }; }
     else if (req.action === 'customers') out = { ok: true, rows: squareCustomers_() };
     else if (req.action === 'today') out = { ok: true, entries: todayEntries_(), note: latestNote_() };
     else if (req.action === 'log') { var res = logEntry_(req, who) || {}; out = { ok: true, code: res.code || '', square: res.square || null }; }
@@ -823,10 +823,13 @@ function boPicks_(force) {
   props.setProperty('BEER_PICKS', JSON.stringify({ sig: sig, at: new Date().toISOString(), picks: picks }));
   return picks;
 }
+/** Who may open the order screen and send orders: managers, plus the names in BEER_ORDER_WHO (default "Bell,Adam"). */
+function boWho_() { return String(PropertiesService.getScriptProperties().getProperty('BEER_ORDER_WHO') || 'Bell,Adam').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String); }
+function boRequire_(who) { if (AUTH_ROLE_ !== 'manager' && boWho_().indexOf(String(who || '').trim().toLowerCase()) < 0) throw new Error('Only Bell and managers order beer'); }
 /** Order day state for the Today row. Light: no reader calls. */
 function beerOrderState_() {
   var w = boWeekLog_();
-  return { day: boDay_(), today: boToday_(), done: w.done, sent: Object.keys(w.sent).length, lists: rlLatest_().length, test: !!PropertiesService.getScriptProperties().getProperty('BEER_ORDER_TEST_TO') };
+  return { can: true, day: boDay_(), today: boToday_(), done: w.done, sent: Object.keys(w.sent).length, lists: rlLatest_().length, test: !!PropertiesService.getScriptProperties().getProperty('BEER_ORDER_TEST_TO') };
 }
 /** The order screen: each rep's newest list with picks marked, terms, and whether it was ordered this week. */
 function beerBoard_(req) {

@@ -2426,9 +2426,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .bodone{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;background:var(--okbg);color:var(--ok);margin:0 0 14px}.bodone b{font-size:17px}
 </style>`);
 const boDue=()=>isBell()&&S.bost&&!S.bost.test&&S.bost.today===S.bost.day&&!S.bost.done;
-async function loadBoState(){if(!isMgr())return;try{const j=await api('beerstate');S.bost=j.state||null}catch(e){}}
+const boCan=()=>isMgr()||!!(S.bost&&S.bost.can);
+async function loadBoState(){try{const j=await api('beerstate');S.bost=j.state||null}catch(e){}}
 {const _n=needs;needs=function(){const L=_n();if(boDue()){const b=S.bost;L.unshift({at:S.now,tone:'or',ic:'keg',t:'Order beer for next week',s:`${b.lists?nf(b.lists)+' rep list'+(b.lists===1?'':'s')+' this week':'No rep lists read yet'}${b.sent?' · sent to '+nf(b.sent):''}`,b:'Order beer',a:'bogo'})}return L}}
-{const _b=bar;bar=function(){const h=_b();if(!window.__hdLive||!isMgr())return h;return h.replace('</header>',`</header><section class="card boh" style="margin-bottom:14px"><span><b style="font-size:17px">Order beer</b><small style="display:block">The reps' lists from the store inbox, rep by rep</small></span><button class="btn p gl" data-a="bogo">${ic('keg',18)}Order beer</button></section>`)}}
+{const _b=bar;bar=function(){const h=_b();if(!window.__hdLive||!boCan())return h;return h.replace('</header>',`</header><section class="card boh" style="margin-bottom:14px"><span><b style="font-size:17px">Order beer</b><small style="display:block">The reps' lists from the store inbox, rep by rep</small></span><button class="btn p gl" data-a="bogo">${ic('keg',18)}Order beer</button></section>`)}}
 A.bogo=()=>{S.tab='bo';if(!S.bo||Date.now()-(S.boat||0)>60000)loadBo(false);render();scrollTo(0,0)};
 async function loadBo(refresh){S.boerr='';S.boload=1;if(S.tab==='bo')render();
  try{const j=await api('beerboard',refresh?{refresh:true}:{});const b=j.board;S.bo=b;S.boat=Date.now();S.botk=S.botk||{};S.boedit=S.boedit||{};
@@ -2443,9 +2444,9 @@ const boDate=iso=>new Date(iso).toLocaleDateString('en-US',{weekday:'short',mont
 const boMoney=n=>'$'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,'');
 function boBody(l){const P=boPicked(l),n=P.reduce((a,k)=>a+k.qty,0),sup=String(l.supplier).toLowerCase();
  return `Hi ${l.rep||'there'},\n\nWe'd like to order ${n===1?'this keg':'these kegs'} for our next delivery:\n\n${P.map(k=>`- ${k.qty} x ${k.brewery&&!sup.includes(String(k.brewery).toLowerCase().split(' ')[0])?k.brewery+' ':''}${k.beer}, ${k.size}${k.price?' ('+boMoney(k.price)+')':''}`).join('\n')}\n\nThanks!\n${S.person||'Bell'}\nHunky Dory Raleigh\n1101 East Whitaker Mill Rd, Suite 114, Raleigh`}
-function boPage(){const b=S.bo,me=isBell()||mgr();
+function boPage(){const b=S.bo;
  const right=`${b&&!b.done?`<button class="btn" data-a="bodone" data-v="skip">Skip this week</button><button class="btn p" data-a="bodone" data-v="done">Done ordering</button>`:''}`;
- let h=header('Order beer',b?`Rep lists from the last 8 days · ★ = Backstage's pick${b.test?' · TEST MODE: emails go only to the test inbox':''}`:'The reps’ lists from the store inbox',right,['go','today']);
+ const me=boCan();let h=header('Order beer',b?`Rep lists from the last 8 days · ★ = Backstage's pick${b.test?' · TEST MODE: emails go only to the test inbox':''}`:'The reps’ lists from the store inbox',right,['go','today']);
  if(!me)return h+'<p class="empty card">Only Bell and managers order beer.</p>';
  if(!b)return h+`<section class="card"><p class="empty">${S.boerr?esc(S.boerr)+' <button class="lnk" data-a="boreload">Try again</button>':'Loading the reps’ lists and this week’s picks…'}</p></section>`;
  const hv=b.have,sent=b.lists.filter(l=>l.sent);
