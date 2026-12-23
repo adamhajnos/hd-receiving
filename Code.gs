@@ -735,7 +735,7 @@ function rlLatest_() {
     m.msg = L.map(function (x) { return x.msg; }).join('+'); m.kegs = [];
     L.forEach(function (x) {
       if (!m.minimum && x.minimum) m.minimum = x.minimum; if (!m.orderBy && x.orderBy) m.orderBy = x.orderBy; if (!m.delivery && x.delivery) m.delivery = x.delivery;
-      x.kegs.forEach(function (g) { var key = beerKey_(g.beer) + '|' + kSizeKey_(g.size); if (seen[key] || m.kegs.length >= 120) return; seen[key] = 1; m.kegs.push(g); });
+      x.kegs.forEach(function (g) { var key = beerKey_(g.beer) + '|' + kSizeKey_(g.size) + '|' + beerKey_(String(g.brewery || '').split(/\s+/)[0]); if (seen[key] || m.kegs.length >= 120) return; seen[key] = 1; m.kegs.push(g); });
     });
     m.lists = L.length; return m;
   }).sort(function (a, b) { return a.supplier.localeCompare(b.supplier); });
@@ -795,7 +795,7 @@ function boPicks_(force) {
   if (!lists.length) return [];
   var sig = boWeekStart_().toISOString().slice(0, 10) + ':' + lists.map(function (l) { return l.msg; }).join(',');
   var saved = {}; try { saved = JSON.parse(props.getProperty('BEER_PICKS') || '{}'); } catch (e) { saved = {}; }
-  if (!force && saved.sig === sig && Array.isArray(saved.picks)) return saved.picks;
+  if (!force && saved.sig === sig && Array.isArray(saved.picks)) return saved.picks.map(boPickClean_);
   var kegs = kegLoad_(), line = function (k) { return '- ' + k.beer + ' (' + (k.brewery || '?') + (k.style ? ', ' + k.style : '') + (k.city ? ', ' + k.city : '') + ')'; };
   var tap = kegs.filter(function (k) { return k.status === 'tap'; }), deck = kegs.filter(function (k) { return k.status === 'deck'; }), exp = kegs.filter(function (k) { return k.status === 'ordered'; });
   var sales = []; try { sales = draftSales_(); } catch (e) { sales = []; }
@@ -818,10 +818,15 @@ function boPicks_(force) {
     'if on deck plus ordered is already 5 or more, pick fewer (even 1 or 2). IPA and lager/pilsner must always be on tap or on deck: if either is missing, pick one first. ' +
     'Local NC breweries first; keep a variety of styles across the taps; favor proven sellers and styles that sell here; fit the season; never duplicate a beer on tap, on deck or already ordered. ' +
     'Mostly 1/6 bbl kegs; never a 1/2 bbl unless it is the shop\'s top seller. Keep each rep\'s order at or above its minimum if you pick from it, or say so in why. Keg deposits are never part of a price. ' +
-    'Return ONLY JSON: {"picks":[{"supplier":string,"beer":string,"size":string,"why":string}]}. supplier exactly as the "## " heading. why is one plain sentence under 90 characters with the evidence (sales, what is missing, season). No made-up numbers.');
-  var picks = (f.picks || []).slice(0, 6).map(function (p) { return { supplier: clean_(p.supplier).slice(0, 80), beer: clean_(p.beer).slice(0, 80), size: clean_(p.size).slice(0, 20), why: clean_(p.why).slice(0, 120) }; }).filter(function (p) { return p.beer && p.supplier; });
+    'Return ONLY JSON: {"picks":[{"supplier":string,"beer":string,"size":string,"why":string}]}. supplier exactly as the "## " heading; beer is only the beer name (the text before the first |); size as listed. why is one plain sentence under 90 characters with the evidence (sales, what is missing, season). No made-up numbers.');
+  var picks = (f.picks || []).slice(0, 6).map(boPickClean_).filter(function (p) { return p.beer && p.supplier; });
   props.setProperty('BEER_PICKS', JSON.stringify({ sig: sig, at: new Date().toISOString(), picks: picks }));
   return picks;
+}
+/** Gemini sometimes returns the whole list line ("Beer | Brewery | Style | Size | $price") as the beer: keep the name, take the size from the line. */
+function boPickClean_(p) {
+  var parts = String((p && p.beer) || '').split('|').map(function (x) { return x.trim(); });
+  return { supplier: clean_(p && p.supplier).slice(0, 80), beer: clean_(parts[0]).slice(0, 80), size: clean_((p && p.size) || parts[3] || '').slice(0, 20), why: clean_(p && p.why).slice(0, 120) };
 }
 /** Who may open the order screen and send orders: managers, plus the names in BEER_ORDER_WHO (default "Bell,Adam"). */
 function boWho_() { return String(PropertiesService.getScriptProperties().getProperty('BEER_ORDER_WHO') || 'Bell,Adam').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String); }
@@ -848,7 +853,7 @@ function beerBoard_(req) {
     have: { onTap: kegs.filter(function (k) { return k.status === 'tap'; }).length, onDeck: kegs.filter(function (k) { return k.status === 'deck'; }).length,
       ordered: kegs.filter(function (k) { return k.status === 'ordered'; }).length, ipa: has(/ipa/i), lager: has(/lager|pils|helles|kolsch|kölsch/i) } };
 }
-function kSizeKey_(s) { var m = String(s || '').match(/1\s*\/\s*(6|4|2)/); return m ? '1/' + m[1] : String(s || '').toLowerCase().replace(/\s+/g, ''); }
+function kSizeKey_(s) { var m = String(s || '').match(/1\s*\/\s*(6|4|2)/); if (m) return '1/' + m[1]; s = String(s || '').toLowerCase().replace(/\s+/g, ''); if (/^sixtel/.test(s)) return '1/6'; return s.replace(/(lt|ltr|liters?|litres?)$/, 'l'); }
 /** Managers only. req: {supplier, kegs:[{beer, brewery, size, price, qty}], body, again, send}. Without send it returns the draft. */
 function beerOrderMail_(req, who) {
   var props = PropertiesService.getScriptProperties(), test = String(props.getProperty('BEER_ORDER_TEST_TO') || '').trim();
