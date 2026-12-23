@@ -2461,7 +2461,7 @@ function boPage(){const b=S.bo,me=isBell()||mgr();
  const terms=[l.orderBy?'Order by '+l.orderBy:'',l.delivery?'Delivery '+l.delivery:'',l.minimum?boMoney(l.minimum)+' minimum':''].filter(Boolean).join(' · ');
  const body=S.boedit[l.supplier]!=null?S.boedit[l.supplier]:(P.length?boBody(l):'');
  return h+`<div class="bog"><nav class="bonav" aria-label="Reps">${nav}</nav><section class="card">
- <div class="boh"><h2>${esc(l.supplier)} · list from ${boDate(l.received)}</h2><small>${esc(terms||l.cadence||'')}</small></div>
+ <div class="boh"><h2>${esc(l.supplier)} · ${l.lists>1?nf(l.lists)+' lists, newest '+boDate(l.received):'list from '+boDate(l.received)}</h2><small>${esc(terms||l.cadence||'')}</small></div>
  ${l.cadence&&terms?`<p class="why" style="padding:0 16px 10px">${esc(l.cadence)}</p>`:''}
  ${rows}
  <div class="bomail">${P.length?`<p class="why">To ${esc(b.test?'the test inbox':l.to||'no email on file')} · cc Adam · from the store inbox${tot?` · kegs ${boMoney(tot)} before deposits`:''}</p>

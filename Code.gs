@@ -718,7 +718,7 @@ function installRepListTrigger() {
   ScriptApp.newTrigger('ingestRepLists').timeBased().everyHours(1).create();
   ingestRepLists();
 }
-/** Each supplier's newest list from the last 8 days: [{supplier, received, subject, from, kegs, minimum, orderBy, delivery}]. */
+/** Each supplier's lists from the last 8 days, merged (newest wins): [{supplier, received, subject, from, kegs, minimum, orderBy, delivery, lists}]. */
 function rlLatest_() {
   var sh = rlSheet_(), last = sh.getLastRow(), by = {};
   if (last < 2) return [];
@@ -726,10 +726,19 @@ function rlLatest_() {
   sh.getRange(2, 1, last - 1, RL.head.length).getValues().forEach(function (r) {
     var t = new Date(r[1]).getTime(); if (!(t > cut) || !(Number(r[5]) > 0)) return;
     var j = {}; try { j = JSON.parse(r[8] || '{}'); } catch (e) { return; }
-    var k = pkKey_(r[4]); if (by[k] && by[k].t >= t) return;
-    by[k] = { t: t, supplier: String(r[4]), received: new Date(t).toISOString(), subject: String(r[3]), from: String(r[2]), msg: String(r[7]), kegs: j.kegs || [], minimum: j.minimum || 0, orderBy: j.orderBy || '', delivery: j.delivery || '' };
+    var k = pkKey_(r[4]);
+    (by[k] = by[k] || []).push({ t: t, supplier: String(r[4]), received: new Date(t).toISOString(), subject: String(r[3]), from: String(r[2]), msg: String(r[7]), kegs: j.kegs || [], minimum: j.minimum || 0, orderBy: j.orderBy || '', delivery: j.delivery || '' });
   });
-  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.supplier.localeCompare(b.supplier); });
+  // A rep often sends a full list and then smaller "new arrivals" emails: merge the week's lists, newest first, one entry per beer and size.
+  return Object.keys(by).map(function (k) {
+    var L = by[k].sort(function (a, b) { return b.t - a.t; }), m = Object.assign({}, L[0]), seen = {};
+    m.msg = L.map(function (x) { return x.msg; }).join('+'); m.kegs = [];
+    L.forEach(function (x) {
+      if (!m.minimum && x.minimum) m.minimum = x.minimum; if (!m.orderBy && x.orderBy) m.orderBy = x.orderBy; if (!m.delivery && x.delivery) m.delivery = x.delivery;
+      x.kegs.forEach(function (g) { var key = beerKey_(g.beer) + '|' + kSizeKey_(g.size); if (seen[key] || m.kegs.length >= 120) return; seen[key] = 1; m.kegs.push(g); });
+    });
+    m.lists = L.length; return m;
+  }).sort(function (a, b) { return a.supplier.localeCompare(b.supplier); });
 }
 /** Suppliers tab row by name: {name, to, rep, contacts, how, cadence, terms, deposit, minimum}. */
 function boSupInfo_() {
@@ -827,7 +836,7 @@ function beerBoard_(req) {
   var out = lists.map(function (l) {
     var s = boSupFind_(info, l.supplier) || {}, sk = pkKey_(l.supplier);
     var pk = picks.filter(function (p) { return pkSame_(p.supplier, l.supplier); });
-    return { supplier: l.supplier, received: l.received, subject: l.subject, to: s.to || '', rep: s.rep || '', minimum: l.minimum || s.minimum || 0,
+    return { supplier: l.supplier, received: l.received, subject: l.subject, lists: l.lists || 1, to: s.to || '', rep: s.rep || '', minimum: l.minimum || s.minimum || 0,
       orderBy: l.orderBy || '', delivery: l.delivery || '', cadence: s.cadence || '', terms: s.terms || '', deposit: s.deposit || '', sent: w.sent[sk] || null,
       kegs: l.kegs.map(function (k, i) { var p = pk.filter(function (x) { return beerKey_(x.beer) === beerKey_(k.beer) && (!x.size || kSizeKey_(x.size) === kSizeKey_(k.size)); })[0];
         return { i: i, beer: k.beer, brewery: k.brewery, style: k.style, abv: k.abv, size: k.size, price: k.price, note: k.note, pick: !!p, why: p ? p.why : '' }; }) };
