@@ -671,13 +671,33 @@ function rlRead_(sup, m) {
     'price is the keg price in dollars as listed, NEVER including a keg deposit; 0 if not stated. note under 40 characters only for limited stock, "new", "last call" or similar; else "". ' +
     'minimum is the order minimum in dollars if the email states one, else 0. orderBy is the order cutoff in a few words if stated (like "Tue 4 PM"), else "". delivery is the delivery days or date in a few words if stated, else "". ' +
     'Up to 80 kegs.\n\nSubject: ' + m.getSubject() + '\n\n' + String(m.getPlainBody() || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').slice(0, 16000) }];
-  var files = 0;
-  m.getAttachments({ includeInlineImages: false }).forEach(function (a) {
+  var files = 0, linked = rlLinkedSheet_(m);
+  if (linked) parts[0].text += '\n\nINVENTORY SHEET LINKED IN THE EMAIL (keg rows; columns separated by " | "):\n' + linked;
+  // Real attachments first, then inline pictures (some reps paste the list as an image in the body).
+  var att = m.getAttachments({ includeInlineImages: true }), real = m.getAttachments({ includeInlineImages: false }).map(function (a) { return a.getName() + ':' + a.getSize(); });
+  att.sort(function (x, y) { return (real.indexOf(y.getName() + ':' + y.getSize()) >= 0) - (real.indexOf(x.getName() + ':' + x.getSize()) >= 0); });
+  att.forEach(function (a) {
     var ct = String(a.getContentType() || ''), size = a.getSize();
-    if (files >= 2 || size > 4e6 || !/^(application\/pdf|image\/(png|jpeg|webp))$/.test(ct)) return;
+    if (files >= 2 || size > 4e6 || size < 20000 || !/^(application\/pdf|image\/(png|jpeg|webp))$/.test(ct)) return; // under 20 KB is a logo or icon
     parts.push({ inline_data: { mime_type: ct, data: Utilities.base64Encode(a.getBytes()) } }); files++;
   });
   return geminiParts_(parts);
+}
+/** Some reps (Artisan) keep the full inventory in a Google Sheet linked from the email. Reads that one sheet's keg rows as text, or '' if none or no access. */
+function rlLinkedSheet_(m) {
+  var html = String(m.getBody() || '') + ' ' + String(m.getPlainBody() || ''), id = (html.match(/https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/) || [])[1];
+  if (!id) return '';
+  var rows = [];
+  try {
+    SpreadsheetApp.openById(id).getSheets().slice(0, 6).forEach(function (sh) {
+      var n = Math.min(sh.getLastRow(), 600), c = Math.min(sh.getLastColumn(), 14); if (n < 1 || c < 1) return;
+      var v = sh.getRange(1, 1, n, c).getDisplayValues(), head = v[0].join(' | ');
+      var keep = v.filter(function (r, i) { var t = r.join(' '); return i === 0 || /keg|sixtel|1\/6|1\/4|1\/2|half|bbl|\b(20|30|50)\s?l\b/i.test(t); });
+      if (keep.length > 1) rows.push('## ' + sh.getName() + '\n' + keep.map(function (r) { return r.join(' | ').replace(/( \| )+$/, ''); }).join('\n'));
+      else if (/keg|sixtel|bbl/i.test(head)) rows.push('## ' + sh.getName() + '\n' + v.slice(0, 300).map(function (r) { return r.join(' | '); }).join('\n'));
+    });
+  } catch (e) { return ''; }
+  return rows.join('\n\n').slice(0, 30000);
 }
 function rlKeg_(g) {
   var size = clean_(g && g.size).slice(0, 20), price = Number(g && g.price), abv = Number(g && g.abv);
@@ -696,7 +716,7 @@ function ingestRepLists() {
   for (var qi = 0; qi < q.length; qi += 25) threads = threads.concat(GmailApp.search('from:(' + q.slice(qi, qi + 25).join(' OR ') + ') newer_than:' + RL.days + 'd -in:sent -in:chats', 0, 100));
   threads.forEach(function (t) {
     t.getMessages().forEach(function (m) {
-      var id = m.getId(); if (seen[id] || n >= 10) return;
+      var id = m.getId(); if (seen[id] || n >= 15) return;
       if (Date.now() - m.getDate().getTime() > RL.days * 864e5) return;
       var from = String(m.getFrom()).toLowerCase(); if (ours.some(function (a) { return a && from.indexOf(a) >= 0; })) return;
       var sup = boSupplierFor_(from, sups); if (!sup) return;
@@ -711,6 +731,14 @@ function ingestRepLists() {
     });
   });
   if (boToday_() === boDay_() || boToday_() === RL_DAYS_[(RL_DAYS_.indexOf(boDay_()) + 6) % 7]) { try { boPicks_(false); } catch (e) { /* the order screen tries again */ } }
+}
+/** Run from the editor after the reader improves: forgets lists from the last 8 days that read as 0 kegs, then reads again (15 emails a run). */
+function rereadEmptyRepLists() {
+  var sh = rlSheet_(), last = sh.getLastRow(), cut = Date.now() - RL.days * 864e5;
+  if (last < 2) return;
+  var v = sh.getRange(2, 1, last - 1, 6).getValues();
+  for (var i = v.length - 1; i >= 0; i--) if (new Date(v[i][1]).getTime() > cut && !(Number(v[i][5]) > 0)) sh.deleteRow(i + 2);
+  ingestRepLists();
 }
 /** Run once from the editor: reads the last 8 days of lists now, then every hour. */
 function installRepListTrigger() {
