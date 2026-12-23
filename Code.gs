@@ -650,9 +650,11 @@ function boWeekStart_() {
 function geminiParts_(parts) {
   var props = PropertiesService.getScriptProperties(), key = props.getProperty('GEMINI_KEY');
   if (!key) throw new Error('GEMINI_KEY is not set');
-  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash') + ':generateContent', {
+  var call = function () { return UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash') + ':generateContent', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },
-    payload: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) });
+    payload: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) }); };
+  var res = call();
+  for (var w = 0; w < 2 && (res.getResponseCode() === 429 || res.getResponseCode() >= 500); w++) { Utilities.sleep(15000 * (w + 1)); res = call(); } // busy: wait and try again
   if (res.getResponseCode() !== 200) throw new Error('Reader error ' + res.getResponseCode());
   var cand = (JSON.parse(res.getContentText()).candidates || [])[0] || {};
   var m = ((cand.content || {}).parts || []).map(function (c) { return c.text || ''; }).join('').match(/\{[\s\S]*\}/);
@@ -671,8 +673,19 @@ function rlRead_(sup, m) {
     'price is the keg price in dollars as listed, NEVER including a keg deposit; 0 if not stated. note under 40 characters only for limited stock, "new", "last call" or similar; else "". ' +
     'minimum is the order minimum in dollars if the email states one, else 0. orderBy is the order cutoff in a few words if stated (like "Tue 4 PM"), else "". delivery is the delivery days or date in a few words if stated, else "". ' +
     'Up to 80 kegs.\n\nSubject: ' + m.getSubject() + '\n\n' + String(m.getPlainBody() || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').slice(0, 16000) }];
-  var files = 0, linked = rlLinkedSheet_(m);
+  var files = 0, linked = rlLinkedSheet_(m), sheets = 0;
   if (linked) parts[0].text += '\n\nINVENTORY SHEET LINKED IN THE EMAIL (keg rows; columns separated by " | "):\n' + linked;
+  // Spreadsheet attachments (Tryon sends .xlsx): add their keg rows as text.
+  m.getAttachments({ includeInlineImages: false }).forEach(function (a) {
+    var ct = String(a.getContentType() || ''), nm = String(a.getName() || '');
+    if (sheets >= 2 || a.getSize() > 8e6) return;
+    var t = '';
+    try {
+      if (/spreadsheetml|ms-excel/.test(ct) || /\.xlsx$/i.test(nm)) t = rlXlsx_(a.copyBlob());
+      else if (/text\/csv/.test(ct) || /\.csv$/i.test(nm)) t = rlKegRows_(Utilities.parseCsv(a.getDataAsString()));
+    } catch (e) { t = ''; }
+    if (t) { parts[0].text += '\n\nATTACHED SPREADSHEET ' + nm + ' (keg rows; columns separated by " | "):\n' + t.slice(0, 30000); sheets++; }
+  });
   // Real attachments first, then inline pictures (some reps paste the list as an image in the body).
   var att = m.getAttachments({ includeInlineImages: true }), real = m.getAttachments({ includeInlineImages: false }).map(function (a) { return a.getName() + ':' + a.getSize(); });
   att.sort(function (x, y) { return (real.indexOf(y.getName() + ':' + y.getSize()) >= 0) - (real.indexOf(x.getName() + ':' + x.getSize()) >= 0); });
@@ -682,6 +695,42 @@ function rlRead_(sup, m) {
     parts.push({ inline_data: { mime_type: ct, data: Utilities.base64Encode(a.getBytes()) } }); files++;
   });
   return geminiParts_(parts);
+}
+/** Keeps the header row and the rows that mention a keg size, as "a | b | c" lines. */
+function rlKegRows_(v) {
+  if (!v || !v.length) return '';
+  var re = /keg|sixtel|1\/6|1\/4|1\/2|half\s*b|bbl|\b(20|30|50)\s?l\b|\b(5\.16|15\.5)\s?gal/i;
+  var keep = v.filter(function (r, i) { return i === 0 || re.test(r.join(' ')); });
+  return keep.length > 1 ? keep.map(function (r) { return r.join(' | ').replace(/( \| )+$/, ''); }).join('\n') : '';
+}
+/** Reads an .xlsx attachment (all sheets) into keg rows, without Drive: unzips it and reads the sheet XML. */
+function rlXlsx_(blob) {
+  blob.setContentType('application/zip');
+  var files = Utilities.unzip(blob), shared = [], sheets = [];
+  files.forEach(function (f) {
+    var n = f.getName();
+    if (n === 'xl/sharedStrings.xml') { var x = f.getDataAsString(); (x.match(/<si>[\s\S]*?<\/si>/g) || []).forEach(function (si) { shared.push((si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || []).map(function (t) { return t.replace(/<[^>]+>/g, ''); }).join('')); }); }
+    else if (/^xl\/worksheets\/sheet\d+\.xml$/.test(n)) sheets.push(f);
+  });
+  var dec = function (t) { return String(t).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'"); };
+  var out = [];
+  sheets.slice(0, 6).forEach(function (f) {
+    var rows = [];
+    (f.getDataAsString().match(/<row[\s\S]*?<\/row>/g) || []).slice(0, 3000).forEach(function (row) {
+      var cells = [];
+      (row.match(/<c [^>]*?(\/>|>[\s\S]*?<\/c>)/g) || []).forEach(function (c) {
+        var ref = (c.match(/ r="([A-Z]+)\d+"/) || [])[1] || '', col = 0;
+        for (var i = 0; i < ref.length; i++) col = col * 26 + ref.charCodeAt(i) - 64;
+        var v = (c.match(/<v>([\s\S]*?)<\/v>/) || [])[1], t = (c.match(/ t="(\w+)"/) || [])[1];
+        var val = t === 's' ? shared[Number(v)] : t === 'inlineStr' ? (c.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1] : v;
+        if (col > 0 && col <= 20) cells[col - 1] = dec(val == null ? '' : val).trim();
+      });
+      for (var k = 0; k < cells.length; k++) if (cells[k] == null) cells[k] = '';
+      if (cells.join('')) rows.push(cells);
+    });
+    var t = rlKegRows_(rows); if (t) out.push(t);
+  });
+  return out.join('\n\n');
 }
 /** Some reps (Artisan) keep the full inventory in a Google Sheet linked from the email. Reads that one sheet's keg rows as text, or '' if none or no access. */
 function rlLinkedSheet_(m) {
@@ -705,6 +754,10 @@ function rlKeg_(g) {
     abv: abv > 0 && abv < 30 ? abv : '', size: size || '1/6 bbl', price: price > 0 && price < 2000 ? Math.round(price * 100) / 100 : 0, note: clean_(g && g.note).slice(0, 40) };
 }
 function ingestRepLists() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return; // another run is reading; never read the same email twice
+  try { ingestRepLists_(); } finally { lock.releaseLock(); }
+}
+function ingestRepLists_() {
   var sh = rlSheet_(), sups = boSuppliers_(), seen = {}, n = 0, ours = BO.from.concat([String(Session.getEffectiveUser().getEmail() || '').toLowerCase()]);
   if (!sups.length) return;
   var tries = {}; // a message the reader failed on is tried at most 3 times
