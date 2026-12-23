@@ -77,6 +77,10 @@ function doPost(e) {
     else if (req.action === 'supplystate') out = { ok: true, state: supplyState_(), last: supplyLast_() };
     else if (req.action === 'pickupstate') { var pw = {}; (req.sups || []).slice(0, 40).forEach(function (n) { var w = pickupWho_(clean_(n)); pw[n] = { rule: w.rule, supplier: w.supplier }; }); out = { ok: true, last: pickupLast_(), who: pw }; }
     else if (req.action === 'pickupmail') out = pickupMail_(req, who);
+    else if (req.action === 'beerstate') out = { ok: true, state: beerOrderState_() };
+    else if (req.action === 'beerboard') { requireManager_(); out = { ok: true, board: beerBoard_(req) }; }
+    else if (req.action === 'beerordermail') { requireManager_(); out = beerOrderMail_(req, who); }
+    else if (req.action === 'beerorderdone') { requireManager_(); out = { ok: true, done: beerOrderDone_(req, who) }; }
     else if (req.action === 'customers') out = { ok: true, rows: squareCustomers_() };
     else if (req.action === 'today') out = { ok: true, entries: todayEntries_(), note: latestNote_() };
     else if (req.action === 'log') { var res = logEntry_(req, who) || {}; out = { ok: true, code: res.code || '', square: res.square || null }; }
@@ -614,6 +618,260 @@ function seedExpectedOrders() {
   } finally { lock.releaseLock(); }
 }
 
+/* ---------- Beer order day: the reps' availability lists -> Backstage's picks -> Bell emails each rep ----------
+ * ingestRepLists (hourly trigger) reads the reps' availability / inventory emails that land in this script's inbox (the store inbox),
+ * from any address or company domain in the Suppliers tab, and saves the kegs each list offers in the RepLists tab (one row per email).
+ * Backstage > Today shows Bell an "Order beer for next week" row on order day (Wednesday). It opens the rep-by-rep order screen:
+ * each rep's latest list, Backstage's picks pre-ticked, and an order email Bell can edit. NOTHING is emailed until Bell taps Send.
+ * The order goes from the store inbox, cc Adam, and its kegs show as Expected right away. Keg deposits are never in any price.
+ * Script properties (blank = default):
+ *   BEER_ORDER_DAY      day Bell orders: mon..sun. Default wed.
+ *   BEER_ORDER_CC       cc on every order email. Default adamh@hunkydoryvinyl.com.
+ *   BEER_ORDER_TEST_TO  when set, every order email goes ONLY to this address (no cc) and adds no kegs, and Bell's Today row stays hidden. For testing.
+ * Setup: run installRepListTrigger() once from the editor (it also reads the last 8 days of lists).
+ */
+var RL = { head: ['Read at', 'Received', 'From', 'Subject', 'Supplier', 'Kegs', 'Note', 'Message ID', 'JSON'], days: 8, cc: 'adamh@hunkydoryvinyl.com' };
+function rlSheet_() {
+  var ss = ss_(), sh = ss.getSheetByName('RepLists');
+  if (!sh) { sh = ss.insertSheet('RepLists'); sh.getRange(1, 1, 1, RL.head.length).setValues([RL.head]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+var RL_DAYS_ = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+function boDay_() { var d = String(PropertiesService.getScriptProperties().getProperty('BEER_ORDER_DAY') || 'wed').toLowerCase().slice(0, 3); return RL_DAYS_.indexOf(d) >= 0 ? d : 'wed'; }
+function boToday_() { return RL_DAYS_[Number(Utilities.formatDate(new Date(), 'America/New_York', 'u')) % 7]; }
+/** Monday 00:00 (New York) of this week, as a Date. Orders, Done and Skip count per week. */
+function boWeekStart_() {
+  var tz = 'America/New_York', now = new Date(), u = Number(Utilities.formatDate(now, tz, 'u')); // 1 = Mon .. 7 = Sun
+  var ymd = Utilities.formatDate(new Date(now.getTime() - (u - 1) * 864e5), tz, 'yyyy-MM-dd');
+  var off = Utilities.formatDate(now, tz, 'XXX'); // like -05:00
+  return new Date(ymd + 'T00:00:00' + off);
+}
+/** Gemini with text plus files (PDF or picture attachments). Returns parsed JSON. */
+function geminiParts_(parts) {
+  var props = PropertiesService.getScriptProperties(), key = props.getProperty('GEMINI_KEY');
+  if (!key) throw new Error('GEMINI_KEY is not set');
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash') + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) });
+  if (res.getResponseCode() !== 200) throw new Error('Reader error ' + res.getResponseCode());
+  var cand = (JSON.parse(res.getContentText()).candidates || [])[0] || {};
+  var m = ((cand.content || {}).parts || []).map(function (c) { return c.text || ''; }).join('').match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('No JSON from reader');
+  return JSON.parse(m[0]);
+}
+function rlRead_(sup, m) {
+  var sent = m.getDate(), day = Utilities.formatDate(sent, 'America/New_York', 'EEEE yyyy-MM-dd');
+  var parts = [{ text: 'This email was sent on ' + day + ' to Hunky Dory Raleigh (a record shop with a 12-tap beer bar in Raleigh, NC) by ' + sup.name + ', a beer supplier. ' +
+    'It may be an availability / inventory list of beers for sale, or something else (an invoice, a delivery notice, a reply, a newsletter with no list). ' +
+    'Return ONLY JSON: {"list":boolean,"kegs":[{"beer":string,"brewery":string,"style":string,"abv":number,"size":string,"price":number,"note":string}],"minimum":number,"orderBy":string,"delivery":string}. ' +
+    'list is true only when the email (or its attachment) offers beers to order. kegs: only draft kegs offered (1/6 bbl or sixtel, 1/4 bbl, 1/2 bbl or half barrel; also 20L or 30L or 50L). ' +
+    'Leave out cans, cases, bottles, packs, wine, spirits, cider in cans, merch and anything marked sold out or out of stock. One entry per beer and keg size. ' +
+    'beer is the beer name only (no size, no style). brewery is the brewery that makes it (short form like "Incendiary"; for a brewery selling its own beer, itself). ' +
+    'style is short like "Hazy IPA", "Pilsner", "Porter", "" if not stated. abv as a number if stated, else 0. size like "1/6 bbl", "1/2 bbl", "20L". ' +
+    'price is the keg price in dollars as listed, NEVER including a keg deposit; 0 if not stated. note under 40 characters only for limited stock, "new", "last call" or similar; else "". ' +
+    'minimum is the order minimum in dollars if the email states one, else 0. orderBy is the order cutoff in a few words if stated (like "Tue 4 PM"), else "". delivery is the delivery days or date in a few words if stated, else "". ' +
+    'Up to 80 kegs.\n\nSubject: ' + m.getSubject() + '\n\n' + String(m.getPlainBody() || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').slice(0, 16000) }];
+  var files = 0;
+  m.getAttachments({ includeInlineImages: false }).forEach(function (a) {
+    var ct = String(a.getContentType() || ''), size = a.getSize();
+    if (files >= 2 || size > 4e6 || !/^(application\/pdf|image\/(png|jpeg|webp))$/.test(ct)) return;
+    parts.push({ inline_data: { mime_type: ct, data: Utilities.base64Encode(a.getBytes()) } }); files++;
+  });
+  return geminiParts_(parts);
+}
+function rlKeg_(g) {
+  var size = clean_(g && g.size).slice(0, 20), price = Number(g && g.price), abv = Number(g && g.abv);
+  return { beer: clean_(g && g.beer).slice(0, 80), brewery: clean_(g && g.brewery).slice(0, 60), style: clean_(g && g.style).slice(0, 40),
+    abv: abv > 0 && abv < 30 ? abv : '', size: size || '1/6 bbl', price: price > 0 && price < 2000 ? Math.round(price * 100) / 100 : 0, note: clean_(g && g.note).slice(0, 40) };
+}
+function ingestRepLists() {
+  var sh = rlSheet_(), sups = boSuppliers_(), seen = {}, n = 0, ours = BO.from.concat([String(Session.getEffectiveUser().getEmail() || '').toLowerCase()]);
+  if (!sups.length) return;
+  var tries = {}; // a message the reader failed on is tried at most 3 times
+  if (sh.getLastRow() > 1) sh.getRange(2, 8, sh.getLastRow() - 1, 1).getValues().forEach(function (r) {
+    var v = String(r[0] || ''); if (v.indexOf('retry:') === 0) { v = v.slice(6); tries[v] = (tries[v] || 0) + 1; if (tries[v] >= 3) seen[v] = 1; } else if (v) seen[v] = 1; });
+  var terms = {}; sups.forEach(function (sp) { Object.keys(sp.domains).forEach(function (d) { terms[d] = 1; }); Object.keys(sp.emails).forEach(function (e) { if (!sp.domains[e.split('@')[1]]) terms[e] = 1; }); });
+  var q = Object.keys(terms); if (!q.length) return;
+  var threads = [];
+  for (var qi = 0; qi < q.length; qi += 25) threads = threads.concat(GmailApp.search('from:(' + q.slice(qi, qi + 25).join(' OR ') + ') newer_than:' + RL.days + 'd -in:sent -in:chats', 0, 100));
+  threads.forEach(function (t) {
+    t.getMessages().forEach(function (m) {
+      var id = m.getId(); if (seen[id] || n >= 10) return;
+      if (Date.now() - m.getDate().getTime() > RL.days * 864e5) return;
+      var from = String(m.getFrom()).toLowerCase(); if (ours.some(function (a) { return a && from.indexOf(a) >= 0; })) return;
+      var sup = boSupplierFor_(from, sups); if (!sup) return;
+      seen[id] = 1; n++;
+      var row = [new Date(), m.getDate(), String(m.getFrom()).slice(0, 120), String(m.getSubject()).slice(0, 200), sup.name, 0, '', id, ''];
+      try {
+        var f = rlRead_(sup, m), kegs = (f.list ? (f.kegs || []) : []).slice(0, 80).map(rlKeg_).filter(function (k) { return k.beer; });
+        row[5] = kegs.length; row[6] = kegs.length ? '' : 'No kegs offered';
+        row[8] = JSON.stringify({ kegs: kegs, minimum: Number(f.minimum) > 0 ? Math.round(Number(f.minimum)) : 0, orderBy: clean_(f.orderBy).slice(0, 60), delivery: clean_(f.delivery).slice(0, 60) });
+      } catch (e) { row[6] = 'Could not read: ' + String(e.message || e).slice(0, 120); row[7] = 'retry:' + id; } // tried again next run, up to 3 times
+      sh.appendRow(row);
+    });
+  });
+  if (boToday_() === boDay_() || boToday_() === RL_DAYS_[(RL_DAYS_.indexOf(boDay_()) + 6) % 7]) { try { boPicks_(false); } catch (e) { /* the order screen tries again */ } }
+}
+/** Run once from the editor: reads the last 8 days of lists now, then every hour. */
+function installRepListTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'ingestRepLists') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('ingestRepLists').timeBased().everyHours(1).create();
+  ingestRepLists();
+}
+/** Each supplier's newest list from the last 8 days: [{supplier, received, subject, from, kegs, minimum, orderBy, delivery}]. */
+function rlLatest_() {
+  var sh = rlSheet_(), last = sh.getLastRow(), by = {};
+  if (last < 2) return [];
+  var cut = Date.now() - RL.days * 864e5;
+  sh.getRange(2, 1, last - 1, RL.head.length).getValues().forEach(function (r) {
+    var t = new Date(r[1]).getTime(); if (!(t > cut) || !(Number(r[5]) > 0)) return;
+    var j = {}; try { j = JSON.parse(r[8] || '{}'); } catch (e) { return; }
+    var k = pkKey_(r[4]); if (by[k] && by[k].t >= t) return;
+    by[k] = { t: t, supplier: String(r[4]), received: new Date(t).toISOString(), subject: String(r[3]), from: String(r[2]), msg: String(r[7]), kegs: j.kegs || [], minimum: j.minimum || 0, orderBy: j.orderBy || '', delivery: j.delivery || '' };
+  });
+  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.supplier.localeCompare(b.supplier); });
+}
+/** Suppliers tab row by name: {name, to, rep, contacts, how, cadence, terms, deposit, minimum}. */
+function boSupInfo_() {
+  var sh = ss_().getSheetByName('Suppliers'), out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues().forEach(function (r) {
+    var name = String(r[0] || '').trim(); if (!name) return;
+    var c = String(r[2] || ''), m = c.match(/([^;<>]*)<?\s*([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]+)/i), rep = m ? String(m[1] || '').replace(/[()]/g, '').trim().split(/\s+/)[0] || '' : '';
+    if (/^(sales|orders|info)$/i.test(rep)) rep = '';
+    var txt = String(r[5] || '') + ' ' + String(r[6] || ''), mn = txt.match(/\$\s?(\d{2,4})\s*(order\s*)?minimum|minimum(\s*order)?\s*(of|is)?\s*\$\s?(\d{2,4})/i);
+    out[pkKey_(name)] = { name: name, to: m ? m[2].toLowerCase() : '', rep: rep, cadence: String(r[5] || '').slice(0, 160), terms: String(r[6] || '').slice(0, 300),
+      deposit: String(r[10] || '').slice(0, 60), minimum: mn ? Number(mn[1] || mn[5]) : 0 };
+  });
+  return out;
+}
+function boSupFind_(info, name) { var k = pkKey_(name); if (info[k]) return info[k]; var hit = null; Object.keys(info).forEach(function (x) { if (!hit && pkSame_(info[x].name, name)) hit = info[x]; }); return hit; }
+/** This week's order log: {sent:{supKey:{ts,who,n}}, done:{ts,who,skip}|null}. */
+function boWeekLog_() {
+  var sh = sheet_(ss_(), 'Log'), last = sh.getLastRow(), out = { sent: {}, done: null }, since = boWeekStart_().getTime();
+  if (last < 2) return out;
+  var from = Math.max(2, last - 1999);
+  sh.getRange(from, 1, last - from + 1, 6).getValues().forEach(function (r) {
+    if (r[3] !== 'beerorder' && r[3] !== 'beerorderdone') return;
+    var t = new Date(r[0]).getTime(); if (!(t >= since)) return;
+    var d = {}; try { d = JSON.parse(r[5] || '{}'); } catch (e) { return; }
+    if (r[3] === 'beerorder' && d.supplier && !d.test) out.sent[pkKey_(d.supplier)] = { ts: new Date(t).toISOString(), who: String(r[2] || ''), n: (d.kegs || []).length };
+    if (r[3] === 'beerorderdone') out.done = d.undo ? null : { ts: new Date(t).toISOString(), who: String(r[2] || ''), skip: !!d.skip };
+  });
+  return out;
+}
+/** Draft pours per Square item ("Brewery - Beer") over the last 4 weeks. Cached 6 hours. [] if Square isn't connected. */
+function draftSales_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('draftSales4w');
+  if (hit) try { return JSON.parse(hit); } catch (e) { /* rebuild */ }
+  if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return [];
+  var names = {}; kegLoad_().forEach(function (k) { if (k.beer) names[sqKegName_(k.brewery, k.beer).toLowerCase()] = sqKegName_(k.brewery, k.beer); });
+  var tot = {}, cursor = null, pages = 0, end = new Date(), start = new Date(end.getTime() - 28 * 864e5);
+  do {
+    var j = sq_('post', '/v2/orders/search', { location_ids: [SQ.loc], limit: 500, cursor: cursor || undefined, return_entries: false,
+      query: { filter: { state_filter: { states: ['COMPLETED'] }, date_time_filter: { closed_at: { start_at: start.toISOString(), end_at: end.toISOString() } } }, sort: { sort_field: 'CLOSED_AT', sort_order: 'DESC' } } });
+    (j.orders || []).forEach(function (o) { (o.line_items || []).forEach(function (li) {
+      var nm = String(li.name || '').toLowerCase(); if (!names[nm]) return;
+      tot[names[nm]] = (tot[names[nm]] || 0) + (Number(li.quantity) || 0);
+    }); });
+    cursor = j.cursor; pages++;
+  } while (cursor && pages < 12);
+  var out = Object.keys(tot).map(function (n) { return { name: n, pours: Math.round(tot[n]) }; }).sort(function (a, b) { return b.pours - a.pours; }).slice(0, 40);
+  try { cache.put('draftSales4w', JSON.stringify(out), 21600); } catch (e) { /* too big to cache: fine */ }
+  return out;
+}
+/** Backstage's picks for this week's lists: [{supplier, beer, size, why}]. Saved per set of lists, so the screen opens fast. */
+function boPicks_(force) {
+  var lists = rlLatest_(), props = PropertiesService.getScriptProperties();
+  if (!lists.length) return [];
+  var sig = boWeekStart_().toISOString().slice(0, 10) + ':' + lists.map(function (l) { return l.msg; }).join(',');
+  var saved = {}; try { saved = JSON.parse(props.getProperty('BEER_PICKS') || '{}'); } catch (e) { saved = {}; }
+  if (!force && saved.sig === sig && Array.isArray(saved.picks)) return saved.picks;
+  var kegs = kegLoad_(), line = function (k) { return '- ' + k.beer + ' (' + (k.brewery || '?') + (k.style ? ', ' + k.style : '') + (k.city ? ', ' + k.city : '') + ')'; };
+  var tap = kegs.filter(function (k) { return k.status === 'tap'; }), deck = kegs.filter(function (k) { return k.status === 'deck'; }), exp = kegs.filter(function (k) { return k.status === 'ordered'; });
+  var sales = []; try { sales = draftSales_(); } catch (e) { sales = []; }
+  var learn = []; var lsh = ss_().getSheetByName('Learnings');
+  if (lsh && lsh.getLastRow() > 1) { var lr = lsh.getLastRow(), lf = Math.max(2, lr - 24); learn = lsh.getRange(lf, 1, lr - lf + 1, 3).getValues().map(function (r) { return '- ' + Utilities.formatDate(new Date(r[0]), 'America/New_York', 'yyyy-MM-dd') + ' ' + r[1] + ': ' + String(r[2]).slice(0, 300); }); }
+  var info = boSupInfo_();
+  var offer = lists.map(function (l) {
+    var s = boSupFind_(info, l.supplier) || {};
+    return '## ' + l.supplier + ' (list ' + l.received.slice(0, 10) + (l.minimum || s.minimum ? ', $' + (l.minimum || s.minimum) + ' minimum' : '') + (l.orderBy ? ', order by ' + l.orderBy : '') + ')\n' +
+      l.kegs.slice(0, 60).map(function (k) { return '- ' + k.beer + ' | ' + k.brewery + ' | ' + (k.style || '') + ' | ' + k.size + ' | ' + (k.price ? '$' + k.price : 'no price'); }).join('\n');
+  }).join('\n\n');
+  var month = Utilities.formatDate(new Date(), 'America/New_York', 'MMMM');
+  var f = geminiText_('You pick this week\'s draft beer order for Hunky Dory Raleigh, a record shop with a 12-tap bar in Raleigh, NC. It is ' + month + '.\n' +
+    'ON TAP (' + tap.length + ' of 12):\n' + tap.map(line).join('\n') + '\n\nON DECK (full kegs waiting):\n' + (deck.map(line).join('\n') || '- none') +
+    '\n\nALREADY ORDERED, NOT HERE YET:\n' + (exp.map(line).join('\n') || '- none') +
+    '\n\nDRAFT POURS, LAST 4 WEEKS (Square):\n' + (sales.map(function (s) { return '- ' + s.name + ': ' + s.pours; }).join('\n') || '- not available') +
+    '\n\nNOTES THE SHOP KEEPS (newest last):\n' + (learn.join('\n') || '- none') +
+    '\n\nTHIS WEEK\'S REP LISTS:\n' + offer + '\n\n' +
+    'Pick 3 to 5 kegs to order, ONLY beers listed in this week\'s rep lists, spelled exactly as listed. Rules: kegs usually last 2+ weeks, so aim to keep the on-deck line at about 3 to 5 kegs counting what is already ordered; ' +
+    'if on deck plus ordered is already 5 or more, pick fewer (even 1 or 2). IPA and lager/pilsner must always be on tap or on deck: if either is missing, pick one first. ' +
+    'Local NC breweries first; keep a variety of styles across the taps; favor proven sellers and styles that sell here; fit the season; never duplicate a beer on tap, on deck or already ordered. ' +
+    'Mostly 1/6 bbl kegs; never a 1/2 bbl unless it is the shop\'s top seller. Keep each rep\'s order at or above its minimum if you pick from it, or say so in why. Keg deposits are never part of a price. ' +
+    'Return ONLY JSON: {"picks":[{"supplier":string,"beer":string,"size":string,"why":string}]}. supplier exactly as the "## " heading. why is one plain sentence under 90 characters with the evidence (sales, what is missing, season). No made-up numbers.');
+  var picks = (f.picks || []).slice(0, 6).map(function (p) { return { supplier: clean_(p.supplier).slice(0, 80), beer: clean_(p.beer).slice(0, 80), size: clean_(p.size).slice(0, 20), why: clean_(p.why).slice(0, 120) }; }).filter(function (p) { return p.beer && p.supplier; });
+  props.setProperty('BEER_PICKS', JSON.stringify({ sig: sig, at: new Date().toISOString(), picks: picks }));
+  return picks;
+}
+/** Order day state for the Today row. Light: no reader calls. */
+function beerOrderState_() {
+  var w = boWeekLog_();
+  return { day: boDay_(), today: boToday_(), done: w.done, sent: Object.keys(w.sent).length, lists: rlLatest_().length, test: !!PropertiesService.getScriptProperties().getProperty('BEER_ORDER_TEST_TO') };
+}
+/** The order screen: each rep's newest list with picks marked, terms, and whether it was ordered this week. */
+function beerBoard_(req) {
+  var lists = rlLatest_(), info = boSupInfo_(), w = boWeekLog_(), picks = [], note = '';
+  try { picks = boPicks_(!!(req && req.refresh)); } catch (e) { note = 'Picks are not ready: ' + String(e.message || e).slice(0, 100); }
+  var kegs = kegLoad_(), has = function (re) { return kegs.some(function (k) { return (k.status === 'tap' || k.status === 'deck' || k.status === 'ordered') && re.test(String(k.style || '') + ' ' + String(k.beer || '')); }); };
+  var out = lists.map(function (l) {
+    var s = boSupFind_(info, l.supplier) || {}, sk = pkKey_(l.supplier);
+    var pk = picks.filter(function (p) { return pkSame_(p.supplier, l.supplier); });
+    return { supplier: l.supplier, received: l.received, subject: l.subject, to: s.to || '', rep: s.rep || '', minimum: l.minimum || s.minimum || 0,
+      orderBy: l.orderBy || '', delivery: l.delivery || '', cadence: s.cadence || '', terms: s.terms || '', deposit: s.deposit || '', sent: w.sent[sk] || null,
+      kegs: l.kegs.map(function (k, i) { var p = pk.filter(function (x) { return beerKey_(x.beer) === beerKey_(k.beer) && (!x.size || kSizeKey_(x.size) === kSizeKey_(k.size)); })[0];
+        return { i: i, beer: k.beer, brewery: k.brewery, style: k.style, abv: k.abv, size: k.size, price: k.price, note: k.note, pick: !!p, why: p ? p.why : '' }; }) };
+  });
+  return { lists: out, done: w.done, day: boDay_(), today: boToday_(), note: note, test: !!PropertiesService.getScriptProperties().getProperty('BEER_ORDER_TEST_TO'),
+    have: { onTap: kegs.filter(function (k) { return k.status === 'tap'; }).length, onDeck: kegs.filter(function (k) { return k.status === 'deck'; }).length,
+      ordered: kegs.filter(function (k) { return k.status === 'ordered'; }).length, ipa: has(/ipa/i), lager: has(/lager|pils|helles|kolsch|kölsch/i) } };
+}
+function kSizeKey_(s) { var m = String(s || '').match(/1\s*\/\s*(6|4|2)/); return m ? '1/' + m[1] : String(s || '').toLowerCase().replace(/\s+/g, ''); }
+/** Managers only. req: {supplier, kegs:[{beer, brewery, size, price, qty}], body, again, send}. Without send it returns the draft. */
+function beerOrderMail_(req, who) {
+  var props = PropertiesService.getScriptProperties(), test = String(props.getProperty('BEER_ORDER_TEST_TO') || '').trim();
+  var info = boSupInfo_(), s = boSupFind_(info, clean_(req.supplier));
+  if (!s) throw new Error('That rep is not in the Suppliers tab.');
+  if (!EMAIL_RE_.test(s.to || '')) throw new Error('No email on file for ' + s.name + '.');
+  var kegs = (req.kegs || []).slice(0, 12).map(function (k) { return { beer: clean_(k.beer).slice(0, 80), brewery: clean_(k.brewery).slice(0, 60), size: clean_(k.size).slice(0, 20) || '1/6 bbl',
+    price: Number(k.price) > 0 ? Math.round(Number(k.price) * 100) / 100 : 0, qty: Math.max(1, Math.min(4, Math.round(Number(k.qty) || 1))) }; }).filter(function (k) { return k.beer; });
+  if (!kegs.length) throw new Error('Tick at least one keg.');
+  var n = kegs.reduce(function (a, k) { return a + k.qty; }, 0), subject = 'Hunky Dory Raleigh keg order';
+  var lines = kegs.map(function (k) { return '- ' + k.qty + ' x ' + (k.brewery && pkKey_(k.brewery) !== pkKey_(s.name) ? k.brewery + ' ' : '') + k.beer + ', ' + k.size + (k.price ? ' ($' + k.price.toFixed(2).replace(/\.00$/, '') + ')' : ''); }).join('\n');
+  var body = String(req.body || '').replace(/\r/g, '').trim().slice(0, 3000) ||
+    'Hi ' + (s.rep || 'there') + ',\n\nWe\'d like to order ' + (n === 1 ? 'this keg' : 'these kegs') + ' for our next delivery:\n\n' + lines +
+    '\n\nThanks!\n' + (clean_(who) || 'Hunky Dory') + '\nHunky Dory Raleigh\n1101 East Whitaker Mill Rd, Suite 114, Raleigh';
+  var cc = test ? '' : String(props.getProperty('BEER_ORDER_CC') || RL.cc);
+  var draft = { to: test || s.to, cc: cc, subject: subject, body: body, supplier: s.name, test: !!test };
+  if (!req.send) return { ok: true, draft: draft };
+  var prev = boWeekLog_().sent[pkKey_(s.name)];
+  if (prev && !req.again && !test) return { ok: false, error: 'Already sent ' + s.name + ' an order this week (' + Utilities.formatDate(new Date(prev.ts), 'America/New_York', 'EEE h:mm a') + ' by ' + prev.who + ').', again: true };
+  if (MailApp.getRemainingDailyQuota() < 1) throw new Error('Not enough email left for today');
+  var opts = { name: 'Hunky Dory Raleigh' }; if (cc) opts.cc = cc;
+  GmailApp.sendEmail(draft.to, subject + (test ? ' [TEST for ' + s.to + ']' : ''), body, opts);
+  var added = [];
+  if (!test) added = boApply_({ kegs: kegs.map(function (k) { return { beer: k.beer, brewery: k.brewery || s.name, size: k.size, qty: k.qty, cost: k.price, deposit: 0, note: '' }; }), cancel: [], delivery: '' },
+    { name: s.name }, 'bo' + Utilities.getUuid().replace(/-/g, ''), new Date());
+  logEntry_({ task: 'beerorder', summary: (test ? 'TEST order email for ' : 'Ordered from ') + s.name + ': ' + kegs.map(function (k) { return k.qty + ' x ' + k.beer; }).join(', '),
+    data: { supplier: s.name, to: draft.to, kegs: kegs, test: !!test, added: added } }, who);
+  return { ok: true, sent: true, draft: draft, added: added };
+}
+/** Managers only. Bell is done ordering for this week (or skips it). undo puts the Today row back. */
+function beerOrderDone_(req, who) {
+  logEntry_({ task: 'beerorderdone', summary: req.undo ? 'Beer order reopened for this week' : req.skip ? 'Skipped the beer order this week' : 'Done ordering beer this week', data: { skip: !!req.skip, undo: !!req.undo } }, who);
+  return boWeekLog_().done;
+}
+
 /** Prompt for drink (cans) or snack delivery invoices. Returns {supplier, invoice, items:[{product,brand,type,qty,unit}]}. */
 function itemsPrompt_(mode) {
   var snacks = mode === 'snacks';
@@ -761,7 +1019,7 @@ function logEntry_(req, who) {
   var task = clean_(req.task), summary = clean_(req.summary);
   var d = req.data || {};
   if (['opening', 'closing', 'cash', 'dropoff', 'request', 'note', 'issue', 'record', 'receive',
-       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv', 'beerreq', 'noteclear', 'pickupmail'].indexOf(task) < 0) throw new Error('Unknown task');
+       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv', 'beerreq', 'noteclear', 'pickupmail', 'beerorder', 'beerorderdone'].indexOf(task) < 0) throw new Error('Unknown task');
   if (!who) throw new Error('Missing name');
 
   var lock = LockService.getScriptLock();

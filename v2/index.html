@@ -619,7 +619,7 @@ function render(){
 }
 function ipad(){
  const n=needs().length,b=bell().length;
- const main=S.tab==='req'?reqFlow():({today,find,records,customers,bar,shop,recv,help,arecv,labels:lbPage,oc:()=>window.__hdLive?ocPage():today(),rq:()=>window.__hdLive?rqPage():today(),dp:()=>window.__hdLive?dpPage():today(),ar:()=>window.__hdLive?arPage():today(),ub:()=>window.__hdLive?(S.ubf?ubPage():records()):today(),um:()=>window.__hdLive?(S.umf?umPage():records()):today(),tc:()=>window.__hdLive?tcPage():today(),sup:()=>window.__hdLive?supPage():today(),trove:()=>window.__hdLive?trovePage():today(),dropoffs:()=>window.__hdLive?dropoffsPage():today(),requests:()=>window.__hdLive?requestsPage():today()}[S.tab]||today)();
+ const main=S.tab==='req'?reqFlow():({today,find,records,customers,bar,shop,recv,help,arecv,labels:lbPage,oc:()=>window.__hdLive?ocPage():today(),rq:()=>window.__hdLive?rqPage():today(),dp:()=>window.__hdLive?dpPage():today(),ar:()=>window.__hdLive?arPage():today(),ub:()=>window.__hdLive?(S.ubf?ubPage():records()):today(),um:()=>window.__hdLive?(S.umf?umPage():records()):today(),tc:()=>window.__hdLive?tcPage():today(),bo:()=>window.__hdLive?boPage():today(),sup:()=>window.__hdLive?supPage():today(),trove:()=>window.__hdLive?trovePage():today(),dropoffs:()=>window.__hdLive?dropoffsPage():today(),requests:()=>window.__hdLive?requestsPage():today()}[S.tab]||today)();
  return `<div class="app"><nav class="rail" aria-label="Main">
  <div class="logo"><div class="hd">HD</div><div class="lbl ab" style="font-size:17px;line-height:1.05;color:#F6F6F5">Back<br>stage</div></div>
  ${NAV.map(([k,l])=>`<button class="nav" data-a="go" data-v="${k}" ${(S.tab===k||(k==='records'&&((['ub','um','ar'].includes(S.tab)&&!(S.tab==='ub'&&S.ubf&&S.ubf.drop))||(S.tab==='recv'&&S.rvFrom==='records')))||(k==='bar'&&S.tab==='recv'&&S.rvFrom!=='records')||(k==='requests'&&S.tab==='rq')||(k==='dropoffs'&&(S.tab==='dp'||(S.tab==='ub'&&S.ubf&&S.ubf.drop))))?'aria-current="page"':''} aria-label="${l}">${ic(k==='records'?'plus':k==='dropoffs'?'box':k==='requests'?'msg':k==='customers'?'cust':k)}<span class="lbl">${l}</span>${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='dropoffs'&&isMgr()&&dpNeed()?`<span class="n">${nf(dpNeed())}</span>`:''}${k==='requests'&&isMgr()&&rqNew()?`<span class="n">${nf(rqNew())}</span>`:''}${k==='records'&&isMgr()&&WAITB().length?`<span class="n g">${nf(WAITB().length)}</span>`:''}</button>`).join('')}
@@ -2410,12 +2410,89 @@ A.exscan=async()=>{const i=document.getElementById('exsc'),code=String(i&&i.valu
  toast('Not on an invoice. Opening the add screen.');A.ubulk({dataset:{k:'New',f:'Vinyl'}});const e=document.getElementById('ubbc');if(e){e.value=code;A.ubscan()}};
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target)return;if(e.target.id==='exsc'){e.preventDefault();A.exscan()}});
 {const _rs=render;render=function(){const r=_rs.apply(this,arguments);const w=document.getElementById('sbwho');if(w&&S.person)w.value=S.person;return r}}
+/* ---- 10. Beer order day (Bell): the reps' availability lists, rep by rep, with Backstage's picks. Bell ticks kegs and taps Send per rep. ---- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.bog{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}@media(max-width:900px){.bog{grid-template-columns:minmax(0,1fr)}}
+.bonav{display:flex;flex-direction:column;gap:8px}.bonav button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:10px 14px;border-radius:14px;border:1px solid var(--bd);background:#fff;font:inherit;color:var(--ink);cursor:pointer}
+.bonav button b{font-size:16px}.bonav button small{font-size:13px;color:var(--mut)}.bonav button[aria-current=true]{background:#141414;border-color:#141414;color:#fff}.bonav button[aria-current=true] small{color:#C9C9C6}.bonav button.sent small{color:var(--ok)}.bonav button[aria-current=true].sent small{color:#9FD8B9}
+.bohave{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.bohave span{border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;background:#fff;border:1px solid var(--bd)}.bohave .w{background:var(--warnbg);border-color:var(--warnbg);color:var(--warn)}.bohave .k{background:var(--okbg);border-color:var(--okbg);color:var(--ok)}
+.boh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:14px 16px}.boh h2{font-size:19px;font-weight:800}.boh small{color:var(--mut);font-size:14px}
+.bor{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}.bor.on{background:var(--orbg)}
+.bot{width:40px;height:40px;border-radius:10px;border:2px solid #141414;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}.bor.on .bot{background:var(--or);border-color:var(--or)}
+.bor b{font-size:16px}.bor .s{display:block;font-size:13px;color:var(--mut)}.bor .pk{color:var(--or2);font-weight:800}.bopr{font-weight:800;font-size:16px;white-space:nowrap}
+.boq{display:flex;align-items:center;gap:6px}.boq button{width:36px;height:36px;border-radius:10px;border:1.5px solid #141414;background:#fff;font-size:20px;font-weight:700;padding:0}.boq b{min-width:18px;text-align:center}
+.bomail{padding:14px 16px;border-top:1px solid var(--line);background:#FAFAF8;display:flex;flex-direction:column;gap:10px}.bomail textarea{width:100%;min-height:170px;border:1px solid var(--bd);border-radius:12px;background:#fff;font-size:15px;line-height:1.45}
+.bowarn{margin:0;font-size:14px;color:var(--warn);background:var(--warnbg);border-radius:10px;padding:8px 10px}.bomail .x{justify-content:flex-end}
+.bodone{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;background:var(--okbg);color:var(--ok);margin:0 0 14px}.bodone b{font-size:17px}
+</style>`);
+const boDue=()=>isBell()&&S.bost&&!S.bost.test&&S.bost.today===S.bost.day&&!S.bost.done;
+async function loadBoState(){if(!isMgr())return;try{const j=await api('beerstate');S.bost=j.state||null}catch(e){}}
+{const _n=needs;needs=function(){const L=_n();if(boDue()){const b=S.bost;L.unshift({at:S.now,tone:'or',ic:'keg',t:'Order beer for next week',s:`${b.lists?nf(b.lists)+' rep list'+(b.lists===1?'':'s')+' this week':'No rep lists read yet'}${b.sent?' · sent to '+nf(b.sent):''}`,b:'Order beer',a:'bogo'})}return L}}
+{const _b=bar;bar=function(){const h=_b();if(!window.__hdLive||!isMgr())return h;return h.replace('</header>',`</header><section class="card boh" style="margin-bottom:14px"><span><b style="font-size:17px">Order beer</b><small style="display:block">The reps' lists from the store inbox, rep by rep</small></span><button class="btn p gl" data-a="bogo">${ic('keg',18)}Order beer</button></section>`)}}
+A.bogo=()=>{S.tab='bo';if(!S.bo||Date.now()-(S.boat||0)>60000)loadBo(false);render();scrollTo(0,0)};
+async function loadBo(refresh){S.boerr='';S.boload=1;if(S.tab==='bo')render();
+ try{const j=await api('beerboard',refresh?{refresh:true}:{});const b=j.board;S.bo=b;S.boat=Date.now();S.botk=S.botk||{};S.boedit=S.boedit||{};
+  for(const l of b.lists){if(!S.botk[l.supplier]){const t={};if(!l.sent)l.kegs.filter(k=>k.pick).forEach(k=>t[k.i]=1);S.botk[l.supplier]=t}}
+  if(!S.bosel||!b.lists.some(l=>l.supplier===S.bosel)){const f=b.lists.find(l=>l.kegs.some(k=>k.pick)&&!l.sent)||b.lists[0];S.bosel=f?f.supplier:''}
+  S.bost=Object.assign({},S.bost||{},{done:b.done,day:b.day,today:b.today,test:b.test})}
+ catch(e){S.boerr=e.message||'Couldn’t load the reps’ lists. Check the wifi.'}S.boload=0;if(S.tab==='bo')render()}
+const boL=()=>(S.bo&&S.bo.lists||[]).find(l=>l.supplier===S.bosel);
+const boPicked=l=>{const t=S.botk[l.supplier]||{};return l.kegs.filter(k=>t[k.i]).map(k=>Object.assign({},k,{qty:t[k.i]}))};
+const boTot=l=>boPicked(l).reduce((a,k)=>a+(k.price||0)*k.qty,0);
+const boDate=iso=>new Date(iso).toLocaleDateString('en-US',{weekday:'short',month:'numeric',day:'numeric'});
+const boMoney=n=>'$'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,'');
+function boBody(l){const P=boPicked(l),n=P.reduce((a,k)=>a+k.qty,0),sup=String(l.supplier).toLowerCase();
+ return `Hi ${l.rep||'there'},\n\nWe'd like to order ${n===1?'this keg':'these kegs'} for our next delivery:\n\n${P.map(k=>`- ${k.qty} x ${k.brewery&&!sup.includes(String(k.brewery).toLowerCase().split(' ')[0])?k.brewery+' ':''}${k.beer}, ${k.size}${k.price?' ('+boMoney(k.price)+')':''}`).join('\n')}\n\nThanks!\n${S.person||'Bell'}\nHunky Dory Raleigh\n1101 East Whitaker Mill Rd, Suite 114, Raleigh`}
+function boPage(){const b=S.bo,me=isBell()||mgr();
+ const right=`${b&&!b.done?`<button class="btn" data-a="bodone" data-v="skip">Skip this week</button><button class="btn p" data-a="bodone" data-v="done">Done ordering</button>`:''}`;
+ let h=header('Order beer',b?`Rep lists from the last 8 days · ★ = Backstage's pick${b.test?' · TEST MODE: emails go only to the test inbox':''}`:'The reps’ lists from the store inbox',right,['go','today']);
+ if(!me)return h+'<p class="empty card">Only Bell and managers order beer.</p>';
+ if(!b)return h+`<section class="card"><p class="empty">${S.boerr?esc(S.boerr)+' <button class="lnk" data-a="boreload">Try again</button>':'Loading the reps’ lists and this week’s picks…'}</p></section>`;
+ const hv=b.have,sent=b.lists.filter(l=>l.sent);
+ h+=`${b.done?`<div class="bodone"><span style="flex:1"><b>${b.done.skip?'Skipped this week':'Done ordering this week'}</b><small style="display:block">${esc(b.done.who)} · ${boDate(b.done.ts)}${sent.length?' · sent to '+sent.map(l=>esc(l.supplier)).join(', '):''}</small></span><button class="btn" data-a="bodone" data-v="undo">Reopen</button></div>`:''}
+ <div class="bohave"><span>On tap ${nf(hv.onTap)}</span><span class="${hv.onDeck<3?'w':''}">On deck ${nf(hv.onDeck)}</span><span>Expected ${nf(hv.ordered)}</span><span class="${hv.ipa?'k':'w'}">${hv.ipa?'✓ IPA':'No IPA coming'}</span><span class="${hv.lager?'k':'w'}">${hv.lager?'✓ Lager':'No lager coming'}</span></div>
+ ${b.note?`<p class="bowarn" style="margin-bottom:12px">${esc(b.note)} <button class="lnk" data-a="boreload" data-v="1">Try again</button></p>`:''}`;
+ if(!b.lists.length)return h+'<section class="card"><p class="empty">No rep lists in the store inbox from the last 8 days yet. They show up here within an hour of landing.</p></section>';
+ const l=boL()||b.lists[0],t=S.botk[l.supplier]||{},P=boPicked(l),tot=boTot(l),low=l.minimum&&P.length&&tot<l.minimum;
+ const nav=b.lists.map(x=>{const np=x.kegs.filter(k=>k.pick).length,nt=boPicked(x).length;return `<button data-a="bosel" data-v="${esc(x.supplier)}" aria-current="${x.supplier===l.supplier}" class="${x.sent?'sent':''}"><b>${esc(x.supplier)}${x.rep?' · '+esc(x.rep):''}</b><small>${x.sent?'✓ Sent '+boDate(x.sent.ts)+' by '+esc(x.sent.who):`${np?'★ '+nf(np)+' pick'+(np===1?'':'s')+' · ':''}${nf(x.kegs.length)} kegs${nt?' · '+nf(nt)+' ticked':''}`}</small></button>`}).join('');
+ const rows=l.kegs.map(k=>{const q=t[k.i]||0;return `<div class="bor ${q?'on':''}"><button class="bot" data-a="botick" data-i="${k.i}" aria-pressed="${!!q}" aria-label="${q?'Untick':'Tick'} ${esc(k.beer)}">${q?ic('check',22,3):''}</button>
+  <span><b>${k.pick?'<span class="pk">★ </span>':''}${esc(k.beer)}</b><span class="s">${[k.brewery,k.style,k.abv?k.abv+'%':'',k.size].filter(Boolean).map(esc).join(' · ')}${k.note?' · '+esc(k.note):''}</span>${k.why?`<span class="s" style="color:var(--ink)">${esc(k.why)}</span>`:''}</span>
+  ${q?`<span class="boq"><button data-a="boqty" data-i="${k.i}" data-v="-1" aria-label="One fewer">−</button><b>${q}</b><button data-a="boqty" data-i="${k.i}" data-v="1" aria-label="One more">+</button></span>`:'<span></span>'}<span class="bopr">${k.price?boMoney(k.price):'no price'}</span></div>`}).join('');
+ const terms=[l.orderBy?'Order by '+l.orderBy:'',l.delivery?'Delivery '+l.delivery:'',l.minimum?boMoney(l.minimum)+' minimum':''].filter(Boolean).join(' · ');
+ const body=S.boedit[l.supplier]!=null?S.boedit[l.supplier]:(P.length?boBody(l):'');
+ return h+`<div class="bog"><nav class="bonav" aria-label="Reps">${nav}</nav><section class="card">
+ <div class="boh"><h2>${esc(l.supplier)} · list from ${boDate(l.received)}</h2><small>${esc(terms||l.cadence||'')}</small></div>
+ ${l.cadence&&terms?`<p class="why" style="padding:0 16px 10px">${esc(l.cadence)}</p>`:''}
+ ${rows}
+ <div class="bomail">${P.length?`<p class="why">To ${esc(b.test?'the test inbox':l.to||'no email on file')} · cc Adam · from the store inbox${tot?` · kegs ${boMoney(tot)} before deposits`:''}</p>
+  <label class="f" style="width:100%">Order email<textarea id="bobody" data-sup="${esc(l.supplier)}">${esc(body)}</textarea></label>
+  ${low?`<p class="bowarn">${esc(l.supplier)} has a ${boMoney(l.minimum)} minimum. This order is ${boMoney(tot)}. Tick another keg or it may not ship.</p>`:''}
+  ${l.sent?`<p class="bowarn">Already sent ${esc(l.supplier)} an order ${boDate(l.sent.ts)}. Sending again sends a second order.</p>`:''}
+  <div class="x">${S.boedit[l.supplier]!=null?'<button class="btn" data-a="boreset">Undo my edits</button>':''}<button class="btn p" data-a="bosend" ${l.to||b.test?'':'disabled'}>Send to ${esc(l.rep||l.supplier)}</button></div>`
+  :`<p class="why">Tick the kegs to order from ${esc(l.supplier)}. Nothing is emailed until you tap Send.</p>`}</div></section></div>`}
+A.boreload=b=>loadBo(!!(b&&b.dataset.v));
+A.bosel=b=>{S.bosel=b.dataset.v;render()};
+A.botick=b=>{const l=boL();if(!l)return;const t=S.botk[l.supplier]||(S.botk[l.supplier]={}),i=b.dataset.i;if(t[i])delete t[i];else t[i]=1;render()};
+A.boqty=b=>{const l=boL();if(!l)return;const t=S.botk[l.supplier],i=b.dataset.i;t[i]=Math.max(1,Math.min(4,(t[i]||1)+(+b.dataset.v)));render()};
+A.boreset=()=>{const l=boL();if(l)delete S.boedit[l.supplier];render()};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='bobody')S.boedit[e.target.dataset.sup]=e.target.value});
+A.bosend=b=>{const l=boL();if(!l)return;const P=boPicked(l);if(!P.length){toast('Tick at least one keg.');return}
+ const body=(S.boedit[l.supplier]!=null?S.boedit[l.supplier]:boBody(l)).trim();if(!body){toast('The email is empty.');return}
+ modal(`<h2>Send this order to ${esc(l.supplier)}?</h2><dl class="dl"><dt>From</dt><dd>Store inbox</dd><dt>To</dt><dd>${esc(S.bo.test?'Test inbox only':l.to)}</dd>${S.bo.test?'':'<dt>CC</dt><dd>Adam</dd>'}<dt>Kegs</dt><dd>${P.map(k=>k.qty+' × '+esc(k.beer)).join(', ')}</dd></dl><div class="mailb">${esc(body)}</div><p class="why" style="margin-top:8px">The kegs show as Expected on the Bar once it's sent.</p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="bosendok">Send order</button></div>`)};
+A.bosendok=async b=>{const l=boL();if(!l)return;const P=boPicked(l),body=(S.boedit[l.supplier]!=null?S.boedit[l.supplier]:boBody(l)).trim();b.disabled=true;b.textContent='Sending…';
+ const go=again=>api('beerordermail',{supplier:l.supplier,kegs:P.map(k=>({beer:k.beer,brewery:k.brewery,size:k.size,price:k.price,qty:k.qty})),body,send:true,again});
+ try{const j=await go(!!l.sent);close();l.sent={ts:new Date().toISOString(),who:S.person||'',n:P.length};delete S.boedit[l.supplier];S.botk[l.supplier]={};
+  if(S.bost)S.bost.sent=(S.bost.sent||0)+1;const nx=S.bo.lists.find(x=>!x.sent&&boPicked(x).length);if(nx)S.bosel=nx.supplier;render();loadKegs(true);
+  toast(`<b>Order sent</b> to ${esc(l.supplier)}${j&&j.draft&&j.draft.test?' (test inbox)':''}.${nx?' Next: '+esc(nx.supplier)+'.':''}`)}
+ catch(e){b.disabled=false;b.textContent='Send order';toast(esc(e.message||'Couldn’t send. Check the wifi and try again.'))}};
+A.bodone=async b=>{const v=b.dataset.v;b.disabled=true;try{const j=await api('beerorderdone',{skip:v==='skip',undo:v==='undo'});if(S.bo)S.bo.done=j.done;S.bost=Object.assign({},S.bost||{},{done:j.done});render();
+ toast(v==='undo'?'Beer order is back on Today.':v==='skip'?'<b>Skipped</b> this week. It’s off Today.':'<b>Done</b> for this week. It’s off Today.')}catch(e){b.disabled=false;toast(esc(e.message||'Couldn’t save. Check the wifi.'))}};
 /* @@LIVE@@ */
 {const _t2=today;today=function(){const h=_t2();return h.replace('</header>','</header>'+dpBig())+dpFloat()}}
 window.__hdLive=1;
 /* =================== end LIVE FEATURES =================== */
 
-const _ld=loadKegs;loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove(),loadSup(),loadReqs(),loadDrops()]);loadPick();render()};
+const _ld=loadKegs;loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove(),loadSup(),loadReqs(),loadDrops(),loadBoState()]);loadPick();render()};
 A.reload=()=>loadKegs(false);
 A.signout=()=>signOut('');
 const _reset=A.reset;A.reset=()=>{_reset();if(localStorage.getItem(PINK))loadKegs(true)};
