@@ -1530,12 +1530,12 @@ function lbBars(s,cls){const b=lbCode128(s);let out='';for(let i=0;i<b.length;){
 /* Full-size label (2.25" x 1.25"), as it prints */
 function lbLabel(r){if(!r)return '<div class="plb blank"><span>No labels yet</span></div>';
  if(r.big)return `<div class="plb big"><div class="bt${r.big.length>3?'':' lg'}">${esc(r.big).replace(' ','<br>')}</div><div class="bb">${lbBars(r.code)}<div class="lc">${esc(r.code)}</div></div></div>`;
- return `<div class="plb"><div class="lh"><span>${esc(r.genre||'')}</span><b>${esc(lbMoney(r.price))}</b></div><div class="la">${esc(r.artist)}</div><div class="ll">${esc(r.title)}</div>${r.notes?`<div class="ln">${esc(r.notes)}</div>`:''}<div class="lsp"></div>${r.code?lbBars(r.code)+`<div class="lc">${esc(r.code)}</div>`:'<div class="lc">No barcode</div>'}</div>`}
+ return `<div class="plb"><div class="lh"><span>${esc(r.genre||'')}</span><b>${esc(lbMoney(r.price))}</b></div><div class="la">${esc(lbTidy(r.artist,1))}</div><div class="ll">${esc(lbTidy(r.title,0))}</div>${r.notes?`<div class="ln">${esc(r.notes)}</div>`:''}<div class="lsp"></div>${r.code?lbBars(r.code)+`<div class="lc">${esc(r.code)}</div>`:'<div class="lc">No barcode</div>'}</div>`}
 
 /* ---------- the page ---------- */
 function lbPage(){
  const L=lbSt(),q=lbQ(),n=q.length;
- const row=(r,i)=>`<button class="lbc on" data-a="lbcell" data-v="${i}" aria-label="Label ${i+1}: ${esc(r.big||r.artist)} ${esc(r.title)}. Tap to see or remove"><span class="lbct"><b>${esc(r.big||r.artist||r.title)}</b><small>${esc(r.big?'Register barcode':r.title)}</small></span><span class="lbcr"><em>${esc(lbMoney(r.price))}</em>${r.code?lbBars(r.code,'lbcb'):'<small>no barcode</small>'}</span></button>`;
+ const row=(r,i)=>`<button class="lbc on" data-a="lbcell" data-v="${i}" aria-label="Label ${i+1}: ${esc(r.big||r.artist)} ${esc(r.title)}. Tap to see or remove"><span class="lbct"><b>${esc(r.big||lbTidy(r.artist,1)||lbTidy(r.title,0))}</b><small>${esc(r.big?'Register barcode':lbTidy(r.title,0))}</small></span><span class="lbcr"><em>${esc(lbMoney(r.price))}</em>${r.code?lbBars(r.code,'lbcb'):'<small>no barcode</small>'}</span></button>`;
  const right=`<button class="btn" data-a="lbfind">+ Add a product</button>${n?`<button class="btn" data-a="lbwipe">Clear queue</button>`:''}`;
  return header('Print labels',`${n?n+' label'+(n===1?'':'s')+' waiting':'Nothing waiting'} · thermal roll, 2.25″ × 1.25″`,right)+
  `<div class="lbwrap"><section class="card lbleft"><div class="ch"><h2>Waiting to print</h2><span>Labels print in this order, one after another off the roll.</span></div>
@@ -1590,6 +1590,43 @@ function lbBarRects(code,x0,w,y0,h){/* Code 128 with a 10-module quiet zone each
  const DOT=72/203,bits=lbCode128(code),units=bits.length+20,u=Math.floor(w/DOT/units);let m=w/units,x=x0;if(u>=2){m=u*DOT;x=x0+(w-units*m)/2}
  const R=[];for(let i=0;i<bits.length;){if(bits[i]==='1'){let j=i;while(j<bits.length&&bits[j]==='1')j++;R.push([x+(i+10)*m,y0,(j-i)*m,h]);i=j}else i++}return R}
 /* Layout A, drawn once for both outputs (the PDF and the direct thermal print). Points, origin bottom-left, label 162 x 90 */
+/* lbTidy: ALL CAPS names from Square to title case, for labels only. Mixed case is left as typed. */
+var LB_KEEP={ABBA:1,'AC/DC':1,ELO:1,NOFX:1,INXS:1,SZA:1,JID:1,FKA:1,XCX:1,HAIM:1,UFO:1,TLC:1,MF:1,DOOM:1,ZZ:1,EP:1,LP:1,OST:1,USA:1,UK:1,TV:1,DJ:1,MTV:1,NPR:1,BBC:1,RSD:1,GNX:1,RTJ4:1,C418:1,HD:1,AKA:1,CD:1};
+var LB_FIX={'2PAC':'2Pac',DR:'Dr',MR:'Mr',MRS:'Mrs',ST:'St',SGT:'Sgt',JR:'Jr',SR:'Sr',VOL:'Vol',DJO:'Djo',NAS:'Nas'};
+var LB_SMALL=/^(a|an|the|and|of|in|on|at|to|for|or|by|vs|with|from|as|nor|but)$/;
+function lbTidyWord(w,first,last){
+ const m=w.match(/^([^A-Za-z0-9]*)(.*?)([^A-Za-z0-9!]*)$/),pre=m[1],core=m[2],post=m[3];if(!core)return w;
+ const U=core.toUpperCase(),bare=U.replace(/[.!]+$/,''),tail=U.slice(bare.length);
+ if(LB_KEEP[bare])return pre+core+post;
+ if(bare==='VS')return pre+(first?'Vs':'vs')+tail+post;
+ if(LB_FIX[bare]!==undefined)return pre+LB_FIX[bare]+tail+post;
+ if(/^([A-Z]\.)+[A-Z]?\.?$/.test(U)&&U.length>2)return pre+core+post;            /* R.E.M., L.A., B.I.G., O.S.T. */
+ if(/^(?=[IVX])(X{0,3})(IX|IV|V?I{0,3})$/.test(bare)&&bare!=='I'||bare==='XXV')return pre+core+post; /* II, IV, VI, XXV */
+ if(/^[B-DF-HJ-NP-TV-XZ&]{2,4}!?$/.test(bare))return pre+core+post;               /* no vowels: HK, NFR!, X&Y */
+ if(/^\d+(ST|ND|RD|TH|S|OZ)$/.test(U))return pre+core.toLowerCase()+post;                 /* 20th, 52nd, 40oz */
+ if(/^[A-Z]+\d|^\d+[A-Z]/.test(U))return pre+core+post;                                  /* RTJ4, C418, 7L */
+ const cap=s=>s.replace(/^(\d*)(\D?)(.*)$/,(x,d,c,r)=>d+c.toUpperCase()+r.toLowerCase());
+ let o=U.split(/(-|\/|\.{2,})/).map(p=>{if(/^(-|\/|\.{2,})$/.test(p))return p;
+  if(/^MC[A-Z]{2,}/.test(p))return 'Mc'+cap(p.slice(2));
+  if(/^O'[A-Z]{2,}/.test(p))return "O'"+cap(p.slice(2));
+  return cap(p)}).join('');
+ if(!first&&!last&&LB_SMALL.test(o.toLowerCase())&&!/:/.test(post))o=o.toLowerCase();
+ return pre+o+post}
+function lbTidyText(s){const W=s.split(/(\s+)/);const idx=W.map((w,i)=>/\S/.test(w)?i:-1).filter(i=>i>=0);
+ return W.map((w,i)=>{if(!/\S/.test(w))return w;const k=idx.indexOf(i),prev=k>0?W[idx[k-1]]:'';
+  return lbTidyWord(w,k===0||/[:\/(\-–]$/.test(prev)||/^[(\[]/.test(w),k===idx.length-1)}).join('')}
+function lbFlip(s){const m=s.match(/^([^,\s][^,]*?),([^,\s][^,]*)$/);if(!m)return s;          /* LAST,FIRST (no space after the comma) */
+ const last=m[1].trim(),rest=m[2].trim(),j=rest.match(/^(.+?)\s+(&|AND|WITH)\s+(.+)$/i);
+ if(last.split(/\s+/).length>3)return s;
+ return j?j[1]+' '+last+' '+j[2]+' '+j[3]:rest+' '+last}
+function lbTidy(s,artist){s=String(s||'');if(!s||/[a-z]/.test(s)||!/[A-Z]{2}/.test(s))return s;
+ let t=s.replace(/\s+/g,' ').trim();if(artist)t=t.replace(/\s*:$/,'');
+ if(artist&&/^[A-Z]{1,3}$/.test(t)&&!LB_FIX[t])return t;                                  /* one short word: HKE, could be either */
+ const th=t.match(/^(.+), THE$/);if(th)t='THE '+th[1];
+ if(artist)t=t.split(/\s+(&|\/)\s+/).map(p=>p==='&'||p==='/'?p:lbFlip(p)).join(' ').replace(/ (&|\/) /g,' $1 ');
+ else t=t.split(' / ').map(p=>lbFlip(p)).join(' / ');
+ t=t.replace(/\( /g,'(').replace(/ \)/g,')');
+ return lbTidyText(t)}
 function lbLabelDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T;
  const C=(y,font,fz,str,Tc)=>{const w=lbTw(str,font==='F2'?'bold':'',fz)+(Tc||0)*Math.max(0,String(str).length-1);T(W/2-w/2,y,font,fz,str,Tc)};
  if(test){B.box(1.5,1.5,W-3,H-3);C(H-12,'F2',6,'TOP OF LABEL',.6);C(H/2-6,'F2',18,'TEST');return}
@@ -1600,13 +1637,13 @@ function lbLabelDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T
  if(pr)T(W-PX-pw,top-15*.74,'F2',15,pr);
  const genre=String(r.genre||'').toUpperCase();if(genre)T(PX,top-2.25-6.4*.74,'F2',6.4,lbFit(genre,'bold',6.4,IW-pw-8),.38);
  /* artist and title: biggest sizes that fit above the barcode. A full title (wrapped to 2 lines) wins over a big artist; notes always show */
- const A=String(r.artist||''),Ti=String(r.title||''),floor=PT+6.5+19.5+2.5,y0=top-15-1.5;
+ const A=lbTidy(r.artist,1),Ti=lbTidy(r.title,0),floor=PT+6.5+19.5+2.5,y0=top-15-1.5;
  const aOpts=[12.5,11.5,10.5,9.75,9,8.25].filter(z=>lbTw(A,'bold',z)<=IW).map(z=>({z,L:[A]})).concat([{z:8.5,L:lbWrap2(A,'bold',8.5,IW)}]);
  const tOpt=(z,two)=>({z,L:two?lbWrap2(Ti,'bold',z,IW):[lbFit(Ti,'bold',z,IW)]});
- const tOpts=[tOpt(9,1),tOpt(7.9,1),tOpt(9,0),tOpt(7.9,0)];
+ const tOpts=[9,7.9].filter(z=>lbTw(Ti,'bold',z)<=IW).map(z=>({z,L:[Ti]})).concat([tOpt(9,1),tOpt(7.9,1),tOpt(9,0),tOpt(7.9,0)]); /* one line, smaller if needed, before wrapping */
  const plan=(a,t)=>{const P=[];let y=y0-a.z*.78;a.L.forEach((ln,i)=>{if(i)y-=a.z*1.05;P.push([y,a.z,ln])});y-=t.z*1.1;t.L.forEach((ln,i)=>{if(i)y-=t.z*1.1;P.push([y,t.z,ln])});let lz=t.z;if(r.notes){y-=7.2;P.push([y,6,lbFit(r.notes,'bold',6,IW)]);lz=6}return {P,ok:y-lz*.22>=floor}};
  let best=null;for(const t of tOpts){for(const a of aOpts){const q=plan(a,t);if(q.ok){best=q;break}}if(best)break}
- if(!best)best=plan(aOpts[aOpts.length-1],tOpts[3]);
+ if(!best)best=plan(aOpts[aOpts.length-1],tOpts[tOpts.length-1]);
  best.P.forEach(([y,z,ln])=>T(PX,y,'F2',z,ln));
  if(r.code){B.bars(lbBarRects(r.code,PX,IW,PT+6.5,19.5));C(PT+.8,'F2',5.25,r.code,.42)}else C(PT+.8,'F2',5.25,'NO BARCODE')}
 function lbStream(r,test,cal){const W=162,H=90,f=n=>(Math.round(n*1000)/1000).toString();let o='';
