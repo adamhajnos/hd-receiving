@@ -238,8 +238,8 @@ label.f textarea{padding:12px 14px;min-height:80px}
 .lbprev .plb{zoom:1.6}
 .plb .lh{display:flex;justify-content:space-between;align-items:flex-start;gap:.06in;flex:none}.plb .lh span{font-size:6.4pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding-top:.03in;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plb .lh b{flex:none;font-size:15pt;font-weight:800;line-height:1}
 .plb .la{flex:none;font-size:9.75pt;font-weight:800;line-height:1.05;margin-top:.02in;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.plb .ll{flex:none;font-size:7.9pt;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plb .ln{flex:none;font-size:6pt;font-style:italic;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plb .lsp{flex:1}.plb .lbars{width:100%;height:.27in;fill:#000;display:block;flex:none}.plb .lc{flex:none;font-size:5.25pt;letter-spacing:.08em;text-align:center;line-height:1.1}
+.plb .ll{flex:none;font-size:7.9pt;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plb .ln{flex:none;font-size:6pt;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plb .lsp{flex:1}.plb .lbars{width:100%;height:.27in;fill:#000;display:block;flex:none}.plb .lc{flex:none;font-size:5.25pt;font-weight:700;letter-spacing:.08em;text-align:center;line-height:1.1}
 .plb.big{justify-content:space-between}.plb.big .bt{font-size:19.5pt;font-weight:900;line-height:.95;text-transform:uppercase;text-align:center}.plb.big .bt.lg{font-size:30pt}.plb.big .lbars{height:.48in}.plb.big .lc{font-size:5.6pt;letter-spacing:.1em}
 .plb.blank{align-items:center;justify-content:center;color:#999;font-size:14px;border:1px dashed #ccc;box-shadow:none}
 .ocr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}.ocr:first-child{border-top:0}.ocr .oct{display:flex;flex-direction:column;gap:8px}.ocr .oct b{font-size:17px}.ocr.done .oct b{color:var(--ok)}.ocr.cant{background:var(--warnbg)}.ocb{display:flex;gap:8px}.ocb .btn[aria-pressed=true]:not(.p){background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -1592,18 +1592,18 @@ function lbBarRects(code,x0,w,y0,h){/* Code 128 with a 10-module quiet zone each
 /* Layout A, drawn once for both outputs (the PDF and the direct thermal print). Points, origin bottom-left, label 162 x 90 */
 function lbLabelDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T;
  const C=(y,font,fz,str,Tc)=>{const w=lbTw(str,font==='F2'?'bold':'',fz)+(Tc||0)*Math.max(0,String(str).length-1);T(W/2-w/2,y,font,fz,str,Tc)};
- if(test){B.box(1.5,1.5,W-3,H-3);C(H-12,'F1',6,'TOP OF LABEL',.6);C(H/2-6,'F2',18,'TEST');return}
+ if(test){B.box(1.5,1.5,W-3,H-3);C(H-12,'F2',6,'TOP OF LABEL',.6);C(H/2-6,'F2',18,'TEST');return}
  if(!r)return;
  if(r.big){const lines=String(r.big).split(' '),fs=r.big.length>3?19.5:30,lh=fs*.95;let y=H-PT-fs*.76;lines.forEach(l=>{C(y,'F2',fs,l.toUpperCase());y-=lh});
-  B.bars(lbBarRects(r.code,PX-2,IW+4,PT+7,34.5));C(PT+1,'F1',5.6,r.code,.5);return}
+  B.bars(lbBarRects(r.code,PX-2,IW+4,PT+7,34.5));C(PT+1,'F2',5.6,r.code,.5);return}
  const pr=lbMoney(r.price),top=H-PT,pw=pr?lbTw(pr,'bold',15):0;
  if(pr)T(W-PX-pw,top-15*.74,'F2',15,pr);
  const genre=String(r.genre||'').toUpperCase();if(genre)T(PX,top-2.25-6.4*.74,'F2',6.4,lbFit(genre,'bold',6.4,IW-pw-8),.38);
  const afs=[9.75,9,8.25].find(z=>lbTw(r.artist,'bold',z)<=IW),al=afs?[String(r.artist||'')]:lbWrap2(r.artist,'bold',8.5,IW),az=afs||8.5;
  let y=top-15-1.5-az*.78;al.forEach((ln,i)=>{T(PX,y,'F2',az,ln);if(i<al.length-1)y-=az*1.05});
- y-=8.6;T(PX,y,'F1',7.9,lbFit(r.title,'',7.9,IW));
- if(r.notes){y-=7.2;T(PX,y,'F3',6,lbFit(r.notes,'italic',6,IW))}
- if(r.code){B.bars(lbBarRects(r.code,PX,IW,PT+6.5,19.5));C(PT+.8,'F1',5.25,r.code,.42)}else C(PT+.8,'F1',5.25,'NO BARCODE')}
+ y-=8.6;T(PX,y,'F2',7.9,lbFit(r.title,'bold',7.9,IW));
+ if(r.notes){y-=7.2;T(PX,y,'F2',6,lbFit(r.notes,'bold',6,IW))}
+ if(r.code){B.bars(lbBarRects(r.code,PX,IW,PT+6.5,19.5));C(PT+.8,'F2',5.25,r.code,.42)}else C(PT+.8,'F2',5.25,'NO BARCODE')}
 function lbStream(r,test,cal){const W=162,H=90,f=n=>(Math.round(n*1000)/1000).toString();let o='';
  o+=cal.r?'q -1 0 0 -1 '+W+' '+H+' cm\n':'q\n';const sc=cal.s/100;o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(H*(1-sc)-cal.y*72)+' cm\n';
  lbLabelDraw(r,test,{T:(x,y,font,size,str,Tc)=>{o+='BT /'+font+' '+f(size)+' Tf '+(Tc?f(Tc)+' Tc ':'')+'1 0 0 1 '+f(x)+' '+f(y)+' Tm ('+lbPe(str)+') Tj ET\n'},
@@ -1613,9 +1613,9 @@ function lbStream(r,test,cal){const W=162,H=90,f=n=>(Math.round(n*1000)/1000).to
 /* ---------- direct thermal printing: TSPL to the label printer, no print dialog ----------
    Jadens JD-268BT (203 dpi, TSPL). Chrome on a computer reaches it over a paired Bluetooth serial port (Web Serial).
    Each label is drawn at 203 dpi with lbDraw (same layout as the PDF) and sent as one TSPL BITMAP. Shared with the regular Backstage: hd.tspl */
-function lbTs(){return Object.assign({gap:3,inv:0,dark:8},lbLS('hd.tspl',{}))}
+function lbTs(){return Object.assign({gap:3,inv:0,dark:8,dx:13,dy:3},lbLS('hd.tspl',{}))}
 function lbCanvas(r,test){const TW=464,TH=254,k=203/72,cal=lbCal(),c=document.createElement('canvas');c.width=TW;c.height=TH;const x=c.getContext('2d');
- x.fillStyle='#fff';x.fillRect(0,0,TW,TH);x.fillStyle='#000';x.strokeStyle='#000';x.translate(cal.x*203,cal.y*203);const sc=cal.s/100;x.scale(sc,sc);
+ const ts=lbTs();x.fillStyle='#fff';x.fillRect(0,0,TW,TH);x.fillStyle='#000';x.strokeStyle='#000';x.translate(cal.x*203+(+ts.dx||0),cal.y*203+(+ts.dy||0));const sc=cal.s/100;x.scale(sc,sc);
  const X=v=>Math.round(v*k),Y=v=>Math.round((90-v)*k);
  lbLabelDraw(r,test,{T:(px,py,font,size,str,Tc)=>{x.font=(font==='F2'?'bold ':font==='F3'?'italic ':'')+(size*k)+'px Helvetica, Arial, sans-serif';try{x.letterSpacing=((Tc||0)*k)+'px'}catch(e){}x.fillText(String(str==null?'':str),px*k,(90-py)*k);try{x.letterSpacing='0px'}catch(e){}},
   bars:R=>{R.forEach(([bx,by,bw,bh])=>{const l=X(bx),rr=X(bx+bw),t=Y(by+bh),b=Y(by);x.fillRect(l,t,Math.max(1,rr-l),b-t)})},
@@ -1623,7 +1623,7 @@ function lbCanvas(r,test){const TW=464,TH=254,k=203/72,cal=lbCal(),c=document.cr
  return c}
 function lbBitmap(c,inv){/* 1 bit per dot, rows top to bottom. TSPL: a 0 bit prints black; inv flips it for printers that read it the other way */
  const TW=c.width,TH=c.height,d=c.getContext('2d').getImageData(0,0,TW,TH).data,wb=TW/8,out=new Uint8Array(wb*TH);
- for(let yy=0;yy<TH;yy++)for(let xb=0;xb<wb;xb++){let v=0;for(let b=0;b<8;b++){const i=(yy*TW+xb*8+b)*4,black=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)<140;if(inv?black:!black)v|=(0x80>>b)}out[yy*wb+xb]=v}
+ for(let yy=0;yy<TH;yy++)for(let xb=0;xb<wb;xb++){let v=0;for(let b=0;b<8;b++){const i=(yy*TW+xb*8+b)*4,black=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)<170;if(inv?black:!black)v|=(0x80>>b)}out[yy*wb+xb]=v}
  return out}
 function lbTspl(labels,test){const t=lbTs(),cal=lbCal(),enc=s=>new TextEncoder().encode(s),parts=[];
  parts.push(enc('SIZE 57 mm,32 mm\r\nGAP '+t.gap+' mm,0 mm\r\nDIRECTION '+(cal.r?0:1)+'\r\nREFERENCE 0,0\r\nDENSITY '+t.dark+'\r\nSPEED 3\r\nSET TEAR ON\r\n'));
