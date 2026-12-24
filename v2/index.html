@@ -238,7 +238,7 @@ label.f textarea{padding:12px 14px;min-height:80px}
 .lbprev .plb{zoom:1.6}
 .plb .lh{display:flex;justify-content:space-between;align-items:flex-start;gap:.06in;flex:none}.plb .lh span{font-size:6.4pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding-top:.03in;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plb .lh b{flex:none;font-size:15pt;font-weight:800;line-height:1}
 .plb .la{flex:none;font-size:9.75pt;font-weight:800;line-height:1.05;margin-top:.02in;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.plb .ll{flex:none;font-size:7.9pt;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plb .ln{flex:none;font-size:6pt;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plb .ll{flex:none;font-size:7.9pt;font-weight:700;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.plb .ln{flex:none;font-size:6pt;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plb .lsp{flex:1}.plb .lbars{width:100%;height:.27in;fill:#000;display:block;flex:none}.plb .lc{flex:none;font-size:5.25pt;font-weight:700;letter-spacing:.08em;text-align:center;line-height:1.1}
 .plb.big{justify-content:space-between}.plb.big .bt{font-size:19.5pt;font-weight:900;line-height:.95;text-transform:uppercase;text-align:center}.plb.big .bt.lg{font-size:30pt}.plb.big .lbars{height:.48in}.plb.big .lc{font-size:5.6pt;letter-spacing:.1em}
 .plb.blank{align-items:center;justify-content:center;color:#999;font-size:14px;border:1px dashed #ccc;box-shadow:none}
@@ -1599,10 +1599,15 @@ function lbLabelDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T
  const pr=lbMoney(r.price),top=H-PT,pw=pr?lbTw(pr,'bold',15):0;
  if(pr)T(W-PX-pw,top-15*.74,'F2',15,pr);
  const genre=String(r.genre||'').toUpperCase();if(genre)T(PX,top-2.25-6.4*.74,'F2',6.4,lbFit(genre,'bold',6.4,IW-pw-8),.38);
- const afs=[9.75,9,8.25].find(z=>lbTw(r.artist,'bold',z)<=IW),al=afs?[String(r.artist||'')]:lbWrap2(r.artist,'bold',8.5,IW),az=afs||8.5;
- let y=top-15-1.5-az*.78;al.forEach((ln,i)=>{T(PX,y,'F2',az,ln);if(i<al.length-1)y-=az*1.05});
- y-=8.6;T(PX,y,'F2',7.9,lbFit(r.title,'bold',7.9,IW));
- if(r.notes){y-=7.2;T(PX,y,'F2',6,lbFit(r.notes,'bold',6,IW))}
+ /* artist and title: biggest sizes that fit above the barcode. A full title (wrapped to 2 lines) wins over a big artist; notes always show */
+ const A=String(r.artist||''),Ti=String(r.title||''),floor=PT+6.5+19.5+2.5,y0=top-15-1.5;
+ const aOpts=[12.5,11.5,10.5,9.75,9,8.25].filter(z=>lbTw(A,'bold',z)<=IW).map(z=>({z,L:[A]})).concat([{z:8.5,L:lbWrap2(A,'bold',8.5,IW)}]);
+ const tOpt=(z,two)=>({z,L:two?lbWrap2(Ti,'bold',z,IW):[lbFit(Ti,'bold',z,IW)]});
+ const tOpts=[tOpt(9,1),tOpt(7.9,1),tOpt(9,0),tOpt(7.9,0)];
+ const plan=(a,t)=>{const P=[];let y=y0-a.z*.78;a.L.forEach((ln,i)=>{if(i)y-=a.z*1.05;P.push([y,a.z,ln])});y-=t.z*1.1;t.L.forEach((ln,i)=>{if(i)y-=t.z*1.1;P.push([y,t.z,ln])});let lz=t.z;if(r.notes){y-=7.2;P.push([y,6,lbFit(r.notes,'bold',6,IW)]);lz=6}return {P,ok:y-lz*.22>=floor}};
+ let best=null;for(const t of tOpts){for(const a of aOpts){const q=plan(a,t);if(q.ok){best=q;break}}if(best)break}
+ if(!best)best=plan(aOpts[aOpts.length-1],tOpts[3]);
+ best.P.forEach(([y,z,ln])=>T(PX,y,'F2',z,ln));
  if(r.code){B.bars(lbBarRects(r.code,PX,IW,PT+6.5,19.5));C(PT+.8,'F2',5.25,r.code,.42)}else C(PT+.8,'F2',5.25,'NO BARCODE')}
 function lbStream(r,test,cal){const W=162,H=90,f=n=>(Math.round(n*1000)/1000).toString();let o='';
  o+=cal.r?'q -1 0 0 -1 '+W+' '+H+' cm\n':'q\n';const sc=cal.s/100;o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(H*(1-sc)-cal.y*72)+' cm\n';
