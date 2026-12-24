@@ -1590,7 +1590,7 @@ function lbBarRects(code,x0,w,y0,h){/* Code 128 with a 10-module quiet zone each
  const DOT=72/203,bits=lbCode128(code),units=bits.length+20,u=Math.floor(w/DOT/units);let m=w/units,x=x0;if(u>=2){m=u*DOT;x=x0+(w-units*m)/2}
  const R=[];for(let i=0;i<bits.length;){if(bits[i]==='1'){let j=i;while(j<bits.length&&bits[j]==='1')j++;R.push([x+(i+10)*m,y0,(j-i)*m,h]);i=j}else i++}return R}
 /* Layout A, drawn once for both outputs (the PDF and the direct thermal print). Points, origin bottom-left, label 162 x 90 */
-function lbDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T;
+function lbLabelDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T;
  const C=(y,font,fz,str,Tc)=>{const w=lbTw(str,font==='F2'?'bold':'',fz)+(Tc||0)*Math.max(0,String(str).length-1);T(W/2-w/2,y,font,fz,str,Tc)};
  if(test){B.box(1.5,1.5,W-3,H-3);C(H-12,'F1',6,'TOP OF LABEL',.6);C(H/2-6,'F2',18,'TEST');return}
  if(!r)return;
@@ -1606,7 +1606,7 @@ function lbDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T;
  if(r.code){B.bars(lbBarRects(r.code,PX,IW,PT+6.5,19.5));C(PT+.8,'F1',5.25,r.code,.42)}else C(PT+.8,'F1',5.25,'NO BARCODE')}
 function lbStream(r,test,cal){const W=162,H=90,f=n=>(Math.round(n*1000)/1000).toString();let o='';
  o+=cal.r?'q -1 0 0 -1 '+W+' '+H+' cm\n':'q\n';const sc=cal.s/100;o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(H*(1-sc)-cal.y*72)+' cm\n';
- lbDraw(r,test,{T:(x,y,font,size,str,Tc)=>{o+='BT /'+font+' '+f(size)+' Tf '+(Tc?f(Tc)+' Tc ':'')+'1 0 0 1 '+f(x)+' '+f(y)+' Tm ('+lbPe(str)+') Tj ET\n'},
+ lbLabelDraw(r,test,{T:(x,y,font,size,str,Tc)=>{o+='BT /'+font+' '+f(size)+' Tf '+(Tc?f(Tc)+' Tc ':'')+'1 0 0 1 '+f(x)+' '+f(y)+' Tm ('+lbPe(str)+') Tj ET\n'},
   bars:R=>{R.forEach(q=>{o+=q.map(f).join(' ')+' re\n'});o+='f\n'},box:(x,y,w,h)=>{o+='0.75 w '+[x,y,w,h].map(f).join(' ')+' re S\n'}});
  return o+'Q\nQ\n'}
 
@@ -1617,7 +1617,7 @@ function lbTs(){return Object.assign({gap:3,inv:0,dark:8},lbLS('hd.tspl',{}))}
 function lbCanvas(r,test){const TW=464,TH=254,k=203/72,cal=lbCal(),c=document.createElement('canvas');c.width=TW;c.height=TH;const x=c.getContext('2d');
  x.fillStyle='#fff';x.fillRect(0,0,TW,TH);x.fillStyle='#000';x.strokeStyle='#000';x.translate(cal.x*203,cal.y*203);const sc=cal.s/100;x.scale(sc,sc);
  const X=v=>Math.round(v*k),Y=v=>Math.round((90-v)*k);
- lbDraw(r,test,{T:(px,py,font,size,str,Tc)=>{x.font=(font==='F2'?'bold ':font==='F3'?'italic ':'')+(size*k)+'px Helvetica, Arial, sans-serif';try{x.letterSpacing=((Tc||0)*k)+'px'}catch(e){}x.fillText(String(str==null?'':str),px*k,(90-py)*k);try{x.letterSpacing='0px'}catch(e){}},
+ lbLabelDraw(r,test,{T:(px,py,font,size,str,Tc)=>{x.font=(font==='F2'?'bold ':font==='F3'?'italic ':'')+(size*k)+'px Helvetica, Arial, sans-serif';try{x.letterSpacing=((Tc||0)*k)+'px'}catch(e){}x.fillText(String(str==null?'':str),px*k,(90-py)*k);try{x.letterSpacing='0px'}catch(e){}},
   bars:R=>{R.forEach(([bx,by,bw,bh])=>{const l=X(bx),rr=X(bx+bw),t=Y(by+bh),b=Y(by);x.fillRect(l,t,Math.max(1,rr-l),b-t)})},
   box:(bx,by,bw,bh)=>{x.lineWidth=2;x.strokeRect(X(bx),Y(by+bh),X(bx+bw)-X(bx),Y(by)-Y(by+bh))}});
  return c}
