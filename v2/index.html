@@ -1665,10 +1665,10 @@ async function lbDirect(test){const P=lbLp();if(P.busy)return;P.busy=true;P.err=
    done++;await lbSleep(1000)}
   try{P.w.releaseLock()}catch(e){}P.w=null;await lbTimeout(port.close(),4000).catch(()=>{});
   P.msg=test?'Test label sent.':`Printed ${done} label${done===1?'':'s'}.`;P.busy=false;if(!test)lbSt().printed=false;render()}
- catch(e){const left=n-done;fail(/stalled/.test(String(e&&e.message))?`The printer stopped answering after ${done} of ${n}. ${left} label${left===1?' is':'s are'} still in the queue. Turn the printer off and on, then tap Print again.`:'Couldn’t reach the printer: '+String(e&&e.message||e)+'. Turn it off and on, then tap Print again.')}}
+ catch(e){const left=n-done;fail(/stalled/.test(String(e&&e.message))?`The printer isn’t answering. Turn it off and on, and disconnect it from any phone, then tap Print again.${done?` ${done} printed;`:''} ${left} label${left===1?' is':'s are'} still in the queue.`:'Couldn’t reach the printer: '+String(e&&e.message||e)+'. Turn it off and on, then tap Print again.')}}
 addEventListener('pagehide',()=>{lbClosePort()});
 function lbDirectHTML(){if(!lbCanDirect())return '';const P=lbLp(),t=lbTs();
- return `<div class="box ${P.err?'lberr':'lbok'}"><b>Label printer (Bluetooth)</b><span>${esc(P.err||P.msg||(P.port?'Connected. Print sends straight to the printer.':'Tap Connect once and pick the Jadens. After that, Print just prints.'))}</span>
+ return `<div class="box ${P.err?'lberr':'lbok'}"><b>Label printer (Bluetooth)</b><span>${esc(P.err||P.msg||(P.port?'Printer picked. Print sends straight to it.':'Tap Connect once and pick the Jadens. After that, Print just prints.'))}</span>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="lpconnect">${P.port?'Change printer':'Connect label printer'}</button><button class="btn" data-a="lptest">Print test label</button></div>
  <details><summary>If labels come out wrong</summary>
  <div class="lbcalr"><span>Solid black or blank labels?</span><button class="btn ${t.inv?'p':''}" data-a="lpinv">Swap black and white: ${t.inv?'On':'Off'}</button></div>
@@ -1709,7 +1709,7 @@ A.lbwipe2=()=>{lbSet('hd.printq',[]);lbSt().printed=false;close();render();toast
 A.lbdone=()=>{lbSet('hd.printq',[]);lbSt().printed=false;render();toast('<b>Queue cleared.</b>')};
 A.lbmode=()=>{const L=lbSt();L.startMode=!L.startMode;render()};
 A.lbstart=b=>{lbSet('hd.printstart',+b.dataset.v);const L=lbSt();L.startMode=false;L.printed=false;render();toast(`Next print starts on sticker ${+b.dataset.v+1}.`)};
-A.lpconnect=async()=>{const P=lbLp();try{P.port=null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});P.err='';P.msg='Printer connected. Print now sends straight to it.'}catch(e){P.err='No printer picked. Connect the Jadens in the Mac’s Bluetooth settings first, then try again.'}render()};
+A.lpconnect=async()=>{const P=lbLp();try{P.port=null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});P.err='';P.msg='Printer picked. Tap Print to send labels to it.'}catch(e){P.err='No printer picked. Connect the Jadens in the Mac’s Bluetooth settings first, then try again.'}render()};
 A.lptest=async()=>{await lbDirect(true)};
 A.lpinv=()=>{const t=lbTs();t.inv=t.inv?0:1;lbSet('hd.tspl',t);render()};
 A.lpgap=b=>{const t=lbTs();t.gap=Math.max(0,Math.min(10,t.gap+(+b.dataset.d)));lbSet('hd.tspl',t);render()};
