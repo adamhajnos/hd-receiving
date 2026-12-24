@@ -1630,24 +1630,43 @@ function lbBitmap(c,inv){/* 1 bit per dot, rows top to bottom. TSPL: a 0 bit pri
  const TW=c.width,TH=c.height,d=c.getContext('2d').getImageData(0,0,TW,TH).data,wb=TW/8,out=new Uint8Array(wb*TH);
  for(let yy=0;yy<TH;yy++)for(let xb=0;xb<wb;xb++){let v=0;for(let b=0;b<8;b++){const i=(yy*TW+xb*8+b)*4,black=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)<170;if(inv?black:!black)v|=(0x80>>b)}out[yy*wb+xb]=v}
  return out}
-function lbTspl(labels,test){const t=lbTs(),cal=lbCal(),enc=s=>new TextEncoder().encode(s),parts=[];
- parts.push(enc('SIZE 57 mm,32 mm\r\nGAP '+t.gap+' mm,0 mm\r\nDIRECTION '+(cal.r?0:1)+'\r\nREFERENCE 0,0\r\nDENSITY '+t.dark+'\r\nSPEED 3\r\nSET TEAR ON\r\n'));
- (test?[null]:labels).forEach(r=>{parts.push(enc('CLS\r\nBITMAP 0,0,58,254,0,'));parts.push(lbBitmap(lbCanvas(r,test),t.inv));parts.push(enc('\r\nPRINT 1,1\r\n'))});
+function lbTsplHead(){const t=lbTs(),cal=lbCal();return 'SIZE 57 mm,32 mm\r\nGAP '+t.gap+' mm,0 mm\r\nDIRECTION '+(cal.r?0:1)+'\r\nREFERENCE 0,0\r\nDENSITY '+t.dark+'\r\nSPEED 3\r\nSET TEAR ON\r\n'}
+function lbTsplOne(r,test){/* one label: CLS + a BITMAP of only the rows that have ink + PRINT */
+ const t=lbTs(),enc=s=>new TextEncoder().encode(s),bmp=lbBitmap(lbCanvas(r,test),t.inv),wb=58,H=254,blank=t.inv?0:255;
+ let y0=0,y1=H-1;const rowBlank=y=>{for(let i=y*wb;i<(y+1)*wb;i++)if(bmp[i]!==blank)return false;return true};
+ while(y0<H&&rowBlank(y0))y0++;while(y1>y0&&rowBlank(y1))y1--;
+ const parts=[enc('CLS\r\n')];if(y0<H){parts.push(enc('BITMAP 0,'+y0+','+wb+','+(y1-y0+1)+',0,'));parts.push(bmp.slice(y0*wb,(y1+1)*wb));parts.push(enc('\r\n'))}parts.push(enc('PRINT 1,1\r\n'));
+ let n=0;parts.forEach(q=>n+=q.length);const out=new Uint8Array(n);let o=0;parts.forEach(q=>{out.set(q,o);o+=q.length});return out}
+function lbTspl(labels,test){/* whole job in one buffer (kept for checks) */const enc=s=>new TextEncoder().encode(s),parts=[enc(lbTsplHead())];(test?[null]:labels).forEach(r=>parts.push(lbTsplOne(r,test)));
  let n=0;parts.forEach(p=>n+=p.length);const out=new Uint8Array(n);let o=0;parts.forEach(p=>{out.set(p,o);o+=p.length});return out}
 function lbCanDirect(){return !!(navigator.serial&&navigator.serial.requestPort)}
 function lbLp(){const L=lbSt();return L.lp||(L.lp={port:null,busy:false,msg:'',err:''})}
 async function lbPort(ask){const P=lbLp();if(P.port)return P.port;const ports=await navigator.serial.getPorts();if(ports.length){P.port=ports[ports.length-1];return P.port}
  if(!ask)return null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});return P.port}
-async function lbSend(bytes){const port=await lbPort(true);let opened=false;
- try{await port.open({baudRate:9600});opened=true}catch(e){if(!/already open/i.test(e&&e.message||''))throw e}
- const w=port.writable.getWriter();
- try{for(let i=0;i<bytes.length;i+=256){await w.write(bytes.slice(i,i+256));await new Promise(z=>setTimeout(z,25))}await new Promise(z=>setTimeout(z,300))}
- finally{w.releaseLock();if(opened)try{await port.close()}catch(e){}}}
-async function lbDirect(test){const P=lbLp();if(P.busy)return;P.busy=true;P.err='';P.msg=test?'Sending the test label…':'Printing…';render();
- const n=lbCount();
- try{await lbSend(lbTspl(lbQ(),test));P.msg=test?'Test label sent.':`Sent ${n} label${n===1?'':'s'} to the printer.`;if(!test)lbSt().printed=true}
- catch(e){P.msg='';const m=String(e&&e.message||e);P.err=/No port selected|NotFoundError/i.test(m)?'No printer picked. Tap Connect label printer and pick the Jadens.':'Couldn’t reach the printer: '+m+'. Check it’s on, paired, and not connected to a phone.';P.port=null}
- P.busy=false;render()}
+function lbSleep(ms){return new Promise(z=>setTimeout(z,ms))}
+function lbTimeout(p,ms){let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error('stalled')),ms)})]).finally(()=>clearTimeout(t))}
+async function lbClosePort(){const P=lbLp();try{if(P.w){try{await P.w.abort()}catch(e){}try{P.w.releaseLock()}catch(e){}P.w=null}}catch(e){}try{if(P.port&&P.port.writable!==null)await P.port.close()}catch(e){}}
+async function lbWrite(bytes){/* small chunks with pauses; any chunk that hangs for 6 s stops the job */const P=lbLp();
+ for(let i=0;i<bytes.length;i+=256){await lbTimeout(P.w.write(bytes.slice(i,i+256)),6000);await lbSleep(25)}}
+async function lbDirect(test){const P=lbLp();if(P.busy)return;P.busy=true;P.err='';
+ const all=test?[null]:lbQ(),n=all.length;let done=0;
+ const fail=m=>{P.msg='';P.err=m;P.busy=false;lbClosePort().then(render);render()};
+ let port;try{port=await lbPort(true)}catch(e){return fail('No printer picked. Tap Connect label printer and pick the Jadens.')}
+ P.msg='Connecting to the printer…';render();
+ try{if(!port.writable)await lbTimeout(port.open({baudRate:9600}),8000)}catch(e){return fail('The printer is busy or connected somewhere else. Close any other Backstage tabs, turn the printer off and on, then tap Print again.')}
+ try{P.w=port.writable.getWriter();
+  const enc=s=>new TextEncoder().encode(s);
+  /* if the last job stalled mid-label, finish that half-sent image with blank bytes first, so the printer listens again */
+  if(lbSt().lpDirty){await lbWrite(new Uint8Array(58*254).fill(lbTs().inv?0:255));await lbWrite(enc('\r\nCLS\r\n'));lbSt().lpDirty=false;await lbSleep(400)}
+  await lbWrite(enc(lbTsplHead()));
+  for(let k=0;k<n;k++){P.msg=test?'Sending the test label…':`Printing ${k+1} of ${n}…`;render();
+   lbSt().lpDirty=true;await lbWrite(lbTsplOne(all[k],test));lbSt().lpDirty=false;
+   if(!test){const q=lbQ(),i=q.findIndex(x=>x.id===all[k].id);if(i>=0){q.splice(i,1);lbSet('hd.printq',q)}}
+   done++;await lbSleep(1000)}
+  try{P.w.releaseLock()}catch(e){}P.w=null;await lbTimeout(port.close(),4000).catch(()=>{});
+  P.msg=test?'Test label sent.':`Printed ${done} label${done===1?'':'s'}.`;P.busy=false;if(!test)lbSt().printed=false;render()}
+ catch(e){const left=n-done;fail(/stalled/.test(String(e&&e.message))?`The printer stopped answering after ${done} of ${n}. ${left} label${left===1?' is':'s are'} still in the queue. Turn the printer off and on, then tap Print again.`:'Couldn’t reach the printer: '+String(e&&e.message||e)+'. Turn it off and on, then tap Print again.')}}
+addEventListener('pagehide',()=>{lbClosePort()});
 function lbDirectHTML(){if(!lbCanDirect())return '';const P=lbLp(),t=lbTs();
  return `<div class="box ${P.err?'lberr':'lbok'}"><b>Label printer (Bluetooth)</b><span>${esc(P.err||P.msg||(P.port?'Connected. Print sends straight to the printer.':'Tap Connect once and pick the Jadens. After that, Print just prints.'))}</span>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="lpconnect">${P.port?'Change printer':'Connect label printer'}</button><button class="btn" data-a="lptest">Print test label</button></div>
