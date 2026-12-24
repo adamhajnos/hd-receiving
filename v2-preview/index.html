@@ -1650,7 +1650,7 @@ async function lbWrite(bytes){/* small chunks with pauses; any chunk that hangs 
  for(let i=0;i<bytes.length;i+=256){await lbTimeout(P.w.write(bytes.slice(i,i+256)),6000);await lbSleep(25)}}
 async function lbDirect(test){const P=lbLp();if(P.busy)return;P.busy=true;P.err='';
  const all=test?[null]:lbQ(),n=all.length;let done=0;
- const fail=m=>{P.msg='';P.err=m;P.busy=false;lbClosePort().then(render);render()};
+ const fail=m=>{P.msg='';P.err=m;P.busy=false;lbClosePort().then(()=>{P.port=null;render()});render()};
  let port;try{port=await lbPort(true)}catch(e){return fail('No printer picked. Tap Connect label printer and pick the Jadens.')}
  P.msg='Connecting to the printer…';render();
  try{if(!port.writable)await lbTimeout(port.open({baudRate:9600}),8000)}catch(e){return fail('The printer is busy or connected somewhere else. Close any other Backstage tabs, turn the printer off and on, then tap Print again.')}
@@ -1665,7 +1665,7 @@ async function lbDirect(test){const P=lbLp();if(P.busy)return;P.busy=true;P.err=
    done++;await lbSleep(1000)}
   try{P.w.releaseLock()}catch(e){}P.w=null;await lbTimeout(port.close(),4000).catch(()=>{});
   P.msg=test?'Test label sent.':`Printed ${done} label${done===1?'':'s'}.`;P.busy=false;if(!test)lbSt().printed=false;render()}
- catch(e){const left=n-done;fail(/stalled/.test(String(e&&e.message))?`The printer isn’t answering. Turn it off and on, and disconnect it from any phone, then tap Print again.${done?` ${done} printed;`:''} ${left} label${left===1?' is':'s are'} still in the queue.`:'Couldn’t reach the printer: '+String(e&&e.message||e)+'. Turn it off and on, then tap Print again.')}}
+ catch(e){const left=n-done;fail(/stalled/.test(String(e&&e.message))?`The printer isn’t answering.${done?` ${done} printed;`:''} ${left} label${left===1?' is':'s are'} still in the queue. Turn the printer off and on, then tap Print. Still stuck? In the Mac’s Bluetooth settings, forget JD-268BT_F8FC, add it again, then tap Connect label printer and pick it.`:'Couldn’t reach the printer: '+String(e&&e.message||e)+'. Turn it off and on, then tap Print again.')}}
 addEventListener('pagehide',()=>{lbClosePort()});
 function lbDirectHTML(){if(!lbCanDirect())return '';const P=lbLp(),t=lbTs();
  return `<div class="box ${P.err?'lberr':'lbok'}"><b>Label printer (Bluetooth)</b><span>${esc(P.err||P.msg||(P.port?'Printer picked. Print sends straight to it.':'Tap Connect once and pick the Jadens. After that, Print just prints.'))}</span>
