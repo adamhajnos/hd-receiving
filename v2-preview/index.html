@@ -1786,6 +1786,7 @@ function ocPage(){const f=S.ocf||'opening',L=OC[f],st=ocGet(f),left=ocLeft(f);
 const ocFinTxt=(f,left)=>(f==='opening'?'Finish opening':'Finish closing')+(left?` · ${nf(left)} left`:'');
 function ocRefresh(){const f=S.ocf,left=ocLeft(f),b=document.getElementById('ocfin'),n=document.getElementById('ocn');if(b){b.disabled=!!left;b.textContent=ocFinTxt(f,left)}if(n)n.textContent=`${nf(OC[f].length-left)} of ${nf(OC[f].length)} done`}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.oc==null)return;const f=S.ocf,st=ocGet(f),i=+t.dataset.oc;st[i]=st[i]||{};st[i][t.dataset.k]=t.value;ocSet(f,st);ocRefresh()});
+A.skipopen=()=>{window.__hdSkipOpen=true;S.tab='labels';render();scrollTo(0,0);toast('Opening tasks skipped on this preview. Nothing was saved.')};
 A.openclose=()=>{S.ocf=S.open?'closing':'opening';S.tab='oc';render();scrollTo(0,0)};
 A.ocset=b=>{const f=S.ocf,st=ocGet(f),i=+b.dataset.i;st[i]=st[i]||{};st[i].s=b.dataset.v;ocSet(f,st);render();if(b.dataset.v==='cant'){const r=document.querySelector(`[data-oc="${i}"][data-k=reason]`);if(r)r.focus()}else if(OC[f][i].amount){const r=document.querySelector(`[data-oc="${i}"][data-k=amount]`);if(r&&!r.value)r.focus()}};
 let OCBUSY=false;
@@ -2248,8 +2249,8 @@ const shopLine=()=>S.open?`Shop opened ${S.openedAt?hm(S.openedAt):''}${S.opened
 const gateOn=()=>!!(S.tdok&&!S.open&&!S.closedAt&&!window.__hdSkipOpen);
 /* until opening is done, only the checklist (and Refresh / Sign out) can be used */
 {const _r=render;render=function(){if(gateOn()&&S.tab!=='today'&&S.tab!=='tc'){S.tab='today'}document.body.classList.toggle('gate-on',gateOn());return _r.apply(this,arguments)}}
-document.addEventListener('click',e=>{if(!gateOn())return;const b=e.target.closest('[data-a]');if(!b)return;if(['ocset','ocfin','close','reload','signout','login','pin','key','tcgo','tcback','tcok','tcskip','tcfin','tctog','tcfilt','tcchk'].includes(b.dataset.a))return;if(b.closest('#pin,.pin,#login'))return;e.stopImmediatePropagation();e.preventDefault();toast('Finish opening first.')},true);
-{const _t=today;today=function(){if(gateOn()){S.ocf='opening';return ocPage().replace(/<button class="btn backb"[^>]*>‹ Back<\/button>/,'').replace('<h1>Open the shop</h1><p>','<h1>Open the shop</h1><p>First thing today · ')}
+document.addEventListener('click',e=>{if(!gateOn())return;const b=e.target.closest('[data-a]');if(!b)return;if(['skipopen','ocset','ocfin','close','reload','signout','login','pin','key','tcgo','tcback','tcok','tcskip','tcfin','tctog','tcfilt','tcchk'].includes(b.dataset.a))return;if(b.closest('#pin,.pin,#login'))return;e.stopImmediatePropagation();e.preventDefault();toast('Finish opening first.')},true);
+{const _t=today;today=function(){if(gateOn()){S.ocf='opening';return ocPage().replace(/<button class="btn backb"[^>]*>‹ Back<\/button>/,'').replace('<h1>Open the shop</h1><p>','<h1>Open the shop</h1><p>First thing today · ')+(/\/v2-preview\//.test(location.pathname)?'<p style="padding:0 16px 24px"><button class="btn" data-a="skipopen">Skip opening tasks (preview only)</button></p>':'')}
  if(mgr())return _t();
  return _t().replace(/<header class="top">[\s\S]*?<\/header>/,m=>m.replace(/<p>[\s\S]*?<\/p>/,`<p>${shopLine()}</p>`).replace(/<div class="r">[\s\S]*<\/div><\/header>$/,`<div class="r">${S.open?'<button class="btn" data-a="openclose">Close shop</button>':''}</div></header>`))}}
 /* ---- 9. Scan the Trove (opening + closing step): scan every Trove record in shelf order. ---- */
