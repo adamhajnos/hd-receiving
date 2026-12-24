@@ -1542,9 +1542,10 @@ function lbPage(){
   <div style="padding:0 14px 14px;display:flex;flex-direction:column;gap:6px">${q.map(row).join('')}<button class="lbc add" data-a="lbfind" aria-label="Add a product"><span>+ Add a product</span></button></div></section>
  <div class="lbright"><section class="card" style="padding:14px 16px"><h2 style="font-size:17px;font-weight:800;margin-bottom:10px">Preview${n?' · first label':''}</h2><div class="lbprev">${lbLabel(q[0])}</div>
   <button class="btn p lbgo" data-a="lbprint" ${n?'':'disabled'}>${n?`Print ${n} label${n===1?'':'s'}`:'Nothing to print'}</button>
+  ${lbDirectHTML()}
   ${L.printed&&n?`<div class="box lbok"><b>Sent to the printer?</b><span>If they came out right, clear the queue.</span><button class="btn p" data-a="lbdone">Clear queue</button></div>`:''}
   ${L.url||L.err?`<div class="box ${L.err?'lberr':''}"><b>${esc(L.err||'PDF ready')}</b><span>If nothing opened, open the PDF, then Share › Print.</span>${L.url?`<a class="btn" href="${esc(L.url)}" target="_blank" rel="noopener">Open the PDF</a>`:''}</div>`:''}
-  <p class="why" style="margin-top:10px">Prints as a PDF, one 2.25″ × 1.25″ page per label. In the print dialog: the label printer, actual size (100%).</p></section>
+  <p class="why" style="margin-top:10px">${lbCanDirect()?'On this computer, Print goes straight to the label printer.':'Prints as a PDF, one 2.25″ × 1.25″ page per label. In the print dialog: the label printer, actual size (100%).'}</p></section>
   ${lbCalHTML()}
   <section class="card hw"><details><summary>How to load and print</summary><ol class="lbhow"><li><b>Labels:</b> MUNBYN direct thermal roll, one label across, each 2.25″ × 1.25″, 1,000 per roll. No ink.</li><li><b>Load:</b> the shiny label side faces the print head. Feed until the first label sits under the head, then close the lid.</li><li><b>Print settings:</b> pick the label printer, paper size 2.25″ × 1.25″ (57 × 32 mm), actual size (100%).</li><li><b>Test first:</b> after loading a new roll, print the test label under Printer alignment.</li><li><b>After printing:</b> tap “Clear queue”.</li></ol><a class="lnk" href="https://www.amazon.com/dp/B098JHPM3D" target="_blank" rel="noopener">Reorder labels on Amazon ↗</a></details></section></div></div>`}
 
@@ -1585,17 +1586,16 @@ function lbPe(t){const WA={'\u2019':'\x92','\u2018':'\x91','\u201c':'\x93','\u20
 function lbFit(t,font,size,maxW){t=String(t||'');if(lbTw(t,font,size)<=maxW)return t;while(t.length>1&&lbTw(t+'\u2026',font,size)>maxW)t=t.slice(0,-1);return t.trim()+'\u2026'}
 function lbWrap2(t,font,size,maxW){t=String(t||'');if(lbTw(t,font,size)<=maxW)return [t];const w=t.split(/\s+/);let l1='',i=0;for(;i<w.length;i++){const n=l1?l1+' '+w[i]:w[i];if(lbTw(n,font,size)>maxW)break;l1=n}if(!l1)return [lbFit(t,font,size,maxW)];return [l1,lbFit(w.slice(i).join(' '),font,size,maxW)]}
 function lbPages(test){return test?[null]:lbQ()}
-function lbBarsPdf(code,x0,w,y0,h){/* Code 128 with a 10-module quiet zone each side; modules snap to whole 203 dpi printer dots when they can */
+function lbBarRects(code,x0,w,y0,h){/* Code 128 with a 10-module quiet zone each side; modules snap to whole 203 dpi printer dots when they can. [x,y,w,h] in points */
  const DOT=72/203,bits=lbCode128(code),units=bits.length+20,u=Math.floor(w/DOT/units);let m=w/units,x=x0;if(u>=2){m=u*DOT;x=x0+(w-units*m)/2}
- const f=n=>(Math.round(n*1000)/1000).toString();let o='';for(let i=0;i<bits.length;){if(bits[i]==='1'){let j=i;while(j<bits.length&&bits[j]==='1')j++;o+=f(x+(i+10)*m)+' '+f(y0)+' '+f((j-i)*m)+' '+f(h)+' re\n';i=j}else i++}return o+'f\n'}
-function lbStream(r,test,cal){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,f=n=>(Math.round(n*100)/100).toString();let o='';
- o+=cal.r?'q -1 0 0 -1 '+W+' '+H+' cm\n':'q\n';const sc=cal.s/100;o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(H*(1-sc)-cal.y*72)+' cm\n';
- const T=(x,y,font,size,str,Tc)=>{o+='BT /'+font+' '+f(size)+' Tf '+(Tc?f(Tc)+' Tc ':'')+'1 0 0 1 '+f(x)+' '+f(y)+' Tm ('+lbPe(str)+') Tj ET\n'};
+ const R=[];for(let i=0;i<bits.length;){if(bits[i]==='1'){let j=i;while(j<bits.length&&bits[j]==='1')j++;R.push([x+(i+10)*m,y0,(j-i)*m,h]);i=j}else i++}return R}
+/* Layout A, drawn once for both outputs (the PDF and the direct thermal print). Points, origin bottom-left, label 162 x 90 */
+function lbDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T;
  const C=(y,font,fz,str,Tc)=>{const w=lbTw(str,font==='F2'?'bold':'',fz)+(Tc||0)*Math.max(0,String(str).length-1);T(W/2-w/2,y,font,fz,str,Tc)};
- if(test){o+='0.75 w 1.5 1.5 '+(W-3)+' '+(H-3)+' re S\n';C(H-12,'F1',6,'TOP OF LABEL',.6);C(H/2-6,'F2',18,'TEST');return o+'Q\nQ\n'}
- if(!r)return o+'Q\nQ\n';
+ if(test){B.box(1.5,1.5,W-3,H-3);C(H-12,'F1',6,'TOP OF LABEL',.6);C(H/2-6,'F2',18,'TEST');return}
+ if(!r)return;
  if(r.big){const lines=String(r.big).split(' '),fs=r.big.length>3?19.5:30,lh=fs*.95;let y=H-PT-fs*.76;lines.forEach(l=>{C(y,'F2',fs,l.toUpperCase());y-=lh});
-  o+=lbBarsPdf(r.code,PX-2,IW+4,PT+7,34.5);C(PT+1,'F1',5.6,r.code,.5);return o+'Q\nQ\n'}
+  B.bars(lbBarRects(r.code,PX-2,IW+4,PT+7,34.5));C(PT+1,'F1',5.6,r.code,.5);return}
  const pr=lbMoney(r.price),top=H-PT,pw=pr?lbTw(pr,'bold',15):0;
  if(pr)T(W-PX-pw,top-15*.74,'F2',15,pr);
  const genre=String(r.genre||'').toUpperCase();if(genre)T(PX,top-2.25-6.4*.74,'F2',6.4,lbFit(genre,'bold',6.4,IW-pw-8),.38);
@@ -1603,8 +1603,54 @@ function lbStream(r,test,cal){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,f=n=>(
  let y=top-15-1.5-az*.78;al.forEach((ln,i)=>{T(PX,y,'F2',az,ln);if(i<al.length-1)y-=az*1.05});
  y-=8.6;T(PX,y,'F1',7.9,lbFit(r.title,'',7.9,IW));
  if(r.notes){y-=7.2;T(PX,y,'F3',6,lbFit(r.notes,'italic',6,IW))}
- if(r.code){o+=lbBarsPdf(r.code,PX,IW,PT+6.5,19.5);C(PT+.8,'F1',5.25,r.code,.42)}else C(PT+.8,'F1',5.25,'NO BARCODE');
+ if(r.code){B.bars(lbBarRects(r.code,PX,IW,PT+6.5,19.5));C(PT+.8,'F1',5.25,r.code,.42)}else C(PT+.8,'F1',5.25,'NO BARCODE')}
+function lbStream(r,test,cal){const W=162,H=90,f=n=>(Math.round(n*1000)/1000).toString();let o='';
+ o+=cal.r?'q -1 0 0 -1 '+W+' '+H+' cm\n':'q\n';const sc=cal.s/100;o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(H*(1-sc)-cal.y*72)+' cm\n';
+ lbDraw(r,test,{T:(x,y,font,size,str,Tc)=>{o+='BT /'+font+' '+f(size)+' Tf '+(Tc?f(Tc)+' Tc ':'')+'1 0 0 1 '+f(x)+' '+f(y)+' Tm ('+lbPe(str)+') Tj ET\n'},
+  bars:R=>{R.forEach(q=>{o+=q.map(f).join(' ')+' re\n'});o+='f\n'},box:(x,y,w,h)=>{o+='0.75 w '+[x,y,w,h].map(f).join(' ')+' re S\n'}});
  return o+'Q\nQ\n'}
+
+/* ---------- direct thermal printing: TSPL to the label printer, no print dialog ----------
+   Jadens JD-268BT (203 dpi, TSPL). Chrome on a computer reaches it over a paired Bluetooth serial port (Web Serial).
+   Each label is drawn at 203 dpi with lbDraw (same layout as the PDF) and sent as one TSPL BITMAP. Shared with the regular Backstage: hd.tspl */
+function lbTs(){return Object.assign({gap:3,inv:0,dark:8},lbLS('hd.tspl',{}))}
+function lbCanvas(r,test){const TW=464,TH=254,k=203/72,cal=lbCal(),c=document.createElement('canvas');c.width=TW;c.height=TH;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,TW,TH);x.fillStyle='#000';x.strokeStyle='#000';x.translate(cal.x*203,cal.y*203);const sc=cal.s/100;x.scale(sc,sc);
+ const X=v=>Math.round(v*k),Y=v=>Math.round((90-v)*k);
+ lbDraw(r,test,{T:(px,py,font,size,str,Tc)=>{x.font=(font==='F2'?'bold ':font==='F3'?'italic ':'')+(size*k)+'px Helvetica, Arial, sans-serif';try{x.letterSpacing=((Tc||0)*k)+'px'}catch(e){}x.fillText(String(str==null?'':str),px*k,(90-py)*k);try{x.letterSpacing='0px'}catch(e){}},
+  bars:R=>{R.forEach(([bx,by,bw,bh])=>{const l=X(bx),rr=X(bx+bw),t=Y(by+bh),b=Y(by);x.fillRect(l,t,Math.max(1,rr-l),b-t)})},
+  box:(bx,by,bw,bh)=>{x.lineWidth=2;x.strokeRect(X(bx),Y(by+bh),X(bx+bw)-X(bx),Y(by)-Y(by+bh))}});
+ return c}
+function lbBitmap(c,inv){/* 1 bit per dot, rows top to bottom. TSPL: a 0 bit prints black; inv flips it for printers that read it the other way */
+ const TW=c.width,TH=c.height,d=c.getContext('2d').getImageData(0,0,TW,TH).data,wb=TW/8,out=new Uint8Array(wb*TH);
+ for(let yy=0;yy<TH;yy++)for(let xb=0;xb<wb;xb++){let v=0;for(let b=0;b<8;b++){const i=(yy*TW+xb*8+b)*4,black=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)<140;if(inv?black:!black)v|=(0x80>>b)}out[yy*wb+xb]=v}
+ return out}
+function lbTspl(labels,test){const t=lbTs(),cal=lbCal(),enc=s=>new TextEncoder().encode(s),parts=[];
+ parts.push(enc('SIZE 57 mm,32 mm\r\nGAP '+t.gap+' mm,0 mm\r\nDIRECTION '+(cal.r?0:1)+'\r\nREFERENCE 0,0\r\nDENSITY '+t.dark+'\r\nSPEED 3\r\nSET TEAR ON\r\n'));
+ (test?[null]:labels).forEach(r=>{parts.push(enc('CLS\r\nBITMAP 0,0,58,254,0,'));parts.push(lbBitmap(lbCanvas(r,test),t.inv));parts.push(enc('\r\nPRINT 1,1\r\n'))});
+ let n=0;parts.forEach(p=>n+=p.length);const out=new Uint8Array(n);let o=0;parts.forEach(p=>{out.set(p,o);o+=p.length});return out}
+function lbCanDirect(){return !!(navigator.serial&&navigator.serial.requestPort)}
+function lbLp(){const L=lbSt();return L.lp||(L.lp={port:null,busy:false,msg:'',err:''})}
+async function lbPort(ask){const P=lbLp();if(P.port)return P.port;const ports=await navigator.serial.getPorts();if(ports.length){P.port=ports[ports.length-1];return P.port}
+ if(!ask)return null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});return P.port}
+async function lbSend(bytes){const port=await lbPort(true);let opened=false;
+ try{await port.open({baudRate:9600});opened=true}catch(e){if(!/already open/i.test(e&&e.message||''))throw e}
+ const w=port.writable.getWriter();
+ try{for(let i=0;i<bytes.length;i+=256){await w.write(bytes.slice(i,i+256));await new Promise(z=>setTimeout(z,25))}await new Promise(z=>setTimeout(z,300))}
+ finally{w.releaseLock();if(opened)try{await port.close()}catch(e){}}}
+async function lbDirect(test){const P=lbLp();if(P.busy)return;P.busy=true;P.err='';P.msg=test?'Sending the test label…':'Printing…';render();
+ const n=lbCount();
+ try{await lbSend(lbTspl(lbQ(),test));P.msg=test?'Test label sent.':`Sent ${n} label${n===1?'':'s'} to the printer.`;if(!test)lbSt().printed=true}
+ catch(e){P.msg='';const m=String(e&&e.message||e);P.err=/No port selected|NotFoundError/i.test(m)?'No printer picked. Tap Connect label printer and pick the Jadens.':'Couldn’t reach the printer: '+m+'. Check it’s on, paired, and not connected to a phone.';P.port=null}
+ P.busy=false;render()}
+function lbDirectHTML(){if(!lbCanDirect())return '';const P=lbLp(),t=lbTs();
+ return `<div class="box ${P.err?'lberr':'lbok'}"><b>Label printer (Bluetooth)</b><span>${esc(P.err||P.msg||(P.port?'Connected. Print sends straight to the printer.':'Tap Connect once and pick the Jadens. After that, Print just prints.'))}</span>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="lpconnect">${P.port?'Change printer':'Connect label printer'}</button><button class="btn" data-a="lptest">Print test label</button></div>
+ <details><summary>If labels come out wrong</summary>
+ <div class="lbcalr"><span>Solid black or blank labels?</span><button class="btn ${t.inv?'p':''}" data-a="lpinv">Swap black and white: ${t.inv?'On':'Off'}</button></div>
+ <div class="lbcalr"><span>Labels drift or skip? Gap</span><button class="btn" data-a="lpgap" data-d="-1">−</button><b>${t.gap} mm</b><button class="btn" data-a="lpgap" data-d="1">+</button></div>
+ <div class="lbcalr"><span>Too light or too dark</span><button class="btn" data-a="lpdark" data-d="-1">−</button><b>${t.dark}</b><button class="btn" data-a="lpdark" data-d="1">+</button></div>
+ <p class="why">Off-center? Printer alignment below moves these labels too.</p></details></div>`}
 function lbPdf(test){const cal=lbCal(),pages=lbPages(test);
  const enc=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
  const chunks=[],offs=[];let len=0;const push=u=>{chunks.push(u);len+=u.length};
@@ -1639,7 +1685,12 @@ A.lbwipe2=()=>{lbSet('hd.printq',[]);lbSt().printed=false;close();render();toast
 A.lbdone=()=>{lbSet('hd.printq',[]);lbSt().printed=false;render();toast('<b>Queue cleared.</b>')};
 A.lbmode=()=>{const L=lbSt();L.startMode=!L.startMode;render()};
 A.lbstart=b=>{lbSet('hd.printstart',+b.dataset.v);const L=lbSt();L.startMode=false;L.printed=false;render();toast(`Next print starts on sticker ${+b.dataset.v+1}.`)};
-A.lbprint=async b=>{b.disabled=true;b.textContent='Making the PDF…';const ok=await lbOut(false);if(ok!==false)lbSt().printed=true;render()};
+A.lpconnect=async()=>{const P=lbLp();try{P.port=null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});P.err='';P.msg='Printer connected. Print now sends straight to it.'}catch(e){P.err='No printer picked. Connect the Jadens in the Mac’s Bluetooth settings first, then try again.'}render()};
+A.lptest=async()=>{await lbDirect(true)};
+A.lpinv=()=>{const t=lbTs();t.inv=t.inv?0:1;lbSet('hd.tspl',t);render()};
+A.lpgap=b=>{const t=lbTs();t.gap=Math.max(0,Math.min(10,t.gap+(+b.dataset.d)));lbSet('hd.tspl',t);render()};
+A.lpdark=b=>{const t=lbTs();t.dark=Math.max(1,Math.min(15,t.dark+(+b.dataset.d)));lbSet('hd.tspl',t);render()};
+A.lbprint=async b=>{if(lbCanDirect()){await lbDirect(false);return}b.disabled=true;b.textContent='Making the PDF…';const ok=await lbOut(false);if(ok!==false)lbSt().printed=true;render()};
 A.lbtest=async()=>{lbSt().calOpen=true;await lbOut(true);render()};
 A.lbcal=b=>{const c=lbCal(),k=b.dataset.k;c[k]=Math.round((c[k]+(+b.dataset.d))*100)/100;if(k==='s')c.s=Math.max(60,Math.min(120,Math.round(c.s)));lbSet('hd.pcal3',c);lbSt().calOpen=true;render()};
 A.lbrot=()=>{const c=lbCal();c.r=c.r?0:1;lbSet('hd.pcal3',c);lbSt().calOpen=true;render()};
