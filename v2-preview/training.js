@@ -5,7 +5,8 @@
  *  - nothing here can reach the sheet, Square, email or a customer. There is no network call at all.
  * Reset (top bar) throws the fake data away and starts again. Any PIN works.
  * Add &opening to the link to practise the opening checklist (otherwise the shop starts already open).
- * Add &as=bell or &as=staff to practise as Bell (a manager) or as a staff person. PIN 0000 practises a new person's first sign-in. */
+ * Add &as=bell or &as=staff to practise as Bell (a manager) or as a staff person. PIN 0000 practises a new person's first sign-in.
+ * Add &in to skip the sign-in screen, or &first to go straight to a new person's PIN setup. */
 (function () {
   'use strict';
   var NS = 'trn:', realLS = window.localStorage, realFetch = window.fetch.bind(window);
@@ -21,6 +22,8 @@
   try { sessionStorage.removeItem('hd.dev.skip'); } catch (e) {}
   var WANT_OPENING = /[?&]opening\b/.test(location.search);
   if (!WANT_OPENING) window.__hdSkipOpen = 1;
+  if (/[?&]in\b/.test(location.search)) fake.setItem('hd.v2.pin', '1234');
+  if (/[?&]first\b/.test(location.search)) { fake.removeItem('hd.v2.pin'); window.addEventListener('load', function () { document.getElementById('pini').value = '0000'; document.getElementById('pinf').requestSubmit(); }); }
 
   var iso = function (ms) { return new Date(ms).toISOString(); };
   var H = 3600e3, D = 24 * H;
