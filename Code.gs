@@ -79,6 +79,7 @@ function doPost(e) {
     else if (req.action === 'pickupmail') out = pickupMail_(req, who);
     else if (req.action === 'beerstate') { var bs = null; try { boRequire_(who); bs = beerOrderState_(); } catch (e) { bs = { can: false }; } out = { ok: true, state: bs }; }
     else if (req.action === 'beerboard') { boRequire_(who); out = { ok: true, board: beerBoard_(req) }; }
+    else if (req.action === 'beersups') { boRequire_(who); out = { ok: true, sups: beerSups_() }; }
     else if (req.action === 'beerordermail') { boRequire_(who); out = beerOrderMail_(req, who); }
     else if (req.action === 'beerorderdone') { boRequire_(who); out = { ok: true, done: beerOrderDone_(req, who) }; }
     else if (req.action === 'customers') out = { ok: true, rows: squareCustomers_() };
@@ -933,6 +934,12 @@ function beerBoard_(req) {
   return { lists: out, done: w.done, day: boDay_(), today: boToday_(), note: note, test: !!PropertiesService.getScriptProperties().getProperty('BEER_ORDER_TEST_TO'),
     have: { onTap: kegs.filter(function (k) { return k.status === 'tap'; }).length, onDeck: kegs.filter(function (k) { return k.status === 'deck'; }).length,
       ordered: kegs.filter(function (k) { return k.status === 'ordered'; }).length, ipa: has(/ipa/i), lager: has(/lager|pils|helles|kolsch|kölsch/i) } };
+}
+/** The reorder screen: every rep on the Suppliers tab with its email, rep name and minimum, and this week's sends. */
+function beerSups_() {
+  var info = boSupInfo_(), w = boWeekLog_();
+  return Object.keys(info).map(function (k) { var s = info[k];
+    return { name: s.name, to: s.to, rep: s.rep, minimum: s.minimum || 0, cadence: s.cadence.slice(0, 120), sent: w.sent[pkKey_(s.name)] || null }; }).filter(function (s) { return s.to; });
 }
 function kSizeKey_(s) { var m = String(s || '').match(/1\s*\/\s*(6|4|2)/); if (m) return '1/' + m[1]; s = String(s || '').toLowerCase().replace(/\s+/g, ''); if (/^sixtel/.test(s)) return '1/6'; return s.replace(/(lt|ltr|liters?|litres?)$/, 'l'); }
 /** Managers only. req: {supplier, kegs:[{beer, brewery, size, price, qty}], body, again, send}. Without send it returns the draft. */
