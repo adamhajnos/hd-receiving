@@ -1,9 +1,9 @@
 #!/bin/sh
-# Usage: ./preview.sh  -- publishes the CURRENT working copy of backstage.html to /preview/ so it can be looked at before a release.
+# Usage: ./preview.sh  -- publishes the CURRENT working copy of backstage-classic.html to /preview/ so it can be looked at before a release.
 # iPads never load /preview/. It uses the REAL sheet, so do not tap Log/Finish/Send on it.
 set -e
 cd "$(dirname "$0")"
-src="$PWD/backstage.html"; wt=$(mktemp -d)
+src="$PWD/backstage-classic.html"; wt=$(mktemp -d)
 git fetch -q origin main
 git worktree add -q "$wt" origin/main --detach
 mkdir -p "$wt/preview"

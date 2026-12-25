@@ -354,7 +354,7 @@ label.f textarea{padding:12px 14px!important;resize:vertical;line-height:1.35}
   <button class="sbb" data-a="signout">Sign out</button>
 </div>
 <div id="stage"></div>
-<div id="pin" role="dialog" aria-modal="true" aria-labelledby="pinh"><form id="pinf" autocomplete="off"><h1 id="pinh">Backstage</h1><p>Sign in with your Backstage PIN.</p><label for="pini" style="font-weight:700">PIN</label><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required><p class="err" id="pine" role="alert"></p><button type="submit">Sign in</button><p style="font-size:14px">The regular Backstage is still at <a href="../backstage.html" style="color:#FF8A4C">backstage.html</a>.</p></form></div>
+<div id="pin" role="dialog" aria-modal="true" aria-labelledby="pinh"><form id="pinf" autocomplete="off"><h1 id="pinh">Backstage</h1><p>Sign in with your Backstage PIN.</p><label for="pini" style="font-weight:700">PIN</label><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required><p class="err" id="pine" role="alert"></p><button type="submit">Sign in</button><p style="font-size:14px">New here? Set your PIN in the <a href="../backstage-classic.html" style="color:#FF8A4C">old Backstage</a> first.</p></form></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <div id="toast" role="status"><span class="vinyl" aria-hidden="true"></span><span id="tmsg"></span><button data-a="undo">Undo</button></div>
 <script>
@@ -1421,7 +1421,7 @@ var loadKegs=async function(quiet){try{const j=await api('kegload');S.raw=j.list
  catch(e){if(/PIN/i.test(e.message)){signOut('Your PIN didn’t work. Try again.');return}setLive('Couldn’t reach the Ops Log (check the wifi). Tap Refresh to try again.')}}
 function signOut(err){localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;CUST_AT=0;document.getElementById('pine').textContent=err||'';document.getElementById('pin').classList.add('on');setTimeout(()=>document.getElementById('pini').focus(),50)}
 document.getElementById('pinf').addEventListener('submit',async e=>{e.preventDefault();const p=document.getElementById('pini').value.trim(),er=document.getElementById('pine');er.textContent='Checking…';
- try{const j=await api('login',{pin:p});if(j.first){er.textContent='Set up your PIN in the regular Backstage first.';return}localStorage.setItem(PINK,p);document.getElementById('pini').value='';er.textContent='';document.getElementById('pin').classList.remove('on');
+ try{const j=await api('login',{pin:p});if(j.first){er.textContent='Set up your PIN in the old Backstage first (link below).';return}localStorage.setItem(PINK,p);document.getElementById('pini').value='';er.textContent='';document.getElementById('pin').classList.remove('on');
   if(j.name){S.person=j.name;S.pperson=j.name}S.role=j.role==='manager'?'manager':'staff';save();render();loadKegs(true)}
  catch(x){er.textContent=/PIN/i.test(x.message)?'That PIN didn’t work.':'Can’t reach the server. Check the wifi.'}});
 function blank(){const s=seed();['cust','reqs','holds','drops','trove','labels','sqx','merch','ainv','sent','kegs','notes','done','outbox'].forEach(k=>s[k]=[]);s.sel=null;s.open=false;s.code=0;s.ud=0;s.tb=0;return s}
