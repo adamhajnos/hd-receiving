@@ -2594,7 +2594,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .ror b{font-size:17px}.ror .s{display:block;font-size:14px;color:var(--mut)}.ror .h{display:block;font-size:13px;color:var(--ok);font-weight:700}
 .roq{display:flex;align-items:center;gap:8px}.roq button{width:44px;height:44px;border-radius:12px;border:1.5px solid #141414;background:#fff;font-size:22px;font-weight:700;padding:0;cursor:pointer}.roq button:disabled{opacity:.3}.roq b{min-width:22px;text-align:center;font-size:19px}
 .rosum{position:sticky;bottom:0;z-index:5;background:#141414;color:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-.rosum .l{display:flex;justify-content:space-between;gap:10px;font-size:15px}.rosum .l small{color:#C9C9C6}.rosum .w{color:#FFB37A;font-size:14px}
+.rosum .ls{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}.rosum .ls small{color:#C9C9C6}.rosum .w{color:#FFB37A}
 .rosum .btn.p{align-self:stretch;min-height:52px;font-size:18px}
 .rofind{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--bd);padding:0 14px;font-size:16px;margin:4px 0 0}
 .romail{white-space:pre-wrap;font-size:14px;line-height:1.45;background:#FAFAF8;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 14px}
@@ -2628,7 +2628,7 @@ function roItems(){const raw=S.raw||[],seen={},out=[];
  (S.roextra||[]).forEach(e=>{const it=add(e.beer,e.brew,e.size,e.price,e.sup,'added',e.style);it.group=it.group==='past'?'added':it.group});
  return out}
 /* first open each week: suggest 1 of each regular and one hazy IPA that isn't already on deck or coming */
-function roSuggest(items){if(S.roq)return;S.roq={};const anyHazy=(S.raw||[]).some(k=>(k.status==='deck'||k.status==='ordered')&&(roHazy(k.style)||roHazy(k.beer)));
+function roSuggest(items){const d=new Date(),wk=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)).toDateString();if(S.roqwk!==wk){S.roq=null;S.roextra=[];S.roqwk=wk}if(S.roq)return;S.roq={};const anyHazy=(S.raw||[]).some(k=>(k.status==='deck'||k.status==='ordered')&&(roHazy(k.style)||roHazy(k.beer)));
  items.filter(i=>i.group==='reg'&&!i.deck&&i.sup).forEach(i=>S.roq[i.id]=1);
  if(!anyHazy){const h=items.find(i=>i.group==='hazy'&&i.sup&&i.off&&!i.onTap);if(h)S.roq[h.id]=1}}
 function roRow(i){const q=(S.roq||{})[i.id]||0;
@@ -2652,7 +2652,7 @@ function roPage(){const ready=S.raw&&(S.bo||S.boerr);
  <section class="card rog"><h2>Add another beer</h2><div style="padding:0 16px 12px"><input class="rofind" id="rofind" placeholder="Search this week’s rep lists (${nf(((S.bo&&S.bo.lists)||[]).reduce((a,l)=>a+l.kegs.length,0))} kegs)" value="${esc(S.rofind||'')}" autocomplete="off"></div>
  ${found.map(x=>`<div class="ror"><span><b>${esc(x.k.beer)}</b><span class="s">${[x.k.brewery,x.k.style,x.k.size,x.k.price?boMoney(x.k.price):'','from '+x.l.supplier].filter(Boolean).map(esc).join(' · ')}</span></span><button class="btn" data-a="roadd" data-s="${esc(x.l.supplier)}" data-i="${x.k.i}">Add</button></div>`).join('')}
  ${Q.length>=2&&!found.length?'<p class="empty" style="padding:0 16px 14px">Nothing on this week’s lists matches.</p>':''}</section>
- ${O.length?`<div class="rosum">${O.map(o=>`<div class="l"><span><b>${esc(o.name)}</b><small style="display:block">${nf(o.n)} keg${o.n===1?'':'s'}${o.tot?' · '+boMoney(o.tot)+' before deposits':''}${o.sent?' · already sent this week':''}</small></span>${o.low?`<span class="w">Under the ${boMoney(o.minimum)} minimum</span>`:''}</div>`).join('')}
+ ${O.length?`<div class="rosum"><div class="ls">${O.map(o=>`<span><b>${esc(o.name)}</b> <small>${nf(o.n)} keg${o.n===1?'':'s'}${o.tot?' · '+boMoney(o.tot):''}${o.sent?' · sent already':''}</small>${o.low?` <span class="w">under ${boMoney(o.minimum)} minimum</span>`:''}</span>`).join('')}</div>
   <button class="btn p" data-a="roreview">Send ${nf(O.length)} order${O.length===1?'':'s'}</button></div>`:'<p class="why" style="text-align:center">Tap + on a beer to start an order. Nothing is emailed until you tap Send.</p>'}</div>`}
 A.roqty=b=>{S.roq=S.roq||{};const id=b.dataset.id;S.roq[id]=Math.max(0,Math.min(4,(S.roq[id]||0)+(+b.dataset.v)));if(!S.roq[id])delete S.roq[id];render()};
 A.romore=()=>{S.romore=1;render()};
