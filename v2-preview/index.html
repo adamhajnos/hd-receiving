@@ -2617,7 +2617,7 @@ function roItems(){const raw=S.raw||[],seen={},out=[];
  const have=(beer,brew)=>raw.filter(k=>(k.status==='deck'||k.status==='ordered')&&roSame(k.beer,beer)&&roSame(k.brewery,brew)).length;
  const add=(beer,brew,size,cost,own,group,style)=>{const id=roK(brew)+'|'+roK(beer)+'|'+kSize(size);if(seen[id])return seen[id];
   const off=roOffer(beer,brew,size),sup=roSup(brew,own)||(off&&off.sup)||'';
-  const it={id,beer,brew,size:/1\s*\/\s*[246]/.test(String(size))?kSize(size)+' bbl':String(size||'1/6 bbl'),price:(off&&off.price)||+cost||0,sup,group,style:style||'',deck:have(beer,brew),onTap:raw.some(k=>k.status==='tap'&&roSame(k.beer,beer)&&roSame(k.brewery,brew))};seen[id]=it;out.push(it);return it};
+  const it={id,beer,brew,size:/1\s*\/\s*[246]/.test(String(size))?kSize(size)+' bbl':String(size||'1/6 bbl'),price:(off&&off.price)||+cost||0,off:!!off,sup,group,style:style||'',deck:have(beer,brew),onTap:raw.some(k=>k.status==='tap'&&roSame(k.beer,beer)&&roSame(k.brewery,brew))};seen[id]=it;out.push(it);return it};
  const recent=raw.slice().reverse();
  RO_REG.forEach(r=>{const k=recent.find(x=>roSame(x.beer,r.beer)&&roSame(x.brewery,r.brewery));add(k?k.beer:r.beer,k?k.brewery:r.brewery,k?k.size:'1/6',k?k.cost:0,k&&k.supplier,'reg',k&&k.style)});
  const hz=recent.filter(k=>roHazy(k.style)||roHazy(k.beer));
@@ -2630,10 +2630,10 @@ function roItems(){const raw=S.raw||[],seen={},out=[];
 /* first open each week: suggest 1 of each regular and one hazy IPA that isn't already on deck or coming */
 function roSuggest(items){if(S.roq)return;S.roq={};const anyHazy=(S.raw||[]).some(k=>(k.status==='deck'||k.status==='ordered')&&(roHazy(k.style)||roHazy(k.beer)));
  items.filter(i=>i.group==='reg'&&!i.deck&&i.sup).forEach(i=>S.roq[i.id]=1);
- if(!anyHazy){const h=items.find(i=>i.group==='hazy'&&i.sup&&!i.onTap);if(h)S.roq[h.id]=1}}
+ if(!anyHazy){const h=items.find(i=>i.group==='hazy'&&i.sup&&i.off&&!i.onTap);if(h)S.roq[h.id]=1}}
 function roRow(i){const q=(S.roq||{})[i.id]||0;
- const note=i.onTap?'On tap now':i.deck?nf(i.deck)+' on deck or coming':'';
- return `<div class="ror ${q?'on':''}"><span><b>${esc(i.beer)}</b><span class="s">${[i.brew,i.size,i.price?boMoney(i.price):'',i.sup?'from '+i.sup:'no rep on file'].filter(Boolean).map(esc).join(' · ')}</span>${note?`<span class="h">${esc(note)}</span>`:''}</span>
+ const note=i.onTap?'On tap now':i.deck?nf(i.deck)+' on deck or coming':'';const miss=!i.off&&S.bo&&(S.bo.lists||[]).some(l=>roSame(l.supplier,i.sup));
+ return `<div class="ror ${q?'on':''}"><span><b>${esc(i.beer)}</b><span class="s">${[i.brew,i.size,i.price?boMoney(i.price):'',i.sup?'from '+i.sup:'no rep on file'].filter(Boolean).map(esc).join(' · ')}</span>${note?`<span class="h">${esc(note)}</span>`:''}${miss?'<span class="s">Not on this week’s list from '+esc(i.sup)+'</span>':''}</span>
  <span class="roq"><button data-a="roqty" data-v="-1" data-id="${esc(i.id)}" aria-label="One fewer ${esc(i.beer)}" ${q?'':'disabled'}>−</button><b>${q}</b><button data-a="roqty" data-v="1" data-id="${esc(i.id)}" aria-label="One more ${esc(i.beer)}" ${i.sup?'':'disabled'}>+</button></span></div>`}
 function roOrders(items){const by={};items.forEach(i=>{const q=(S.roq||{})[i.id]||0;if(!q||!i.sup)return;(by[i.sup]=by[i.sup]||[]).push(Object.assign({qty:q},i))});
  return Object.keys(by).map(n=>{const r=roRep(n),K=by[n],tot=K.reduce((a,k)=>a+(k.price||0)*k.qty,0);return Object.assign(r,{kegs:K,tot,n:K.reduce((a,k)=>a+k.qty,0),low:r.minimum&&tot<r.minimum})})}
