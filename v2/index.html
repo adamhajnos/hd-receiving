@@ -2488,6 +2488,95 @@ A.bosendok=async b=>{const l=boL();if(!l)return;const P=boPicked(l),body=(S.boed
  catch(e){b.disabled=false;b.textContent='Send order';toast(esc(e.message||'Couldn’t send. Check the wifi and try again.'))}};
 A.bodone=async b=>{const v=b.dataset.v;b.disabled=true;try{const j=await api('beerorderdone',{skip:v==='skip',undo:v==='undo'});if(S.bo)S.bo.done=j.done;S.bost=Object.assign({},S.bost||{},{done:j.done});render();
  toast(v==='undo'?'Beer order is back on Today.':v==='skip'?'<b>Skipped</b> this week. It’s off Today.':'<b>Done</b> for this week. It’s off Today.')}catch(e){b.disabled=false;toast(esc(e.message||'Couldn’t save. Check the wifi.'))}};
+/* ---- 11. Reorder beer (Bell): one short list of beers we already buy, plus and minus, one Send that emails each rep their part. ---- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rob{display:flex;flex-direction:column;gap:14px}
+.rog h2{font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:14px 16px 6px}
+.ror{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}.ror.on{background:var(--orbg)}
+.ror b{font-size:17px}.ror .s{display:block;font-size:14px;color:var(--mut)}.ror .h{display:block;font-size:13px;color:var(--ok);font-weight:700}
+.roq{display:flex;align-items:center;gap:8px}.roq button{width:44px;height:44px;border-radius:12px;border:1.5px solid #141414;background:#fff;font-size:22px;font-weight:700;padding:0;cursor:pointer}.roq button:disabled{opacity:.3}.roq b{min-width:22px;text-align:center;font-size:19px}
+.rosum{position:sticky;bottom:0;z-index:5;background:#141414;color:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.rosum .ls{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}.rosum .ls small{color:#C9C9C6}.rosum .w{color:#FFB37A}
+.rosum .btn.p{align-self:stretch;min-height:52px;font-size:18px}
+.rofind{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--bd);padding:0 14px;font-size:16px;margin:4px 0 0}
+.romail{white-space:pre-wrap;font-size:14px;line-height:1.45;background:#FAFAF8;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 14px}
+</style>`);
+/* Adam's words, Dec 24: always on tap. */
+const RO_REG=[{beer:'Tropical Lightning',brewery:'Wilmington'},{beer:'House Pilsner',brewery:'Oaklyn Springs'}];
+const roK=s=>String(s||'').toLowerCase().replace(/&/g,'and').replace(/\(.*?\)/g,' ').replace(/\b(brewing|brewery|brewers|beer|company|co|inc|the|ipa)\b/g,' ').replace(/[^a-z0-9]/g,'');
+const roSame=(a,b)=>{a=roK(a);b=roK(b);return !!a&&!!b&&(a===b||a.startsWith(b)||b.startsWith(a))};
+const roHazy=s=>/haz|new england|neipa|juic/i.test(s||'');
+async function loadRo(){S.roerr='';try{const [sj]=await Promise.all([api('beersups').catch(()=>null),S.bo?null:loadBo(false)]);S.rosups=sj&&sj.sups||null}catch(e){S.roerr=e.message||''}S.roat=Date.now();if(S.tab==='bo')render()}
+/* who sells a beer: the keg's own Supplier, a rep list that carries that brewery, or a rep named like the brewery */
+function roSup(brew,own){if(own)return own;const L=(S.bo&&S.bo.lists)||[];const hit=L.find(l=>l.kegs.some(k=>roSame(k.brewery,brew)));if(hit)return hit.supplier;
+ const sp=(S.rosups||[]).find(s=>roSame(s.name,brew))||L.find(l=>roSame(l.supplier,brew));return sp?(sp.name||sp.supplier):''}
+function roRep(name){const s=(S.rosups||[]).find(x=>roSame(x.name,name));const l=((S.bo&&S.bo.lists)||[]).find(x=>roSame(x.supplier,name));
+ return {name,to:(s&&s.to)||(l&&l.to)||'',rep:(s&&s.rep)||(l&&l.rep)||'',minimum:(s&&s.minimum)||(l&&l.minimum)||0,sent:(l&&l.sent)||(s&&s.sent)||null}}
+/* current list price, if a rep list this week has the beer */
+function roOffer(beer,brew,size){for(const l of (S.bo&&S.bo.lists)||[])for(const k of l.kegs)if(roSame(k.beer,beer)&&(!brew||!k.brewery||roSame(k.brewery,brew))&&(kSize(k.size)===kSize(size)))return {sup:l.supplier,price:k.price,size:k.size};return null}
+/* the list Bell sees: regulars, a hazy IPA, then everything we've bought before */
+function roItems(){const raw=S.raw||[],seen={},out=[];
+ const have=(beer,brew)=>raw.filter(k=>(k.status==='deck'||k.status==='ordered')&&roSame(k.beer,beer)&&roSame(k.brewery,brew)).length;
+ const add=(beer,brew,size,cost,own,group,style)=>{const id=roK(brew)+'|'+roK(beer)+'|'+kSize(size);if(seen[id])return seen[id];
+  const off=roOffer(beer,brew,size),sup=roSup(brew,own)||(off&&off.sup)||'';
+  const it={id,beer,brew,size:/1\s*\/\s*[246]/.test(String(size))?kSize(size)+' bbl':String(size||'1/6 bbl'),price:(off&&off.price)||+cost||0,off:!!off,sup,group,style:style||'',deck:have(beer,brew),onTap:raw.some(k=>k.status==='tap'&&roSame(k.beer,beer)&&roSame(k.brewery,brew))};seen[id]=it;out.push(it);return it};
+ const recent=raw.slice().reverse();
+ RO_REG.forEach(r=>{const k=recent.find(x=>roSame(x.beer,r.beer)&&roSame(x.brewery,r.brewery));add(k?k.beer:r.beer,k?k.brewery:r.brewery,k?k.size:'1/6',k?k.cost:0,k&&k.supplier,'reg',k&&k.style)});
+ const hz=recent.filter(k=>roHazy(k.style)||roHazy(k.beer));
+ const pick=((S.bo&&S.bo.lists)||[]).flatMap(l=>l.kegs.filter(k=>k.pick&&roHazy(k.style)).map(k=>({beer:k.beer,brewery:k.brewery,size:k.size,cost:k.price,supplier:l.supplier,style:k.style})))[0];
+ if(pick)add(pick.beer,pick.brewery,pick.size,pick.cost,pick.supplier,'hazy',pick.style);
+ hz.forEach(k=>add(k.beer,k.brewery,k.size,k.cost,k.supplier,'hazy',k.style));
+ recent.forEach(k=>add(k.beer,k.brewery,k.size,k.cost,k.supplier,'past',k.style));
+ (S.roextra||[]).forEach(e=>{const it=add(e.beer,e.brew,e.size,e.price,e.sup,'added',e.style);it.group=it.group==='past'?'added':it.group});
+ return out}
+/* first open each week: suggest 1 of each regular and one hazy IPA that isn't already on deck or coming */
+function roSuggest(items){const d=new Date(),wk=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)).toDateString();if(S.roqwk!==wk){S.roq=null;S.roextra=[];S.roqwk=wk}if(S.roq)return;S.roq={};const anyHazy=(S.raw||[]).some(k=>(k.status==='deck'||k.status==='ordered')&&(roHazy(k.style)||roHazy(k.beer)));
+ items.filter(i=>i.group==='reg'&&!i.deck&&i.sup).forEach(i=>S.roq[i.id]=1);
+ if(!anyHazy){const C=items.filter(i=>i.group==='hazy'&&i.sup&&i.off&&!i.onTap);
+  /* a rep whose minimum this keg meets alone comes first, so one hazy keg never strands an order under a minimum */
+  const fits=i=>{const m=roRep(i.sup).minimum;return !m||(i.price||0)>=m};const h=C.find(fits)||C[0];if(h)S.roq[h.id]=1}}
+function roRow(i){const q=(S.roq||{})[i.id]||0;
+ const note=i.onTap?'On tap now':i.deck?nf(i.deck)+' on deck or coming':'';const miss=!i.off&&S.bo&&(S.bo.lists||[]).some(l=>roSame(l.supplier,i.sup));
+ return `<div class="ror ${q?'on':''}"><span><b>${esc(i.beer)}</b><span class="s">${[i.brew,i.size,i.price?boMoney(i.price):'',i.sup?'from '+i.sup:'no rep on file'].filter(Boolean).map(esc).join(' · ')}</span>${note?`<span class="h">${esc(note)}</span>`:''}${miss?'<span class="s">Not on this week’s list from '+esc(i.sup)+'</span>':''}</span>
+ <span class="roq"><button data-a="roqty" data-v="-1" data-id="${esc(i.id)}" aria-label="One fewer ${esc(i.beer)}" ${q?'':'disabled'}>−</button><b>${q}</b><button data-a="roqty" data-v="1" data-id="${esc(i.id)}" aria-label="One more ${esc(i.beer)}" ${i.sup?'':'disabled'}>+</button></span></div>`}
+function roOrders(items){const by={};items.forEach(i=>{const q=(S.roq||{})[i.id]||0;if(!q||!i.sup)return;(by[i.sup]=by[i.sup]||[]).push(Object.assign({qty:q},i))});
+ return Object.keys(by).map(n=>{const r=roRep(n),K=by[n],tot=K.reduce((a,k)=>a+(k.price||0)*k.qty,0);return Object.assign(r,{kegs:K,tot,n:K.reduce((a,k)=>a+k.qty,0),low:r.minimum&&tot<r.minimum})})}
+function roPage(){const ready=S.raw&&(S.bo||S.boerr);
+ let h=header('Reorder beer',`Plus and minus, then Send. Each rep gets one email from the store inbox.${S.bo&&S.bo.test?' TEST MODE: emails go only to the test inbox.':''}`,'',['go','today']);
+ if(!boCan())return h+'<p class="empty card">Only Bell and managers order beer.</p>';
+ if(!ready)return h+'<section class="card"><p class="empty">Loading the beers we buy…</p></section>';
+ const items=roItems();roSuggest(items);
+ const grp=(g,t)=>{const L=items.filter(i=>i.group===g);return L.length?`<section class="card rog"><h2>${t}</h2>${L.map(roRow).join('')}</section>`:''};
+ const past=items.filter(i=>i.group==='past'),more=S.romore?past:past.filter(i=>(S.roq||{})[i.id]).concat(past.filter(i=>!(S.roq||{})[i.id]).slice(0,6));
+ const Q=String(S.rofind||'').trim().toLowerCase();
+ const found=Q.length<2?[]:((S.bo&&S.bo.lists)||[]).flatMap(l=>l.kegs.map(k=>({l,k}))).filter(x=>(x.k.beer+' '+x.k.brewery+' '+x.k.style).toLowerCase().includes(Q)).slice(0,12);
+ const O=roOrders(items);
+ return h+`<div class="rob">${grp('reg','Always on tap')}${grp('hazy','Hazy IPA')}${grp('added','Added')}
+ <section class="card rog"><h2>Bought before</h2>${more.map(roRow).join('')||'<p class="empty">No past kegs yet.</p>'}${past.length>more.length?`<div class="ror"><button class="lnk" data-a="romore">Show all ${nf(past.length)}</button></div>`:''}</section>
+ <section class="card rog"><h2>Add another beer</h2><div style="padding:0 16px 12px"><input class="rofind" id="rofind" placeholder="Search this week’s rep lists (${nf(((S.bo&&S.bo.lists)||[]).reduce((a,l)=>a+l.kegs.length,0))} kegs)" value="${esc(S.rofind||'')}" autocomplete="off"></div>
+ ${found.map(x=>`<div class="ror"><span><b>${esc(x.k.beer)}</b><span class="s">${[x.k.brewery,x.k.style,x.k.size,x.k.price?boMoney(x.k.price):'','from '+x.l.supplier].filter(Boolean).map(esc).join(' · ')}</span></span><button class="btn" data-a="roadd" data-s="${esc(x.l.supplier)}" data-i="${x.k.i}">Add</button></div>`).join('')}
+ ${Q.length>=2&&!found.length?'<p class="empty" style="padding:0 16px 14px">Nothing on this week’s lists matches.</p>':''}</section>
+ ${O.length?`<div class="rosum"><div class="ls">${O.map(o=>`<span><b>${esc(o.name)}</b> <small>${nf(o.n)} keg${o.n===1?'':'s'}${o.tot?' · '+boMoney(o.tot):''}${o.sent?' · sent already':''}</small>${o.low?` <span class="w">under ${boMoney(o.minimum)} minimum</span>`:''}</span>`).join('')}</div>
+  <button class="btn p" data-a="roreview">Send ${nf(O.length)} order${O.length===1?'':'s'}</button></div>`:'<p class="why" style="text-align:center">Tap + on a beer to start an order. Nothing is emailed until you tap Send.</p>'}</div>`}
+A.roqty=b=>{S.roq=S.roq||{};const id=b.dataset.id;S.roq[id]=Math.max(0,Math.min(4,(S.roq[id]||0)+(+b.dataset.v)));if(!S.roq[id])delete S.roq[id];render()};
+A.romore=()=>{S.romore=1;render()};
+A.roadd=b=>{const l=(S.bo.lists||[]).find(x=>x.supplier===b.dataset.s),k=l&&l.kegs.find(x=>String(x.i)===b.dataset.i);if(!k)return;
+ S.roextra=(S.roextra||[]).concat([{beer:k.beer,brew:k.brewery,size:k.size,price:k.price,sup:l.supplier,style:k.style}]);S.roq=S.roq||{};S.roq[roK(k.brewery)+'|'+roK(k.beer)+'|'+kSize(k.size)]=1;S.rofind='';render();toast(`<b>Added</b> ${esc(k.beer)}.`)};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='rofind'){S.rofind=e.target.value;const pos=e.target.selectionStart;render();const n=document.getElementById('rofind');if(n){n.focus();n.setSelectionRange(pos,pos)}}});
+/* review: the server writes each email (same code as before); nothing is sent here */
+A.roreview=async b=>{const O=roOrders(roItems());if(!O.length)return;b.disabled=true;b.textContent='Getting the emails ready…';
+ try{const D=await Promise.all(O.map(o=>api('beerordermail',{supplier:o.name,kegs:o.kegs.map(k=>({beer:k.beer,brewery:k.brew,size:k.size,price:k.price,qty:k.qty}))}).then(j=>Object.assign({o},j.draft))));S.rodrafts=D;
+  modal(`<h2>Send ${nf(D.length)} order${D.length===1?'':'s'}?</h2>${D.map(d=>`<p style="margin:10px 0 0"><b>To ${esc(d.test?'the test inbox (for '+d.o.name+')':d.to)}</b>${d.cc?' · cc '+esc(d.cc):''}</p>${d.o.low?`<p class="bowarn">${esc(d.o.name)} has a ${boMoney(d.o.minimum)} minimum. This order is ${boMoney(d.o.tot)}.</p>`:''}${d.o.sent?`<p class="bowarn">Already sent ${esc(d.o.name)} an order this week. This sends a second one.</p>`:''}<div class="romail">${esc(d.body)}</div>`).join('')}
+  <div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="rosend">Send ${nf(D.length)} email${D.length===1?'':'s'}</button></div>`)}
+ catch(e){toast(esc(e.message||'Couldn’t get the emails ready. Check the wifi.'))}b.disabled=false;b.textContent=`Send ${nf(O.length)} order${O.length===1?'':'s'}`};
+A.rosend=async b=>{const D=S.rodrafts||[];b.disabled=true;b.textContent='Sending…';const ok=[],bad=[];
+ for(const d of D){try{await api('beerordermail',{supplier:d.o.name,kegs:d.o.kegs.map(k=>({beer:k.beer,brewery:k.brew,size:k.size,price:k.price,qty:k.qty})),send:true,again:!!d.o.sent});ok.push(d.o.name);d.o.kegs.forEach(k=>delete S.roq[k.id])}
+  catch(e){bad.push(d.o.name+': '+(e.message||'not sent'))}}
+ close();S.rodrafts=null;S.bo=null;loadBo(false);loadKegs(true);if(S.bost)S.bost.sent=(S.bost.sent||0)+ok.length;render();
+ toast(ok.length?`<b>Sent</b> to ${ok.map(esc).join(', ')}.${bad.length?' Not sent: '+bad.map(esc).join('; '):''}`:esc('Nothing sent. '+bad.join('; ')))};
+/* Order beer opens the reorder screen; the old rep-by-rep lists stay inside "Add another beer" */
+A.bogo=()=>{S.tab='bo';if(!S.roat||Date.now()-S.roat>60000)loadRo();render();scrollTo(0,0)};
+boPage=roPage;
 /* ---- 14. Hand-off block (Dec 25): first PIN here instead of the old Backstage, who's signed in, keg saves that can't overwrite each other, expected kegs by hand,
    report a problem, register counts, store credit, search in Square, missing records to Alliance, quick guide, and picking up new versions by itself. ---- */
 document.head.insertAdjacentHTML('beforeend',`<style>
