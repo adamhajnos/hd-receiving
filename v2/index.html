@@ -233,20 +233,14 @@ label.f textarea{padding:12px 14px;min-height:80px}
 .lbhow{margin:0 0 12px;padding-left:20px;line-height:1.55;font-size:15px}
 .lbres{max-height:46vh;overflow:auto;margin-top:10px}
 .lbquick{display:flex;gap:8px;flex-wrap:wrap}
-/* the label itself, real size (same layout as the regular Backstage) */
-.plb{width:4in;height:1in;flex:none;box-sizing:border-box;padding:.06in .09in;display:flex;gap:.07in;background:#fff;color:#111;font-family:Inter,Helvetica,Arial,sans-serif;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:3px}
-.plb .llogo{height:.4in;width:auto;flex:none;align-self:center}
-.plb .lt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
-.plb .lh{font-weight:700;font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase;min-height:.1in}
-.plb .la{font-size:10.5pt;font-weight:800;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.plb .ll{font-size:9pt;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plb .ln{font-size:7.5pt;font-style:italic;color:#444;height:.11in;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plb .lr{flex:none;width:1.6in;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between}
-.plb .lp{font-size:20pt;font-weight:800;line-height:1}
-.plb .lbars{width:1.6in;height:.4in;fill:#000;display:block}
-.plb .lc{font-size:6.5pt;letter-spacing:.06em;align-self:center}
-.plb.big{align-items:center;gap:.12in;padding:.05in .1in}.plb.big .bt{flex:none;width:1.05in;font-weight:900;font-size:34pt;line-height:.95;text-transform:uppercase}.plb.big .bt.sm{font-size:19pt;line-height:1}
-.plb.big .bb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.plb.big .lbars{width:100%;height:.62in}
+/* the label itself, real size: MUNBYN thermal 2.25" x 1.25" (same layout as the regular Backstage) */
+.plb{width:2.25in;height:1.25in;flex:none;box-sizing:border-box;padding:.0625in .073in;display:flex;flex-direction:column;background:#fff;color:#000;font-family:Helvetica,Arial,sans-serif;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:3px;text-align:left}
+.lbprev .plb{zoom:1.6}
+.plb .lh{display:flex;justify-content:space-between;align-items:flex-start;gap:.06in;flex:none}.plb .lh span{font-size:6.4pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding-top:.03in;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plb .lh b{flex:none;font-size:15pt;font-weight:800;line-height:1}
+.plb .la{flex:none;font-size:9.75pt;font-weight:800;line-height:1.05;margin-top:.02in;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.plb .ll{flex:none;font-size:7.9pt;font-weight:700;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.plb .ln{flex:none;font-size:6pt;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plb .lsp{flex:1}.plb .lbars{width:100%;height:.27in;fill:#000;display:block;flex:none}.plb .lc{flex:none;font-size:5.25pt;font-weight:700;letter-spacing:.08em;text-align:center;line-height:1.1}
+.plb.big{justify-content:space-between}.plb.big .bt{font-size:19.5pt;font-weight:900;line-height:.95;text-transform:uppercase;text-align:center}.plb.big .bt.lg{font-size:30pt}.plb.big .lbars{height:.48in}.plb.big .lc{font-size:5.6pt;letter-spacing:.1em}
 .plb.blank{align-items:center;justify-content:center;color:#999;font-size:14px;border:1px dashed #ccc;box-shadow:none}
 .ocr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}.ocr:first-child{border-top:0}.ocr .oct{display:flex;flex-direction:column;gap:8px}.ocr .oct b{font-size:17px}.ocr.done .oct b{color:var(--ok)}.ocr.cant{background:var(--warnbg)}.ocb{display:flex;gap:8px}.ocb .btn[aria-pressed=true]:not(.p){background:var(--ink);color:#fff;border-color:var(--ink)}
 [data-a=addcat][data-v=Merch],[data-a=addcat][data-v=Snack],[data-a=addcat][data-v=Other]{display:none!important}
@@ -1509,8 +1503,8 @@ function troveHome(){const L=S.trove.filter(t=>t.live);if(!L.length)return '';co
  return `<section class="card"><div class="ch"><h2>Trove · ${nf(L.length)}</h2><span>${money(tot)} on the tags · from the last full scan</span></div>${Object.keys(G).map(w=>`<button class="row irow" data-a="iqset" data-v="${esc(w)}"><span class="cov" aria-hidden="true" style="background:#E9D9B8">${nf(G[w].length)}</span><span class="it"><b>${esc(w)}</b><span class="s">${nf(G[w].length)} record${G[w].length>1?'s':''} · ${money(G[w].reduce((a,t)=>a+(t.price||0),0))}</span></span><b>›</b></button>`).join('')}</section>`}
 
 
-/* ---------- Print labels: one queue shared with the regular Backstage (same iPad storage: hd.printq, hd.printstart, hd.pcal2).
-   Avery 8161 sheets (1" x 4", 2 across x 10 down). Tap an empty sticker to search and add; product screens with a barcode get "Add to print queue".
+/* ---------- Print labels: one queue shared with the regular Backstage (same iPad storage: hd.printq, hd.pcal3).
+   MUNBYN thermal roll, 2.25" x 1.25", one label per PDF page. "+ Add a product" searches; product screens with a barcode get "Add to print queue".
    Only function declarations here: the app can reopen straight onto this page before this part of the file has run. ---------- */
 function lbLS(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
 function lbSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -1523,7 +1517,7 @@ function lbN(r){const k=lbKey(r);return lbQ().filter(x=>lbKey(x)===k).length}
 function lbAdd(r){const q=lbQ();q.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),code:r.code||'',artist:r.artist||'',title:r.title||'',genre:r.genre||'',price:r.price===0||r.price?r.price:'',notes:r.notes||'',big:r.big||''});lbSet('hd.printq',q);lbSt().printed=false;return q.length}
 function lbFromTrove(t){return {code:t.code||'',artist:t.artist||'',title:t.title||'',genre:t.genre||'',price:t.price,notes:''}}
 function lbFromSq(x){let a=x.name||'',t=x.variation||'';const m=a.match(/^(.+?)\s*(?::|\s-\s)\s*(.+)$/);if(m){a=m[1];t=m[2]+(x.variation?' ('+x.variation+')':'')}return {code:x.upc||x.sku||'',artist:a,title:t,genre:'',price:x.price,notes:''}}
-function lbMoney(p){return p===0||p?'$'+Number(p).toLocaleString('en-US',{maximumFractionDigits:2}):''}
+function lbMoney(p){if(!(p===0||p))return '';const n=Number(p);return '$'+n.toLocaleString('en-US',Number.isInteger(n)?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2})}
 
 /* Code 128 barcode (same as the regular Backstage, so both print identical labels) */
 function lbC128(){return window.__hdc128||(window.__hdc128="11011001100 11001101100 11001100110 10010011000 10010001100 10001001100 10011001000 10011000100 10001100100 11001001000 11001000100 11000100100 10110011100 10011011100 10011001110 10111001100 10011101100 10011100110 11001110010 11001011100 11001001110 11011100100 11001110100 11101101110 11101001100 11100101100 11100100110 11101100100 11100110100 11100110010 11011011000 11011000110 11000110110 10100011000 10001011000 10001000110 10110001000 10001101000 10001100010 11010001000 11000101000 11000100010 10110111000 10110001110 10001101110 10111011000 10111000110 10001110110 11101110110 11010001110 11000101110 11011101000 11011100010 11011101110 11101011000 11101000110 11100010110 11101101000 11101100010 11100011010 11101111010 11001000010 11110001010 10100110000 10100001100 10010110000 10010000110 10000101100 10000100110 10110010000 10110000100 10011010000 10011000010 10000110100 10000110010 11000010010 11001010000 11110111010 11000010100 10001111010 10100111100 10010111100 10010011110 10111100100 10011110100 10011110010 11110100100 11110010100 11110010010 11011011110 11011110110 11110110110 10101111000 10100011110 10001011110 10111101000 10111100010 11110101000 11110100010 10111011110 10111101110 11101011110 11110101110 11010000100 11010010000 11010011100".split(' '))}
@@ -1533,40 +1527,35 @@ function lbCode128(s){const C=lbC128();s=String(s);const sym=[];
  let sum=sym[0],bits='';sym.forEach((v,i)=>{bits+=C[v];if(i)sum+=v*i});return bits+C[sum%103]+'1100011101011'}
 function lbBars(s,cls){const b=lbCode128(s);let out='';for(let i=0;i<b.length;){if(b[i]==='1'){let j=i;while(j<b.length&&b[j]==='1')j++;out+=`<rect x="${i}" y="0" width="${j-i}" height="1"/>`;i=j}else i++}
  return `<svg class="${cls||'lbars'}" xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 ${b.length+20} 1" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`}
-/* Full-size label (1" x 4"), as it prints */
+/* Full-size label (2.25" x 1.25"), as it prints */
 function lbLabel(r){if(!r)return '<div class="plb blank"><span>No labels yet</span></div>';
- if(r.big)return `<div class="plb big"><div class="bt${r.big.length>3?' sm':''}">${esc(r.big).replace(' ','<br>')}</div><div class="bb">${lbBars(r.code)}<div class="lc">${esc(r.code)}</div></div></div>`;
- return `<div class="plb"><img class="llogo" src="../logo.svg" alt=""><div class="lt"><div class="lh">${esc(r.genre||'')}</div><div class="la">${esc(r.artist)}</div><div class="ll">${esc(r.title)}</div><div class="ln">${esc(r.notes||'')}</div></div><div class="lr"><div class="lp">${esc(lbMoney(r.price))}</div>${r.code?lbBars(r.code)+`<div class="lc">${esc(r.code)}</div>`:'<div class="lc">No barcode</div>'}</div></div>`}
+ if(r.big)return `<div class="plb big"><div class="bt${r.big.length>3?'':' lg'}">${esc(r.big).replace(' ','<br>')}</div><div class="bb">${lbBars(r.code)}<div class="lc">${esc(r.code)}</div></div></div>`;
+ return `<div class="plb"><div class="lh"><span>${esc(r.genre||'')}</span><b>${esc(lbMoney(r.price))}</b></div><div class="la">${esc(lbTidy(r.artist,1))}</div><div class="ll">${esc(lbTidy(r.title,0))}</div>${r.notes?`<div class="ln">${esc(r.notes)}</div>`:''}<div class="lsp"></div>${r.code?lbBars(r.code)+`<div class="lc">${esc(r.code)}</div>`:'<div class="lc">No barcode</div>'}</div>`}
 
 /* ---------- the page ---------- */
 function lbPage(){
- lbLogo();const L=lbSt(),q=lbQ(),start=lbStart(),n=q.length,slots=Array(start).fill(null).concat(q),sheets=Math.max(1,Math.ceil(slots.length/20)||1);
- const cell=(k,sheet)=>{const g=sheet*20+k,used=sheet===0&&k<start,r=used?null:slots[g];
-  if(L.startMode&&sheet===0)return `<button class="lbc ${k<start?'used':''} pick" data-a="lbstart" data-v="${k}" aria-label="Start on sticker ${k+1}"><i>${k+1}</i><span>${k<start?'Peeled':'Start here'}</span></button>`;
-  if(used)return `<div class="lbc used" aria-label="Sticker ${k+1}, already used"><i>${k+1}</i><span>Used</span></div>`;
-  if(r)return `<button class="lbc on" data-a="lbcell" data-v="${g-start}" aria-label="Sticker ${k+1}: ${esc(r.artist)} ${esc(r.title)}. Tap to see or remove"><span class="lbct"><b>${esc(r.big||r.artist||r.title)}</b><small>${esc(r.big?'Register barcode':r.title)}</small></span><span class="lbcr"><em>${esc(lbMoney(r.price))}</em>${r.code?lbBars(r.code,'lbcb'):'<small>no barcode</small>'}</span></button>`;
-  return `<button class="lbc add" data-a="lbfind" aria-label="Sticker ${k+1}, empty. Add a product"><i>${k+1}</i><span>+ Add a product</span></button>`};
- const sheetHTML=s=>`<div class="lbsheet"><div class="lbedge">▲ Top of sheet</div><div class="lbgrid">${Array.from({length:20},(_,k)=>cell(k,s)).join('')}</div><div class="lbedge">▼ Bottom</div></div>`;
+ const L=lbSt(),q=lbQ(),n=q.length;
+ const row=(r,i)=>`<button class="lbc on" data-a="lbcell" data-v="${i}" aria-label="Label ${i+1}: ${esc(r.big||r.artist)} ${esc(r.title)}. Tap to see or remove"><span class="lbct"><b>${esc(r.big||lbTidy(r.artist,1)||lbTidy(r.title,0))}</b><small>${esc(r.big?'Register barcode':lbTidy(r.title,0))}</small></span><span class="lbcr"><em>${esc(lbMoney(r.price))}</em>${r.code?lbBars(r.code,'lbcb'):'<small>no barcode</small>'}</span></button>`;
  const right=`<button class="btn" data-a="lbfind">+ Add a product</button>${n?`<button class="btn" data-a="lbwipe">Clear queue</button>`:''}`;
- return header('Print labels',`${n?n+' label'+(n===1?'':'s')+' waiting':'Nothing waiting'} · Avery 8161, 1″ × 4″, 20 per sheet`,right)+
- `<div class="lbwrap"><section class="card lbleft"><div class="ch"><h2>${sheets>1?'Sheet 1 of '+sheets:'The sheet'}</h2><span>${L.startMode?'Tap the first sticker still on your sheet':'Tap an empty sticker to add a product. Labels fill in order.'}</span></div>
-  <div style="padding:0 14px 14px">${sheetHTML(0)}${Array.from({length:sheets-1},(_,i)=>`<h3 class="lbsh">Sheet ${i+2}</h3>${sheetHTML(i+1)}`).join('')}
-  <div class="lbsm">${L.startMode?`<button class="btn p" data-a="lbmode">Done</button>`:`<button class="lnk" data-a="lbmode">Sheet already partly used? ${start?'Starting on sticker '+(start+1)+'. Change':'Pick where to start'}</button>${start?` <button class="lnk" data-a="lbstart" data-v="0">Fresh sheet</button>`:''}`}</div></div></section>
+ return header('Print labels',`${n?n+' label'+(n===1?'':'s')+' waiting':'Nothing waiting'} · thermal roll, 2.25″ × 1.25″`,right)+
+ `<div class="lbwrap"><section class="card lbleft"><div class="ch"><h2>Waiting to print</h2><span>Labels print in this order, one after another off the roll.</span></div>
+  <div style="padding:0 14px 14px;display:flex;flex-direction:column;gap:6px">${q.map(row).join('')}<button class="lbc add" data-a="lbfind" aria-label="Add a product"><span>+ Add a product</span></button></div></section>
  <div class="lbright"><section class="card" style="padding:14px 16px"><h2 style="font-size:17px;font-weight:800;margin-bottom:10px">Preview${n?' · first label':''}</h2><div class="lbprev">${lbLabel(q[0])}</div>
-  <button class="btn p lbgo" data-a="lbprint" ${n?'':'disabled'}>${n?`Print ${n} label${n===1?'':'s'}${sheets>1?' ('+sheets+' sheets)':''}`:'Nothing to print'}</button>
-  ${L.printed&&n?`<div class="box lbok"><b>Sent to the printer?</b><span>If they came out right, clear the queue. The start spot moves to the next empty sticker.</span><button class="btn p" data-a="lbdone">Clear queue, move start spot</button></div>`:''}
+  <button class="btn p lbgo" data-a="lbprint" ${n?'':'disabled'}>${n?`Print ${n} label${n===1?'':'s'}`:'Nothing to print'}</button>
+  ${lbDirectHTML()}
+  ${L.printed&&n?`<div class="box lbok"><b>Sent to the printer?</b><span>If they came out right, clear the queue.</span><button class="btn p" data-a="lbdone">Clear queue</button></div>`:''}
   ${L.url||L.err?`<div class="box ${L.err?'lberr':''}"><b>${esc(L.err||'PDF ready')}</b><span>If nothing opened, open the PDF, then Share › Print.</span>${L.url?`<a class="btn" href="${esc(L.url)}" target="_blank" rel="noopener">Open the PDF</a>`:''}</div>`:''}
-  <p class="why" style="margin-top:10px">Prints as a PDF on Letter paper. In the print dialog: actual size (100%), no headers.</p></section>
+  <p class="why" style="margin-top:10px">${lbCanDirect()?'On this computer, Print goes straight to the label printer.':'Prints as a PDF, one 2.25″ × 1.25″ page per label. In the print dialog: the label printer, actual size (100%).'}</p></section>
   ${lbCalHTML()}
-  <section class="card hw"><details><summary>How to load and print</summary><ol class="lbhow"><li><b>Labels:</b> Avery 8161, 20 per sheet, 2 across by 10 down, each 1″ × 4″.</li><li><b>Load:</b> the label side is the side that prints. Check the paper icon on the printer tray.</li><li><b>Test first:</b> print the alignment test on plain paper and hold it behind a label sheet up to the light.</li><li><b>Partly used sheet:</b> tap “Pick where to start” and tap the first sticker still on the sheet.</li><li><b>After printing:</b> tap “Clear queue” so the next print starts on the next empty sticker.</li></ol></details></section></div></div>`}
+  <section class="card hw"><details><summary>How to load and print</summary><ol class="lbhow"><li><b>Labels:</b> MUNBYN direct thermal roll, one label across, each 2.25″ × 1.25″, 1,000 per roll. No ink.</li><li><b>Load:</b> the shiny label side faces the print head. Feed until the first label sits under the head, then close the lid.</li><li><b>Print settings:</b> pick the label printer, paper size 2.25″ × 1.25″ (57 × 32 mm), actual size (100%).</li><li><b>Test first:</b> after loading a new roll, print the test label under Printer alignment.</li><li><b>After printing:</b> tap “Clear queue”.</li></ol><a class="lnk" href="https://www.amazon.com/dp/B098JHPM3D" target="_blank" rel="noopener">Reorder labels on Amazon ↗</a></details></section></div></div>`}
 
-/* printer alignment (shared with the regular Backstage) */
-function lbCal(){return Object.assign({s:100,x:0,y:0,r:1},lbLS('hd.pcal2',{}))}
+/* printer alignment (shared with the regular Backstage). New key: the old Letter-sheet settings don't apply to the roll. */
+function lbCal(){return Object.assign({s:100,x:0,y:0,r:0},lbLS('hd.pcal3',{}))}
 function lbCalHTML(){const c=lbCal(),b=(k,d,t)=>`<button class="btn" data-a="lbcal" data-k="${k}" data-d="${d}" aria-label="${k} ${t}">${t}</button>`,row=(l,k,v,st)=>`<div class="lbcalr"><span>${l}</span>${b(k,-st,'−')}<b>${v}</b>${b(k,st,'+')}</div>`;
- return `<section class="card hw"><details id="lbcald" ${lbSt().calOpen?'open':''}><summary>Printer alignment</summary><p class="why">Only if labels print too big or off the stickers. These settings are shared with the regular Backstage.</p>
+ return `<section class="card hw"><details id="lbcald" ${lbSt().calOpen?'open':''}><summary>Printer alignment</summary><p class="why">Only if labels print off the sticker. Print the test label: the box should sit just inside the sticker edges. These settings are shared with the regular Backstage.</p>
  ${row('Size','s',c.s+'%',1)}${row('Move right','x',c.x.toFixed(2)+'″',.02)}${row('Move down','y',c.y.toFixed(2)+'″',.02)}
- <div class="lbcalr"><span>Print upside down (this printer needs it)</span><button class="btn ${c.r?'p':''}" data-a="lbrot">${c.r?'On':'Off'}</button></div>
- <div class="lbcalr"><button class="btn" data-a="lbtest">Print alignment test</button><button class="lnk" data-a="lbcalreset">Reset</button></div></details></section>`}
+ <div class="lbcalr"><span>Print upside down</span><button class="btn ${c.r?'p':''}" data-a="lbrot">${c.r?'On':'Off'}</button></div>
+ <div class="lbcalr"><button class="btn" data-a="lbtest">Print test label</button><button class="lnk" data-a="lbcalreset">Reset</button></div></details></section>`}
 
 /* ---------- search (Trove now; Square items once the Apps Script has labelsearch) ---------- */
 function lbFind(){const L=lbSt();L.fq='';modal(`<h2>Add a label</h2><label class="search">${ic('find',22)}<input id="lbq" placeholder="Artist, title, Trove code or barcode" autocomplete="off" aria-label="Search products"></label><div id="lbres" class="lbres">${lbRes()}</div>
@@ -1590,51 +1579,154 @@ async function lbSq(v){const L=lbSt(),k=String(v||'').trim().toLowerCase();if(k.
  catch(e){L.sqErr=/unknown action/i.test(e.message||'')?'Square search turns on after the next Apps Script update. Trove records work now.':'Couldn’t search Square. Check the wifi.'}
  if(L.sqBusy===k)L.sqBusy='';lbDraw()}
 
-/* ---------- PDF (true Letter size, so the iPad prints labels at real size) ---------- */
+/* ---------- PDF at the label's true size, 2.25" x 1.25" (162 x 90 pt), one page per label ---------- */
 function lbLogo(){const L=lbSt();if(L.logo!==undefined)return;L.logo=null;const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=252;c.height=Math.round(252*131.46/126);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const d=atob(c.toDataURL('image/jpeg',.92).split(',')[1]);const u=new Uint8Array(d.length);for(let i=0;i<d.length;i++)u[i]=d.charCodeAt(i);L.logo={u,w:c.width,h:c.height}}catch(e){L.logo=null}};im.src='../logo.svg'}
 function lbTw(str,font,size){const L=lbSt();L.mc=L.mc||document.createElement('canvas').getContext('2d');L.mc.font=font+' '+size+'px Helvetica, Arial, sans-serif';return L.mc.measureText(str).width}
 function lbPe(t){const WA={'\u2019':'\x92','\u2018':'\x91','\u201c':'\x93','\u201d':'\x94','\u2013':'\x96','\u2014':'\x97','\u2026':'\x85','\u2022':'\x95'};return String(t==null?'':t).replace(/[^\x00-\xff]/g,c=>WA[c]||'?').replace(/[\\()]/g,m=>'\\'+m).replace(/[\r\n]+/g,' ')}
 function lbFit(t,font,size,maxW){t=String(t||'');if(lbTw(t,font,size)<=maxW)return t;while(t.length>1&&lbTw(t+'\u2026',font,size)>maxW)t=t.slice(0,-1);return t.trim()+'\u2026'}
 function lbWrap2(t,font,size,maxW){t=String(t||'');if(lbTw(t,font,size)<=maxW)return [t];const w=t.split(/\s+/);let l1='',i=0;for(;i<w.length;i++){const n=l1?l1+' '+w[i]:w[i];if(lbTw(n,font,size)>maxW)break;l1=n}if(!l1)return [lbFit(t,font,size,maxW)];return [l1,lbFit(w.slice(i).join(' '),font,size,maxW)]}
-function lbPages(test){if(test)return [Array.from({length:20},(_,i)=>({test:i+1}))];const slots=Array(lbStart()).fill(null).concat(lbQ()),P=[];for(let i=0;i<slots.length;i+=20){const p=slots.slice(i,i+20);while(p.length<20)p.push(null);P.push(p)}return P}
-function lbStream(slots,cal){const f=n=>(Math.round(n*100)/100).toString(),logo=lbSt().logo;let o='';
- o+=cal.r?'q -1 0 0 -1 612 792 cm\n':'q\n';const sc=cal.s/100;o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(792*(1-sc)-cal.y*72)+' cm\n';
- const T=(x,y,font,size,str,Tc)=>{o+='BT /'+font+' '+f(size)+' Tf '+(Tc?f(Tc)+' Tc ':'')+'1 0 0 1 '+f(x)+' '+f(y)+' Tm ('+lbPe(str)+') Tj ET\n'};
- const bars=(code,x0,w,y0,h)=>{const bits=lbCode128(code),u=w/(bits.length+20);for(let i=0;i<bits.length;){if(bits[i]==='1'){let j=i;while(j<bits.length&&bits[j]==='1')j++;o+=f(x0+(i+10)*u)+' '+f(y0)+' '+f((j-i)*u)+' '+f(h)+' re\n';i=j}else i++}o+='f\n'};
- slots.forEach((r,k)=>{if(!r)return;const row=Math.floor(k/2),col=k%2,bx=(0.15625+col*4.1875)*72,top=792-(0.5+row)*72;
-  if(r.test){o+='0.5 w '+f(bx)+' '+f(top-72)+' 288 72 re S\n';const t=String(r.test),w=lbTw(t,'bold',16);T(bx+144-w/2,top-42,'F2',16,t);return}
-  if(r.big){const LB=.86,cx=bx+144,cy=top-36;o+='q '+f(LB)+' 0 0 '+f(LB)+' '+f(cx*(1-LB))+' '+f(cy*(1-LB))+' cm\n';
-   const lines=String(r.big).split(' '),fs=lines.length>1?21:40,lh=fs*1.05,tx=bx+8,tw_=Math.max.apply(null,lines.map(l=>lbTw(l,'bold',fs)));
-   let ty=top-36+(lines.length*lh)/2-fs*.8;lines.forEach(l=>{T(tx,ty,'F2',fs,l);ty-=lh});
-   const x0=tx+tw_+10,BW2=bx+288-6-x0,BH2=47,bt=top-6;bars(r.code,x0,BW2,bt-BH2,BH2);const cw=lbTw(r.code,'',7);T(x0+BW2/2-cw/2,bt-BH2-9,'F1',7,r.code,.4);o+='Q\n';return}
-  const LS_=.86,lcx=bx+144,lcy=top-36;o+='q '+f(LS_)+' 0 0 '+f(LS_)+' '+f(lcx*(1-LS_))+' '+f(lcy*(1-LS_))+' cm\n';
-  const BW=115.2,BH=29,iT=top-5.04,xe=bx+288-7.2,rl=xe-(BW+3.6),tx0=bx+7.2+38.5+5.4,maxW=rl-5.4-tx0;
-  if(logo)o+='q 38.5 0 0 40.2 '+f(bx+7.2)+' '+f(top-56.1)+' cm /Im1 Do Q\n';
-  const genre=String(r.genre||'').toUpperCase(),afs=[12.5,11,10].find(z=>lbTw(r.artist,'bold',z)<=maxW),al=afs?[String(r.artist||'')]:lbWrap2(r.artist,'bold',10,maxW),tl=lbWrap2(r.title,'',9,maxW),hs=[9,al.length>1?22:13.65,tl.length*9.5,9],gap=(61.92-hs.reduce((a,b)=>a+b,0))/3;let y=iT;const tops=[];hs.forEach(h=>{tops.push(y);y-=h+gap});
-  if(genre)T(tx0,tops[0]-7.5*.85,'F2',7.5,genre,.45);
-  al.forEach((ln,i)=>T(tx0,tops[1]-(afs||10)*.85-i*11,'F2',afs||10,ln));
-  tl.forEach((ln,i)=>T(tx0,tops[2]-9*.85-i*9.5,'F1',9,ln));
-  if(r.notes)T(tx0,tops[3]-7.5*.85,'F3',7.5,lbFit(r.notes,'italic',7.5,maxW));
-  const pr=lbMoney(r.price);if(pr)T(xe-lbTw(pr,'bold',20),iT-20*.85,'F2',20,pr);
-  if(r.code){const g=(61.92-20-BH-7.8)/2,bt=iT-20-g;bars(r.code,xe-BW,BW,bt-BH,BH);const ct=bt-BH-g,cw=lbTw(r.code,'',6.5);T(rl+3.6+BW/2-cw/2,ct-6.5*.85,'F1',6.5,r.code,.4)}
-  o+='Q\n'});
+function lbPages(test){return test?[null]:lbQ()}
+function lbBarRects(code,x0,w,y0,h){/* Code 128 with a 10-module quiet zone each side; modules snap to whole 203 dpi printer dots when they can. [x,y,w,h] in points */
+ const DOT=72/203,bits=lbCode128(code),units=bits.length+20,u=Math.floor(w/DOT/units);let m=w/units,x=x0;if(u>=2){m=u*DOT;x=x0+(w-units*m)/2}
+ const R=[];for(let i=0;i<bits.length;){if(bits[i]==='1'){let j=i;while(j<bits.length&&bits[j]==='1')j++;R.push([x+(i+10)*m,y0,(j-i)*m,h]);i=j}else i++}return R}
+/* Layout A, drawn once for both outputs (the PDF and the direct thermal print). Points, origin bottom-left, label 162 x 90 */
+/* lbTidy: ALL CAPS names from Square to title case, for labels only. Mixed case is left as typed. */
+var LB_KEEP={ABBA:1,'AC/DC':1,ELO:1,NOFX:1,INXS:1,SZA:1,JID:1,FKA:1,XCX:1,HAIM:1,UFO:1,TLC:1,MF:1,DOOM:1,ZZ:1,EP:1,LP:1,OST:1,USA:1,UK:1,TV:1,DJ:1,MTV:1,NPR:1,BBC:1,RSD:1,GNX:1,RTJ4:1,C418:1,HD:1,AKA:1,CD:1};
+var LB_FIX={'2PAC':'2Pac',DR:'Dr',MR:'Mr',MRS:'Mrs',ST:'St',SGT:'Sgt',JR:'Jr',SR:'Sr',VOL:'Vol',DJO:'Djo',NAS:'Nas'};
+var LB_SMALL=/^(a|an|the|and|of|in|on|at|to|for|or|by|vs|with|from|as|nor|but)$/;
+function lbTidyWord(w,first,last){
+ const m=w.match(/^([^A-Za-z0-9]*)(.*?)([^A-Za-z0-9!]*)$/),pre=m[1],core=m[2],post=m[3];if(!core)return w;
+ const U=core.toUpperCase(),bare=U.replace(/[.!]+$/,''),tail=U.slice(bare.length);
+ if(LB_KEEP[bare])return pre+core+post;
+ if(bare==='VS')return pre+(first?'Vs':'vs')+tail+post;
+ if(LB_FIX[bare]!==undefined)return pre+LB_FIX[bare]+tail+post;
+ if(/^([A-Z]\.)+[A-Z]?\.?$/.test(U)&&U.length>2)return pre+core+post;            /* R.E.M., L.A., B.I.G., O.S.T. */
+ if(/^(?=[IVX])(X{0,3})(IX|IV|V?I{0,3})$/.test(bare)&&bare!=='I'||bare==='XXV')return pre+core+post; /* II, IV, VI, XXV */
+ if(/^[B-DF-HJ-NP-TV-XZ&]{2,4}!?$/.test(bare))return pre+core+post;               /* no vowels: HK, NFR!, X&Y */
+ if(/^\d+(ST|ND|RD|TH|S|OZ)$/.test(U))return pre+core.toLowerCase()+post;                 /* 20th, 52nd, 40oz */
+ if(/^[A-Z]+\d|^\d+[A-Z]/.test(U))return pre+core+post;                                  /* RTJ4, C418, 7L */
+ const cap=s=>s.replace(/^(\d*)(\D?)(.*)$/,(x,d,c,r)=>d+c.toUpperCase()+r.toLowerCase());
+ let o=U.split(/(-|\/|\.{2,})/).map(p=>{if(/^(-|\/|\.{2,})$/.test(p))return p;
+  if(/^MC[A-Z]{2,}/.test(p))return 'Mc'+cap(p.slice(2));
+  if(/^O'[A-Z]{2,}/.test(p))return "O'"+cap(p.slice(2));
+  return cap(p)}).join('');
+ if(!first&&!last&&LB_SMALL.test(o.toLowerCase())&&!/:/.test(post))o=o.toLowerCase();
+ return pre+o+post}
+function lbTidyText(s){const W=s.split(/(\s+)/);const idx=W.map((w,i)=>/\S/.test(w)?i:-1).filter(i=>i>=0);
+ return W.map((w,i)=>{if(!/\S/.test(w))return w;const k=idx.indexOf(i),prev=k>0?W[idx[k-1]]:'';
+  return lbTidyWord(w,k===0||/[:\/(\-–]$/.test(prev)||/^[(\[]/.test(w),k===idx.length-1)}).join('')}
+function lbFlip(s){const m=s.match(/^([^,\s][^,]*?),([^,\s][^,]*)$/);if(!m)return s;          /* LAST,FIRST (no space after the comma) */
+ const last=m[1].trim(),rest=m[2].trim(),j=rest.match(/^(.+?)\s+(&|AND|WITH)\s+(.+)$/i);
+ if(last.split(/\s+/).length>3)return s;
+ return j?j[1]+' '+last+' '+j[2]+' '+j[3]:rest+' '+last}
+function lbTidy(s,artist){s=String(s||'');if(!s||/[a-z]/.test(s)||!/[A-Z]{2}/.test(s))return s;
+ let t=s.replace(/\s+/g,' ').trim();if(artist)t=t.replace(/\s*:$/,'');
+ if(artist&&/^[A-Z]{1,3}$/.test(t)&&!LB_FIX[t])return t;                                  /* one short word: HKE, could be either */
+ const th=t.match(/^(.+), THE$/);if(th)t='THE '+th[1];
+ if(artist)t=t.split(/\s+(&|\/)\s+/).map(p=>p==='&'||p==='/'?p:lbFlip(p)).join(' ').replace(/ (&|\/) /g,' $1 ');
+ else t=t.split(' / ').map(p=>lbFlip(p)).join(' / ');
+ t=t.replace(/\( /g,'(').replace(/ \)/g,')');
+ return lbTidyText(t)}
+function lbLabelDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T;
+ const C=(y,font,fz,str,Tc)=>{const w=lbTw(str,font==='F2'?'bold':'',fz)+(Tc||0)*Math.max(0,String(str).length-1);T(W/2-w/2,y,font,fz,str,Tc)};
+ if(test){B.box(1.5,1.5,W-3,H-3);C(H-12,'F2',6,'TOP OF LABEL',.6);C(H/2-6,'F2',18,'TEST');return}
+ if(!r)return;
+ if(r.big){const lines=String(r.big).split(' '),fs=r.big.length>3?19.5:30,lh=fs*.95;let y=H-PT-fs*.76;lines.forEach(l=>{C(y,'F2',fs,l.toUpperCase());y-=lh});
+  B.bars(lbBarRects(r.code,PX-2,IW+4,PT+7,34.5));C(PT+1,'F2',5.6,r.code,.5);return}
+ const pr=lbMoney(r.price),top=H-PT,pw=pr?lbTw(pr,'bold',15):0;
+ if(pr)T(W-PX-pw,top-15*.74,'F2',15,pr);
+ const genre=String(r.genre||'').toUpperCase();if(genre)T(PX,top-2.25-6.4*.74,'F2',6.4,lbFit(genre,'bold',6.4,IW-pw-8),.38);
+ /* artist and title: biggest sizes that fit above the barcode. A full title (wrapped to 2 lines) wins over a big artist; notes always show */
+ const A=lbTidy(r.artist,1),Ti=lbTidy(r.title,0),floor=PT+6.5+19.5+2.5,y0=top-15-1.5;
+ const aOpts=[12.5,11.5,10.5,9.75,9,8.25].filter(z=>lbTw(A,'bold',z)<=IW).map(z=>({z,L:[A]})).concat([{z:8.5,L:lbWrap2(A,'bold',8.5,IW)}]);
+ const tOpt=(z,two)=>({z,L:two?lbWrap2(Ti,'bold',z,IW):[lbFit(Ti,'bold',z,IW)]});
+ const tOpts=[9,7.9].filter(z=>lbTw(Ti,'bold',z)<=IW).map(z=>({z,L:[Ti]})).concat([tOpt(9,1),tOpt(7.9,1),tOpt(9,0),tOpt(7.9,0)]); /* one line, smaller if needed, before wrapping */
+ const plan=(a,t)=>{const P=[];let y=y0-a.z*.78;a.L.forEach((ln,i)=>{if(i)y-=a.z*1.05;P.push([y,a.z,ln])});y-=t.z*1.1;t.L.forEach((ln,i)=>{if(i)y-=t.z*1.1;P.push([y,t.z,ln])});let lz=t.z;if(r.notes){y-=7.2;P.push([y,6,lbFit(r.notes,'bold',6,IW)]);lz=6}return {P,ok:y-lz*.22>=floor}};
+ let best=null;for(const t of tOpts){for(const a of aOpts){const q=plan(a,t);if(q.ok){best=q;break}}if(best)break}
+ if(!best)best=plan(aOpts[aOpts.length-1],tOpts[tOpts.length-1]);
+ best.P.forEach(([y,z,ln])=>T(PX,y,'F2',z,ln));
+ if(r.code){B.bars(lbBarRects(r.code,PX,IW,PT+6.5,19.5));C(PT+.8,'F2',5.25,r.code,.42)}else C(PT+.8,'F2',5.25,'NO BARCODE')}
+function lbStream(r,test,cal){const W=162,H=90,f=n=>(Math.round(n*1000)/1000).toString();let o='';
+ o+=cal.r?'q -1 0 0 -1 '+W+' '+H+' cm\n':'q\n';const sc=cal.s/100;o+='q '+f(sc)+' 0 0 '+f(sc)+' '+f(cal.x*72)+' '+f(H*(1-sc)-cal.y*72)+' cm\n';
+ lbLabelDraw(r,test,{T:(x,y,font,size,str,Tc)=>{o+='BT /'+font+' '+f(size)+' Tf '+(Tc?f(Tc)+' Tc ':'')+'1 0 0 1 '+f(x)+' '+f(y)+' Tm ('+lbPe(str)+') Tj ET\n'},
+  bars:R=>{R.forEach(q=>{o+=q.map(f).join(' ')+' re\n'});o+='f\n'},box:(x,y,w,h)=>{o+='0.75 w '+[x,y,w,h].map(f).join(' ')+' re S\n'}});
  return o+'Q\nQ\n'}
-function lbPdf(test){const cal=lbCal(),pages=lbPages(test),logo=lbSt().logo;
+
+/* ---------- direct thermal printing: TSPL to the label printer, no print dialog ----------
+   Jadens JD-268BT (203 dpi, TSPL). Chrome on a computer reaches it over a paired Bluetooth serial port (Web Serial).
+   Each label is drawn at 203 dpi with lbDraw (same layout as the PDF) and sent as one TSPL BITMAP. Shared with the regular Backstage: hd.tspl */
+function lbTs(){return Object.assign({gap:3,inv:0,dark:8,dx:13,dy:3},lbLS('hd.tspl',{}))}
+function lbCanvas(r,test){const TW=464,TH=254,k=203/72,cal=lbCal(),c=document.createElement('canvas');c.width=TW;c.height=TH;const x=c.getContext('2d');
+ const ts=lbTs();x.fillStyle='#fff';x.fillRect(0,0,TW,TH);x.fillStyle='#000';x.strokeStyle='#000';x.translate(cal.x*203+(+ts.dx||0),cal.y*203+(+ts.dy||0));const sc=cal.s/100;x.scale(sc,sc);
+ const X=v=>Math.round(v*k),Y=v=>Math.round((90-v)*k);
+ lbLabelDraw(r,test,{T:(px,py,font,size,str,Tc)=>{x.font=(font==='F2'?'bold ':font==='F3'?'italic ':'')+(size*k)+'px Helvetica, Arial, sans-serif';try{x.letterSpacing=((Tc||0)*k)+'px'}catch(e){}x.fillText(String(str==null?'':str),px*k,(90-py)*k);try{x.letterSpacing='0px'}catch(e){}},
+  bars:R=>{R.forEach(([bx,by,bw,bh])=>{const l=X(bx),rr=X(bx+bw),t=Y(by+bh),b=Y(by);x.fillRect(l,t,Math.max(1,rr-l),b-t)})},
+  box:(bx,by,bw,bh)=>{x.lineWidth=2;x.strokeRect(X(bx),Y(by+bh),X(bx+bw)-X(bx),Y(by)-Y(by+bh))}});
+ return c}
+function lbBitmap(c,inv){/* 1 bit per dot, rows top to bottom. TSPL: a 0 bit prints black; inv flips it for printers that read it the other way */
+ const TW=c.width,TH=c.height,d=c.getContext('2d').getImageData(0,0,TW,TH).data,wb=TW/8,out=new Uint8Array(wb*TH);
+ for(let yy=0;yy<TH;yy++)for(let xb=0;xb<wb;xb++){let v=0;for(let b=0;b<8;b++){const i=(yy*TW+xb*8+b)*4,black=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)<170;if(inv?black:!black)v|=(0x80>>b)}out[yy*wb+xb]=v}
+ return out}
+function lbTsplHead(){const t=lbTs(),cal=lbCal();return 'SIZE 57 mm,32 mm\r\nGAP '+t.gap+' mm,0 mm\r\nDIRECTION '+(cal.r?0:1)+'\r\nREFERENCE 0,0\r\nDENSITY '+t.dark+'\r\nSPEED 3\r\nSET TEAR ON\r\n'}
+function lbTsplOne(r,test){/* one label: CLS + a BITMAP of only the rows that have ink + PRINT */
+ const t=lbTs(),enc=s=>new TextEncoder().encode(s),bmp=lbBitmap(lbCanvas(r,test),t.inv),wb=58,H=254,blank=t.inv?0:255;
+ let y0=0,y1=H-1;const rowBlank=y=>{for(let i=y*wb;i<(y+1)*wb;i++)if(bmp[i]!==blank)return false;return true};
+ while(y0<H&&rowBlank(y0))y0++;while(y1>y0&&rowBlank(y1))y1--;
+ const parts=[enc('CLS\r\n')];if(y0<H){parts.push(enc('BITMAP 0,'+y0+','+wb+','+(y1-y0+1)+',0,'));parts.push(bmp.slice(y0*wb,(y1+1)*wb));parts.push(enc('\r\n'))}parts.push(enc('PRINT 1,1\r\n'));
+ let n=0;parts.forEach(q=>n+=q.length);const out=new Uint8Array(n);let o=0;parts.forEach(q=>{out.set(q,o);o+=q.length});return out}
+function lbTspl(labels,test){/* whole job in one buffer (kept for checks) */const enc=s=>new TextEncoder().encode(s),parts=[enc(lbTsplHead())];(test?[null]:labels).forEach(r=>parts.push(lbTsplOne(r,test)));
+ let n=0;parts.forEach(p=>n+=p.length);const out=new Uint8Array(n);let o=0;parts.forEach(p=>{out.set(p,o);o+=p.length});return out}
+function lbCanDirect(){return !!(navigator.serial&&navigator.serial.requestPort)}
+function lbLp(){const L=lbSt();return L.lp||(L.lp={port:null,busy:false,msg:'',err:''})}
+async function lbPort(ask){const P=lbLp();if(P.port)return P.port;const ports=await navigator.serial.getPorts();if(ports.length){P.port=ports[ports.length-1];return P.port}
+ if(!ask)return null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});return P.port}
+function lbSleep(ms){return new Promise(z=>setTimeout(z,ms))}
+function lbTimeout(p,ms){let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error('stalled')),ms)})]).finally(()=>clearTimeout(t))}
+async function lbClosePort(){const P=lbLp();try{if(P.w){try{await P.w.abort()}catch(e){}try{P.w.releaseLock()}catch(e){}P.w=null}}catch(e){}try{if(P.port&&P.port.writable!==null)await P.port.close()}catch(e){}}
+async function lbWrite(bytes){/* small chunks with pauses; any chunk that hangs for 6 s stops the job */const P=lbLp();
+ for(let i=0;i<bytes.length;i+=256){await lbTimeout(P.w.write(bytes.slice(i,i+256)),6000);await lbSleep(25)}}
+async function lbDirect(test){const P=lbLp();if(P.busy)return;P.busy=true;P.err='';
+ const all=test?[null]:lbQ(),n=all.length;let done=0;
+ const fail=m=>{P.msg='';P.err=m;P.busy=false;lbClosePort().then(()=>{P.port=null;render()});render()};
+ let port;try{port=await lbPort(true)}catch(e){return fail('No printer picked. Tap Connect label printer and pick the Jadens.')}
+ P.msg='Connecting to the printer…';render();
+ try{if(!port.writable)await lbTimeout(port.open({baudRate:9600}),8000)}catch(e){return fail('The printer is busy or connected somewhere else. Close any other Backstage tabs, turn the printer off and on, then tap Print again.')}
+ try{P.w=port.writable.getWriter();
+  const enc=s=>new TextEncoder().encode(s);
+  /* if the last job stalled mid-label, finish that half-sent image with blank bytes first, so the printer listens again */
+  if(lbSt().lpDirty){await lbWrite(new Uint8Array(58*254).fill(lbTs().inv?0:255));await lbWrite(enc('\r\nCLS\r\n'));lbSt().lpDirty=false;await lbSleep(400)}
+  await lbWrite(enc(lbTsplHead()));
+  for(let k=0;k<n;k++){P.msg=test?'Sending the test label…':`Printing ${k+1} of ${n}…`;render();
+   lbSt().lpDirty=true;await lbWrite(lbTsplOne(all[k],test));lbSt().lpDirty=false;
+   if(!test){const q=lbQ(),i=q.findIndex(x=>x.id===all[k].id);if(i>=0){q.splice(i,1);lbSet('hd.printq',q)}}
+   done++;await lbSleep(1000)}
+  try{P.w.releaseLock()}catch(e){}P.w=null;await lbTimeout(port.close(),4000).catch(()=>{});
+  P.msg=test?'Test label sent.':`Printed ${done} label${done===1?'':'s'}.`;P.busy=false;if(!test)lbSt().printed=false;render()}
+ catch(e){const left=n-done;fail(/stalled/.test(String(e&&e.message))?`The printer isn’t answering.${done?` ${done} printed;`:''} ${left} label${left===1?' is':'s are'} still in the queue. Turn the printer off and on, then tap Print. Still stuck? In the Mac’s Bluetooth settings, forget JD-268BT_F8FC, add it again, then tap Connect label printer and pick it.`:'Couldn’t reach the printer: '+String(e&&e.message||e)+'. Turn it off and on, then tap Print again.')}}
+addEventListener('pagehide',()=>{lbClosePort()});
+function lbDirectHTML(){if(!lbCanDirect())return '';const P=lbLp(),t=lbTs();
+ return `<div class="box ${P.err?'lberr':'lbok'}"><b>Label printer (Bluetooth)</b><span>${esc(P.err||P.msg||(P.port?'Printer picked. Print sends straight to it.':'Tap Connect once and pick the Jadens. After that, Print just prints.'))}</span>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="lpconnect">${P.port?'Change printer':'Connect label printer'}</button><button class="btn" data-a="lptest">Print test label</button></div>
+ <details><summary>If labels come out wrong</summary>
+ <div class="lbcalr"><span>Solid black or blank labels?</span><button class="btn ${t.inv?'p':''}" data-a="lpinv">Swap black and white: ${t.inv?'On':'Off'}</button></div>
+ <div class="lbcalr"><span>Labels drift or skip? Gap</span><button class="btn" data-a="lpgap" data-d="-1">−</button><b>${t.gap} mm</b><button class="btn" data-a="lpgap" data-d="1">+</button></div>
+ <div class="lbcalr"><span>Too light or too dark</span><button class="btn" data-a="lpdark" data-d="-1">−</button><b>${t.dark}</b><button class="btn" data-a="lpdark" data-d="1">+</button></div>
+ <p class="why">Off-center? Printer alignment below moves these labels too.</p></details></div>`}
+function lbPdf(test){const cal=lbCal(),pages=lbPages(test);
  const enc=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
  const chunks=[],offs=[];let len=0;const push=u=>{chunks.push(u);len+=u.length};
  const obj=(n,body)=>{offs[n]=len;push(enc(n+' 0 obj\n'));push(enc(body));push(enc('\nendobj\n'))};
- const np=pages.length,hasImg=!!logo,imgN=7+2*np;push(enc('%PDF-1.4\n'));
+ const np=pages.length;push(enc('%PDF-1.4\n'));
  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids ['+pages.map((_,i)=>(7+2*i)+' 0 R').join(' ')+'] /Count '+np+' >>');
  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');obj(5,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>');
  obj(6,'<< /Producer (HD Backstage v2) >>');
- pages.forEach((sl,i)=>{const st=lbStream(sl,cal),cn=8+2*i;obj(7+2*i,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents '+cn+' 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>'+(hasImg?' /XObject << /Im1 '+imgN+' 0 R >>':'')+' >> >>');obj(cn,'<< /Length '+st.length+' >>\nstream\n'+st+'endstream')});
- if(hasImg){offs[imgN]=len;push(enc(imgN+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+logo.w+' /Height '+logo.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+logo.u.length+' >>\nstream\n'));push(logo.u);push(enc('\nendstream\nendobj\n'))}
- const total=(hasImg?imgN:imgN-1)+1,xr=len;let x='xref\n0 '+total+'\n0000000000 65535 f \n';for(let n=1;n<total;n++)x+=String(offs[n]||0).padStart(10,'0')+' 00000 n \n';
+ pages.forEach((r,i)=>{const st=lbStream(r,test,cal),cn=8+2*i;obj(7+2*i,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 162 90] /Contents '+cn+' 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> >>');obj(cn,'<< /Length '+st.length+' >>\nstream\n'+st+'endstream')});
+ const total=7+2*np,xr=len;let x='xref\n0 '+total+'\n0000000000 65535 f \n';for(let n=1;n<total;n++)x+=String(offs[n]||0).padStart(10,'0')+' 00000 n \n';
  push(enc(x+'trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF'));
  const out=new Uint8Array(len);let p=0;chunks.forEach(c=>{out.set(c,p);p+=c.length});return out}
 async function lbOut(test){const L=lbSt();L.err='';
  try{const blob=new Blob([lbPdf(test)],{type:'application/pdf'});if(L.url)try{URL.revokeObjectURL(L.url)}catch(e){}
-  L.url=URL.createObjectURL(blob);const name=test?'alignment-test.pdf':'labels.pdf',file=new File([blob],name,{type:'application/pdf'});
+  L.url=URL.createObjectURL(blob);const name=test?'test-label.pdf':'labels.pdf',file=new File([blob],name,{type:'application/pdf'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return true}catch(e){if(e&&e.name==='AbortError')return false;L.err='The share sheet didn’t open.'}}
   return true}
  catch(e){L.err='Couldn’t make the PDF: '+(e&&e.message||e);return false}}
@@ -1647,18 +1739,23 @@ A.lbadd=b=>{let r=null;if(b.dataset.src==='trove'){const t=(S.trove||[]).find(x=
  const ib=b.closest('.x')?b:null;if(ib)ib.outerHTML=lbItemBtn(r);
  if(S.tab==='labels')render();toast(`<b>Added to the print queue</b> (${n} waiting). ${S.tab==='labels'?'':'<button class="lnk" data-a="go" data-v="labels" style="color:inherit">Open Print labels</button>'}`)};
 A.lbreg=b=>{const used=b.dataset.v==='used';lbAdd(used?{code:'RECORD-USED-OPEN',artist:'Used record',title:'Register barcode',big:'USED RECORD'}:{code:'CD-VARIABLE',artist:'CD',title:'Register barcode',big:'CD'});if(S.tab==='labels')render();toast(`<b>${used?'Used record':'CD'} register label added.</b> Scan it, then type the price.`)};
-A.lbcell=b=>{const i=+b.dataset.v,r=lbQ()[i];if(!r)return;modal(`<h2>Sticker ${i+lbStart()+1}</h2><div class="lbprev">${lbLabel(r)}</div><div class="x"><button class="btn" data-a="lbdel" data-v="${i}">Remove from queue</button><button class="btn p" data-a="close">Keep it</button></div>`,true)};
+A.lbcell=b=>{const i=+b.dataset.v,r=lbQ()[i];if(!r)return;modal(`<h2>Label ${i+1}</h2><div class="lbprev">${lbLabel(r)}</div><div class="x"><button class="btn" data-a="lbdel" data-v="${i}">Remove from queue</button><button class="btn p" data-a="close">Keep it</button></div>`,true)};
 A.lbdel=b=>{const q=lbQ();q.splice(+b.dataset.v,1);lbSet('hd.printq',q);lbSt().printed=false;close();render();toast('<b>Removed</b> from the print queue.')};
 A.lbwipe=()=>modal(`<h2>Clear the print queue?</h2><p>${lbCount()} label${lbCount()===1?'':'s'} come off the queue. Nothing is printed.</p><div class="x"><button class="btn" data-a="close">Keep them</button><button class="btn p" data-a="lbwipe2">Clear queue</button></div>`);
 A.lbwipe2=()=>{lbSet('hd.printq',[]);lbSt().printed=false;close();render();toast('Print queue cleared.')};
-A.lbdone=()=>{const n=lbCount();lbSet('hd.printstart',(lbStart()+n)%20);lbSet('hd.printq',[]);lbSt().printed=false;render();toast(`<b>Queue cleared.</b> Next print starts on sticker ${lbStart()+1}.`)};
+A.lbdone=()=>{lbSet('hd.printq',[]);lbSt().printed=false;render();toast('<b>Queue cleared.</b>')};
 A.lbmode=()=>{const L=lbSt();L.startMode=!L.startMode;render()};
 A.lbstart=b=>{lbSet('hd.printstart',+b.dataset.v);const L=lbSt();L.startMode=false;L.printed=false;render();toast(`Next print starts on sticker ${+b.dataset.v+1}.`)};
-A.lbprint=async b=>{b.disabled=true;b.textContent='Making the PDF…';const ok=await lbOut(false);if(ok!==false)lbSt().printed=true;render()};
+A.lpconnect=async()=>{const P=lbLp();try{P.port=null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});P.err='';P.msg='Printer picked. Tap Print to send labels to it.'}catch(e){P.err='No printer picked. Connect the Jadens in the Mac’s Bluetooth settings first, then try again.'}render()};
+A.lptest=async()=>{await lbDirect(true)};
+A.lpinv=()=>{const t=lbTs();t.inv=t.inv?0:1;lbSet('hd.tspl',t);render()};
+A.lpgap=b=>{const t=lbTs();t.gap=Math.max(0,Math.min(10,t.gap+(+b.dataset.d)));lbSet('hd.tspl',t);render()};
+A.lpdark=b=>{const t=lbTs();t.dark=Math.max(1,Math.min(15,t.dark+(+b.dataset.d)));lbSet('hd.tspl',t);render()};
+A.lbprint=async b=>{if(lbCanDirect()){await lbDirect(false);return}b.disabled=true;b.textContent='Making the PDF…';const ok=await lbOut(false);if(ok!==false)lbSt().printed=true;render()};
 A.lbtest=async()=>{lbSt().calOpen=true;await lbOut(true);render()};
-A.lbcal=b=>{const c=lbCal(),k=b.dataset.k;c[k]=Math.round((c[k]+(+b.dataset.d))*100)/100;if(k==='s')c.s=Math.max(60,Math.min(120,Math.round(c.s)));lbSet('hd.pcal2',c);lbSt().calOpen=true;render()};
-A.lbrot=()=>{const c=lbCal();c.r=c.r?0:1;lbSet('hd.pcal2',c);lbSt().calOpen=true;render()};
-A.lbcalreset=()=>{lbSet('hd.pcal2',{s:100,x:0,y:0,r:1});lbSt().calOpen=true;render()};
+A.lbcal=b=>{const c=lbCal(),k=b.dataset.k;c[k]=Math.round((c[k]+(+b.dataset.d))*100)/100;if(k==='s')c.s=Math.max(60,Math.min(120,Math.round(c.s)));lbSet('hd.pcal3',c);lbSt().calOpen=true;render()};
+A.lbrot=()=>{const c=lbCal();c.r=c.r?0:1;lbSet('hd.pcal3',c);lbSt().calOpen=true;render()};
+A.lbcalreset=()=>{lbSet('hd.pcal3',{s:100,x:0,y:0,r:0});lbSt().calOpen=true;render()};
 /* the old demo label sheet now opens the real page */
 A.labels=()=>{close();S.tab='labels';render();scrollTo(0,0)};
 A.relabel=b=>{const t=(S.trove||[]).find(x=>x.id===b.dataset.id);close();if(t&&t.code){const n=lbAdd(lbFromTrove(t));render();toast(`<b>Added to the print queue</b> (${n} waiting).`)}};
@@ -1678,7 +1775,7 @@ async function loadCust(force){if(CUST_BUSY||(!force&&CUST_AT&&Date.now()-CUST_A
 
 
 /* ---------- Office supplies (from v1 Backstage). Anyone can request; Request greys out for 7 days after the last request. ---------- */
-var SUPL={General:['Clear tape','Blue tape','Sticky notes','Black markers','Pens','Chalk markers','Paper clips'],Register:['Checks','Cash','Change','Money sleeves','Drop-off sheets','Gift cards','Business cards'],Player:['Needle','Gel'],Bathroom:['Toilet paper','Dispenser paper towels','Room spray','Dispenser soap'],Bar:['Cups','Clean rags','Paper towels','Wipes','Acid solution','Soap'],Cleaning:['Multi-purpose cleaner','Duster sleeves','Swiffer pads','Trash bags','Record cleaner ingredients'],Records:['Bags','Outer sleeves','Inner sleeves','XL sleeves','Genre tabs','Price gun labels','Avery 8161 labels'],Shipping:['Packing tape','Printer paper','Padding material','Printer ink']};
+var SUPL={General:['Clear tape','Blue tape','Sticky notes','Black markers','Pens','Chalk markers','Paper clips'],Register:['Checks','Cash','Change','Money sleeves','Drop-off sheets','Gift cards','Business cards'],Player:['Needle','Gel'],Bathroom:['Toilet paper','Dispenser paper towels','Room spray','Dispenser soap'],Bar:['Cups','Clean rags','Paper towels','Wipes','Acid solution','Soap'],Cleaning:['Multi-purpose cleaner','Duster sleeves','Swiffer pads','Trash bags','Record cleaner ingredients'],Records:['Bags','Outer sleeves','Inner sleeves','XL sleeves','Genre tabs','Price gun labels','Thermal label rolls'],Shipping:['Packing tape','Printer paper','Padding material','Printer ink']};
 S.supOpen=S.supOpen||{};S.supLast=S.supLast||{};
 async function loadSup(){try{const j=await api('supplystate');S.supOpen=j.state||{};S.supLast=j.last||{};if(S.tab==='records')render()}catch(e){}}
 var sDate=ts=>new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric'});
@@ -1750,6 +1847,7 @@ function ocPage(){const f=S.ocf||'opening',L=OC[f],st=ocGet(f),left=ocLeft(f);
 const ocFinTxt=(f,left)=>(f==='opening'?'Finish opening':'Finish closing')+(left?` · ${nf(left)} left`:'');
 function ocRefresh(){const f=S.ocf,left=ocLeft(f),b=document.getElementById('ocfin'),n=document.getElementById('ocn');if(b){b.disabled=!!left;b.textContent=ocFinTxt(f,left)}if(n)n.textContent=`${nf(OC[f].length-left)} of ${nf(OC[f].length)} done`}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.oc==null)return;const f=S.ocf,st=ocGet(f),i=+t.dataset.oc;st[i]=st[i]||{};st[i][t.dataset.k]=t.value;ocSet(f,st);ocRefresh()});
+A.skipopen=()=>{window.__hdSkipOpen=true;S.tab='labels';render();scrollTo(0,0);toast('Opening tasks skipped on this preview. Nothing was saved.')};
 A.openclose=()=>{S.ocf=S.open?'closing':'opening';S.tab='oc';render();scrollTo(0,0)};
 A.ocset=b=>{const f=S.ocf,st=ocGet(f),i=+b.dataset.i;st[i]=st[i]||{};st[i].s=b.dataset.v;ocSet(f,st);render();if(b.dataset.v==='cant'){const r=document.querySelector(`[data-oc="${i}"][data-k=reason]`);if(r)r.focus()}else if(OC[f][i].amount){const r=document.querySelector(`[data-oc="${i}"][data-k=amount]`);if(r&&!r.value)r.focus()}};
 let OCBUSY=false;
@@ -2218,8 +2316,8 @@ const shopLine=()=>S.open?`Shop opened ${S.openedAt?hm(S.openedAt):''}${S.opened
 const gateOn=()=>!!(S.tdok&&!S.open&&!S.closedAt&&!window.__hdSkipOpen);
 /* until opening is done, only the checklist (and Refresh / Sign out) can be used */
 {const _r=render;render=function(){if(gateOn()&&S.tab!=='today'&&S.tab!=='tc'){S.tab='today'}document.body.classList.toggle('gate-on',gateOn());return _r.apply(this,arguments)}}
-document.addEventListener('click',e=>{if(!gateOn())return;const b=e.target.closest('[data-a]');if(!b)return;if(['ocset','ocfin','close','reload','signout','login','pin','key','tcgo','tcback','tcok','tcskip','tcfin','tctog','tcfilt','tcchk'].includes(b.dataset.a))return;if(b.closest('#pin,.pin,#login'))return;e.stopImmediatePropagation();e.preventDefault();toast('Finish opening first.')},true);
-{const _t=today;today=function(){if(gateOn()){S.ocf='opening';return ocPage().replace(/<button class="btn backb"[^>]*>‹ Back<\/button>/,'').replace('<h1>Open the shop</h1><p>','<h1>Open the shop</h1><p>First thing today · ')}
+document.addEventListener('click',e=>{if(!gateOn())return;const b=e.target.closest('[data-a]');if(!b)return;if(['skipopen','ocset','ocfin','close','reload','signout','login','pin','key','tcgo','tcback','tcok','tcskip','tcfin','tctog','tcfilt','tcchk'].includes(b.dataset.a))return;if(b.closest('#pin,.pin,#login'))return;e.stopImmediatePropagation();e.preventDefault();toast('Finish opening first.')},true);
+{const _t=today;today=function(){if(gateOn()){S.ocf='opening';return ocPage().replace(/<button class="btn backb"[^>]*>‹ Back<\/button>/,'').replace('<h1>Open the shop</h1><p>','<h1>Open the shop</h1><p>First thing today · ')+(/\/v2-preview\//.test(location.pathname)?'<p style="padding:0 16px 24px"><button class="btn" data-a="skipopen">Skip opening tasks (preview only)</button></p>':'')}
  if(mgr())return _t();
  return _t().replace(/<header class="top">[\s\S]*?<\/header>/,m=>m.replace(/<p>[\s\S]*?<\/p>/,`<p>${shopLine()}</p>`).replace(/<div class="r">[\s\S]*<\/div><\/header>$/,`<div class="r">${S.open?'<button class="btn" data-a="openclose">Close shop</button>':''}</div></header>`))}}
 /* ---- 9. Scan the Trove (opening + closing step): scan every Trove record in shelf order. ---- */
