@@ -4,7 +4,8 @@
  *  - the app's own storage (PIN, checklists, print queue) moves to a separate "trn:" namespace;
  *  - nothing here can reach the sheet, Square, email or a customer. There is no network call at all.
  * Reset (top bar) throws the fake data away and starts again. Any PIN works.
- * Add &opening to the link to practise the opening checklist (otherwise the shop starts already open). */
+ * Add &opening to the link to practise the opening checklist (otherwise the shop starts already open).
+ * Add &as=bell or &as=staff to practise as Bell (a manager) or as a staff person. PIN 0000 practises a new person's first sign-in. */
 (function () {
   'use strict';
   var NS = 'trn:', realLS = window.localStorage, realFetch = window.fetch.bind(window);
@@ -23,6 +24,7 @@
 
   var iso = function (ms) { return new Date(ms).toISOString(); };
   var H = 3600e3, D = 24 * H;
+  var AS = (location.search.match(/[?&]as=(\w+)/) || [])[1] || '', ROLE = AS === 'staff' ? 'staff' : 'manager', TD = function () { return window.__hdDay != null ? +window.__hdDay : new Date().getDay(); };
   var uid = function (p) { return p + Math.random().toString(36).slice(2, 9).toUpperCase(); };
 
   /* ---------- fake data ---------- */
@@ -71,7 +73,7 @@
     if (!WANT_OPENING) log.push({ ts: iso(t - 3 * H), who: 'Kim', task: 'opening', summary: 'Opened (training)', data: {} });
     log.push({ ts: iso(t - 2 * H), who: 'Kim', task: 'keg', summary: 'Arrived, on deck: Demo Saison', data: {} });
     return {
-      v: 2, who: 'Adam', log: log, trove: trove, kegs: kegs, drops: drops, reqs: reqs,
+      v: 3, who: AS === 'staff' ? 'Sam Staff' : AS === 'bell' ? 'Bell' : 'Adam', as: AS, beer: { sent: {}, done: null }, log: log, trove: trove, kegs: kegs, drops: drops, reqs: reqs,
       expected: [
         inv('INV-60418', day(1), [['602547000011', 'Neil Young', 'Harvest Moon', 24.98, 2, 0], ['602547000012', 'Joni Mitchell', 'Blue', 29.98, 1, 0], ['602547000013', 'Prince', '1999', 34.98, 3, 0], ['602547000014', 'Talking Heads', 'Remain in Light', 27.98, 1, 1], ['602547000015', 'Bjork', 'Debut', 25.98, 2, 0]]),
         inv('INV-60377', day(8), [['602547000021', 'Radiohead', 'OK Computer', 32.98, 2, 2], ['602547000022', 'Fleetwood Mac', 'Rumours', 28.98, 2, 2], ['602547000023', 'Nina Simone', 'Pastel Blues', 24.98, 1, 0]])
@@ -81,7 +83,7 @@
     };
   }
   var DB;
-  function load() { try { DB = JSON.parse(realLS.getItem(NS + 'trn.db') || 'null'); } catch (e) { DB = null; } if (!DB || DB.v !== 2) { DB = seed(); save(); } }
+  function load() { try { DB = JSON.parse(realLS.getItem(NS + 'trn.db') || 'null'); } catch (e) { DB = null; } if (!DB || DB.v !== 3 || (DB.as || '') !== AS) { DB = seed(); save(); } }
   function save() { realLS.setItem(NS + 'trn.db', JSON.stringify(DB)); }
   load();
 
@@ -91,8 +93,26 @@
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function serve(req) {
     var a = req.action, d = DB, W = d.who || 'Adam';
-    if (a === 'login') return { ok: true, name: W, role: 'manager' };
-    if (a === 'reqlist') return { ok: true, requests: d.reqs };
+    if (a === 'login') return String(req.pin) === '0000' ? { ok: true, first: true, role: ROLE, names: ['Sam Staff', 'Nora New'] } : { ok: true, name: W, role: ROLE };
+    if (a === 'setpin') { if (!/^\d{4}$/.test(String(req.newpin || ''))) return { ok: false, error: 'Pick a 4-digit PIN' }; if (String(req.newpin) === '0000') return { ok: false, error: 'Pick a PIN that is not the starting PIN' }; d.who = req.name; save(); return { ok: true, name: d.who, role: ROLE }; }
+    if (ROLE !== 'manager' && ['registerlog', 'creditlist', 'credithist'].indexOf(a) >= 0) return { ok: false, error: 'Managers only' };
+    if (a === 'registerlog') return { ok: true, counts: [[3, 'Open', 200, '', 'Kim'], [3, 'Close', 512.5, 312.5, 'Forrest'], [2, 'Open', 200, '', 'Kim'], [2, 'Close', 430, 230, 'Kim'], [1, 'Open', 195, '', 'Forrest'], [1, 'Close', 388, 193, 'Forrest']].map(function (r) { return { ts: iso(Date.now() - r[0] * D + (r[1] === 'Close' ? 6 * H : 0)), kind: r[1], amount: r[2], deposit: r[3], who: r[4], note: '' }; }) };
+    if (a === 'creditlist') return { ok: true, list: [{ id: 'k1', name: 'Rae Rivers', phone: '(919) 555-0110', email: '', bal: 55, pts: 120, cards: ['g1'] }, { id: 'k2', name: 'Dev Patel', phone: '(919) 555-0107', email: '', bal: 12.5, pts: 0, cards: ['g2'] }] };
+    if (a === 'credithist') return { ok: true, hist: [{ ts: iso(Date.now() - 9 * D), d: 'Store credit issued', a: 75 }, { ts: iso(Date.now() - 2 * D), d: 'Used at the register', a: -20 }] };
+    if (a === 'shortage') return { ok: true, sent: (req.items || []).length };
+    if (a === 'beerstate') return { ok: true, state: { can: ROLE === 'manager', day: 3, today: TD(), done: d.beer.done, sent: Object.keys(d.beer.sent).length, lists: 2, test: false } };
+    if (/^beer(sups|board|ordermail|orderdone)$/.test(a)) {
+      if (ROLE !== 'manager') return { ok: false, error: 'Only Bell and managers order beer' };
+      var SP = [{ name: 'Sample Brewing', to: 'rep@example.com', rep: 'Robin', minimum: 0, sent: d.beer.sent['Sample Brewing'] || null }, { name: 'Example Beer Co.', to: 'orders@example.com', rep: 'Casey', minimum: 300, sent: d.beer.sent['Example Beer Co.'] || null }];
+      if (a === 'beersups') return { ok: true, sups: SP };
+      if (a === 'beerorderdone') { d.beer.done = req.undo ? null : { ts: iso(Date.now()), who: W, skip: !!req.skip }; save(); return { ok: true, done: d.beer.done }; }
+      if (a === 'beerboard') return { ok: true, board: { day: 3, today: TD(), test: false, done: d.beer.done, note: '', have: { onTap: 4, onDeck: 1, ordered: 1, ipa: true, lager: true }, lists: SP.map(function (s, n) { return Object.assign({ supplier: s.name, date: day(1), kegs: (n ? [['Test Hazy IPA', 'IPA - New England', 6.8, 185], ['Fake Lager', 'Lager - Pilsner', 4.8, 150]] : [['Demo Saison', 'Saison', 5.9, 175], ['Pretend Porter', 'Porter - Robust', 6, 165]]).map(function (k, i) { return { i: i, beer: k[0], brewery: s.name, style: k[1], abv: k[2], size: '1/6 bbl', price: k[3], pick: i === 0 }; }) }, s); }) } };
+      var sp = SP.filter(function (s) { return s.name === req.supplier; })[0]; if (!sp) return { ok: false, error: 'That rep is not in the Suppliers tab.' };
+      var dr = { supplier: sp.name, to: sp.to, cc: '', subject: 'Hunky Dory Raleigh keg order', body: 'Hi ' + sp.rep + ',\n\n' + (req.kegs || []).map(function (k) { return '- ' + k.qty + ' x ' + k.beer + ', ' + k.size; }).join('\n') + '\n\n(Training: this email is never sent.)', test: false };
+      if (req.send) { d.beer.sent[sp.name] = { ts: iso(Date.now()), who: W }; (req.kegs || []).forEach(function (k) { d.kegs.push({ key: k.beer + '|' + k.brewery, beer: k.beer, brewery: k.brewery, price: null, status: 'ordered', tap: null, days: 0, lastTap: null, size: k.size, supplier: sp.name, eta: '', cost: k.price || 0, deposit: 0, note: '', orderedAt: Date.now(), src: 'email', oid: uid('trn-') }); }); save(); }
+      return { ok: true, sent: !!req.send, draft: dr, added: [] };
+    }
+    if (a === 'reqlist') return { ok: true, requests: ROLE === 'manager' ? d.reqs : d.reqs.filter(function (r) { return ['Ordered', 'Waiting for pickup'].indexOf(r.status) >= 0; }) };
     if (a === 'requpdate') {
       var mv = REQ_MOVES[req.op]; if (!mv) return { ok: false, error: 'Unknown request action' };
       if (req.op === 'quote' && !(+req.price > 0)) return { ok: false, error: 'Enter the quoted price' };
@@ -147,8 +167,8 @@
       var nt = d.log.filter(function (e) { return e.task === 'note' || e.task === 'noteclear'; }).pop();
       return { ok: true, entries: E, note: nt && nt.task === 'note' ? { ts: nt.ts, who: nt.who, text: nt.summary } : null };
     }
-    if (a === 'kegload') return { ok: true, list: d.kegs };
-    if (a === 'kegsave') { d.kegs = req.list || []; save(); return { ok: true, saved: d.kegs.length }; }
+    if (a === 'kegload') return { ok: true, list: d.kegs, rev: String(d.krev || 0) };
+    if (a === 'kegsave') { if (req.base && req.base !== String(d.krev || 0)) return { ok: false, error: 'The keg list changed on another screen' }; d.kegs = req.list || []; d.krev = (d.krev || 0) + 1; save(); return { ok: true, saved: d.kegs.length }; }
     if (a === 'kegsquare') return { ok: true, name: req.brewery + ' - ' + req.beer, tap: ('0' + req.tap).slice(-2), created: false, archived: [], id: req.sqid || '' };
     if (a === 'supplystate') return { ok: true, state: d.supply.state, last: d.supply.last };
     if (a === 'pickupstate') return { ok: true, last: d.pick.last, who: d.pick.who };
@@ -156,7 +176,7 @@
       if (req.send) { d.pick.last[String(req.supplier).toLowerCase()] = { ts: iso(Date.now()), supplier: req.supplier }; save(); return { ok: true, sent: false, local: true, draft: { supplier: req.supplier, to: '(training: not sent)', cc: '', subject: '', body: '' } }; }
       return { ok: true, draft: { supplier: req.supplier, to: 'rep@example.com', cc: 'adam@example.com', subject: 'Empty kegs ready for pickup', body: 'Hi,\n\nWe have empty kegs ready for pickup.\n\n(Training: this email is never sent.)' } };
     }
-    if (a === 'labelsearch') return { ok: true, items: [] };
+    if (a === 'labelsearch') { var LQ = String(req.q || '').toLowerCase().split(/\s+/); return { ok: true, items: [['Neil Young: Harvest Moon', 32, '602547000011'], ['Prince: 1999', 36, '602547000013'], ['Logo tote', 20, ''], ['House chips', 3, '']].filter(function (x) { return LQ.every(function (w) { return (x[0] + ' ' + x[2]).toLowerCase().indexOf(w) >= 0; }); }).map(function (x, i) { return { id: 's' + i, name: x[0], variation: '', price: x[1], upc: x[2], sku: '' }; }) }; }
     if (a === 'sqprice') return { ok: true, found: false };
     if (a === 'expectedall') return { ok: true, invoices: d.expected };
     if (a === 'coverread') { COV++; await wait(1200); var S2 = [['Talking Heads', 'Remain in Light', 'Rock', 'high'], ['Joni Mitchell', 'Blue', 'Country/Folk', 'high'], ['Stevie Wonder', 'Innervisions', 'Soul/R&B', 'low'], ['', '', '', 'low'], ['Miles Davis', 'Kind of Blue', 'Jazz', 'high']][(COV - 1) % 5]; return { ok: true, result: { artist: S2[0], album: S2[1], genre: S2[2], confidence: S2[3] } }; }
