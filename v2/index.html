@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>if(/[?&]training\b/.test(location.search))document.write('<script src="training.js"><\/script>')</script>
+<script>if(/[?&]training\b/.test(location.search))document.write('<script src="training.js?v='+Date.now()+'"><\/script>')</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Backstage v2</title>
@@ -233,7 +233,7 @@ label.f textarea{padding:12px 14px;min-height:80px}
 .lbhow{margin:0 0 12px;padding-left:20px;line-height:1.55;font-size:15px}
 .lbres{max-height:46vh;overflow:auto;margin-top:10px}
 .lbquick{display:flex;gap:8px;flex-wrap:wrap}
-/* the label itself, real size (same layout as the regular Backstage) */
+/* the label itself, real size (same layout as the old Backstage) */
 .plb{width:4in;height:1in;flex:none;box-sizing:border-box;padding:.06in .09in;display:flex;gap:.07in;background:#fff;color:#111;font-family:Inter,Helvetica,Arial,sans-serif;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:3px}
 .plb .llogo{height:.4in;width:auto;flex:none;align-self:center}
 .plb .lt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
@@ -349,12 +349,11 @@ label.f textarea{padding:12px 14px!important;resize:vertical;line-height:1.35}
   <div class="seg" id="rolesg" role="group" aria-label="Role on the iPad"><button data-a="role" data-v="staff" aria-pressed="true">Staff</button><button data-a="role" data-v="manager" aria-pressed="false">Manager</button></div>
   <span class="sp" id="clock"></span>
   <button class="sbb" data-a="reload">Refresh</button>
-  <select class="sbb sbwho" data-a="person" id="sbwho" aria-label="Who's on shift"><option>Adam</option><option>Kim</option><option>Forrest</option><option>Bell</option></select>
   <button class="sbb" data-a="reset" style="border-color:var(--or);color:var(--or2)">Clear practice</button>
-  <button class="sbb" data-a="signout">Sign out</button>
+  <button class="sbb" data-a="hdswitch" id="hdsb">Sign out</button>
 </div>
 <div id="stage"></div>
-<div id="pin" role="dialog" aria-modal="true" aria-labelledby="pinh"><form id="pinf" autocomplete="off"><h1 id="pinh">Backstage</h1><p>Sign in with your Backstage PIN.</p><label for="pini" style="font-weight:700">PIN</label><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required><p class="err" id="pine" role="alert"></p><button type="submit">Sign in</button><p style="font-size:14px">New here? Set your PIN in the <a href="../backstage-classic.html" style="color:#FF8A4C">old Backstage</a> first.</p></form></div>
+<div id="pin" role="dialog" aria-modal="true" aria-labelledby="pinh"><form id="pinf" autocomplete="off"><h1 id="pinh">Backstage</h1><p>Sign in with your Backstage PIN.</p><label for="pini" style="font-weight:700">PIN</label><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required><p class="err" id="pine" role="alert"></p><button type="submit">Sign in</button><p style="font-size:14px">New here? Ask a manager for the starting PIN and type it here. You’ll choose your own next.</p></form></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <div id="toast" role="status"><span class="vinyl" aria-hidden="true"></span><span id="tmsg"></span><button data-a="undo">Undo</button></div>
 <script>
@@ -457,7 +456,7 @@ function findBody(){const q=S.q||'',R=fsearch(q);
 const catBy=u=>CAT.find(c=>c.upc===u);
 
 function seed(){
- return {now:0,view:innerWidth<700?'phone':'ipad',tab:'today',ptab:'today',person:'Adam',pperson:'Bell',bonus:0,open:true,sel:'c1',flow:null,
+ return {now:0,view:innerWidth<700?'phone':'ipad',tab:'today',ptab:'today',person:'',pperson:'',bonus:0,open:true,sel:'c1',flow:null,
  cust:[
   {id:'c1',name:'Rae Collins',email:'rae.collins@example.com',phone:'(919) 555-0110',credit:0,pts:42},
   {id:'c2',name:'Alex Moreno',email:'alex.moreno@example.com',phone:'(919) 555-0142',credit:0,pts:118},
@@ -619,11 +618,11 @@ function render(){
 }
 function ipad(){
  const n=needs().length,b=bell().length;
- const main=S.tab==='req'?reqFlow():({today,find,records,customers,bar,shop,recv,help,arecv,labels:lbPage,oc:()=>window.__hdLive?ocPage():today(),rq:()=>window.__hdLive?rqPage():today(),dp:()=>window.__hdLive?dpPage():today(),ar:()=>window.__hdLive?arPage():today(),ub:()=>window.__hdLive?(S.ubf?ubPage():records()):today(),um:()=>window.__hdLive?(S.umf?umPage():records()):today(),tc:()=>window.__hdLive?tcPage():today(),bo:()=>window.__hdLive?boPage():today(),sup:()=>window.__hdLive?supPage():today(),trove:()=>window.__hdLive?trovePage():today(),dropoffs:()=>window.__hdLive?dropoffsPage():today(),requests:()=>window.__hdLive?requestsPage():today()}[S.tab]||today)();
+ const main=S.tab==='req'?reqFlow():({today,find,records,customers,bar,shop,recv,help,arecv,labels:lbPage,oc:()=>window.__hdLive?ocPage():today(),hdreg:()=>window.__hdLive?hdRegPage():today(),hdcred:()=>window.__hdLive?hdCredPage():today(),rq:()=>window.__hdLive?rqPage():today(),dp:()=>window.__hdLive?dpPage():today(),ar:()=>window.__hdLive?arPage():today(),ub:()=>window.__hdLive?(S.ubf?ubPage():records()):today(),um:()=>window.__hdLive?(S.umf?umPage():records()):today(),tc:()=>window.__hdLive?tcPage():today(),bo:()=>window.__hdLive?boPage():today(),sup:()=>window.__hdLive?supPage():today(),trove:()=>window.__hdLive?trovePage():today(),dropoffs:()=>window.__hdLive?dropoffsPage():today(),requests:()=>window.__hdLive?requestsPage():today()}[S.tab]||today)();
  return `<div class="app"><nav class="rail" aria-label="Main">
  <div class="logo"><div class="hd">HD</div><div class="lbl ab" style="font-size:17px;line-height:1.05;color:#F6F6F5">Back<br>stage</div></div>
  ${NAV.map(([k,l])=>`<button class="nav" data-a="go" data-v="${k}" ${(S.tab===k||(k==='records'&&((['ub','um','ar'].includes(S.tab)&&!(S.tab==='ub'&&S.ubf&&S.ubf.drop))||(S.tab==='recv'&&S.rvFrom==='records')))||(k==='bar'&&S.tab==='recv'&&S.rvFrom!=='records')||(k==='requests'&&S.tab==='rq')||(k==='dropoffs'&&(S.tab==='dp'||(S.tab==='ub'&&S.ubf&&S.ubf.drop))))?'aria-current="page"':''} aria-label="${l}">${ic(k==='records'?'plus':k==='dropoffs'?'box':k==='requests'?'msg':k==='customers'?'cust':k)}<span class="lbl">${l}</span>${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='dropoffs'&&isMgr()&&dpNeed()?`<span class="n">${nf(dpNeed())}</span>`:''}${k==='requests'&&isMgr()&&rqNew()?`<span class="n">${nf(rqNew())}</span>`:''}${k==='records'&&isMgr()&&WAITB().length?`<span class="n g">${nf(WAITB().length)}</span>`:''}</button>`).join('')}
- <div class="shift"><small>On shift</small><select data-a="person" aria-label="Who's on shift">${['Adam','Kim','Forrest','Bell'].map(p=>`<option ${p===S.person?'selected':''}>${p}</option>`).join('')}</select></div>
+ 
  </nav><main>${main}</main></div>`;
 }
 function header(title,sub,right='',back=null){return `${back?`<button class="btn backb" data-a="${back[0]}" data-v="${back[1]||''}">‹ Back</button>`:''}<header class="top"><div><h1>${title}</h1><p>${sub}</p></div><div class="r">${right}</div></header>`}
@@ -666,7 +665,7 @@ function reqFlow(){
    <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><label for="upc" style="font-weight:800;font-size:17px">Found it? Paste the link or type the UPC</label>
     <div style="display:flex;gap:8px"><input id="upc" value="${esc(f.raw||'')}" placeholder="e.g. 0634904078614" style="flex:1;min-height:56px;padding:0 14px;border-radius:12px;border:1.5px solid #141414;font-size:18px"><button class="btn k" data-a="matchupc">Match</button></div>
     <p id="upcmsg" style="font-size:14px;color:var(--mut)">Tip: in WebAMI, tap Share and pick Backstage to skip the paste.</p></div>
-   <div class="card"><button class="opt" data-a="discogs"><i>${ic('rec')}</i><span style="flex:1"><b>Not on WebAMI?</b><small>Search Discogs for used or out of print</small></span>${ic('arrow',20)}</button>${f.hold?'':`<button class="opt" data-a="quickhold"><i>${ic('clock')}</i><span style="flex:1"><b>Customer in a hurry?</b><small>Save a quick hold: their email + what they want</small></span>${ic('arrow',20)}</button>`}</div>
+   <div class="card">${f.hold?'':`<button class="opt" data-a="quickhold"><i>${ic('clock')}</i><span style="flex:1"><b>Customer in a hurry?</b><small>Save a quick hold: their email + what they want</small></span>${ic('arrow',20)}</button>`}</div>
   </section>
   ${a?`<section class="match" aria-label="Matched record"><p style="font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ok)">✓ Matched on WebAMI</p>
    <div style="display:flex;gap:16px;align-items:center">${sleeve(a)}<div><h2 style="font-weight:800;font-size:26px;line-height:1.15">${esc(a.title)}</h2><p style="font-size:19px">${esc(a.artist)}</p><p style="font-weight:600;font-size:14px;color:var(--mut);margin-top:6px">${a.fmt} · UPC ${a.upc}</p></div></div>
@@ -1158,7 +1157,6 @@ const A={
  matchupc:()=>{const v=document.getElementById('upc').value.trim(),m=v.match(/\d{11,13}/),a=m&&catBy(m[0]);S.flow.raw=v;if(a){S.flow.upc=a.upc;render()}else document.getElementById('upcmsg').innerHTML='<b style="color:var(--late)">No match on WebAMI.</b> Check the digits, or try Discogs.'},
  webami:()=>{modal(`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>WebAMI · customer mode</h2><span class="pill ok">Wholesale hidden</span></div><p style="font-size:14px;color:var(--mut)">Stand-in for Alliance's site. Tap the exact pressing.</p><label class="search">${ic('find',22)}<input id="wq" placeholder="Search WebAMI" aria-label="Search WebAMI"></label><div class="cat" id="wcat">${catHTML('')}</div><div class="x"><button class="btn" data-a="close">Close</button></div>`,true);document.getElementById('wq').addEventListener('input',e=>document.getElementById('wcat').innerHTML=catHTML(e.target.value))},
  pick:b=>{S.flow.upc=b.dataset.id;S.flow.raw='webami.aent.com/'+b.dataset.id;close();render();toast('Sent to Backstage from WebAMI.')},
- discogs:()=>modal(`<h2>Discogs search</h2><p>For used or out-of-print records. In the real build this searches Discogs with the shop's key kept on the server (not in the page like today).</p><div class="x"><button class="btn" data-a="close">OK</button></div>`),
  quickhold:()=>{modal(`<h2>Quick hold</h2><p style="color:var(--mut)">Customer can't wait? Save their phone and what they want. It shows on Today as "Find the exact item", no sticky note.</p>${custForm(`<label class="f">What they asked for<input id="mw" placeholder="e.g. the blue Joni album, original pressing"></label><p style="font-size:14px;color:var(--mut)">No email? Today shows "Call" until someone calls them.</p>`,'(optional)')}<p id="mer" style="color:var(--late);font-weight:700"></p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="savehold">Save quick hold</button></div>`);custLookup()},
  savehold:()=>{const hr=S.hr;S.hr=null;const e=document.getElementById('me').value,n=document.getElementById('mn').value,w=document.getElementById('mw').value.trim(),p=(document.getElementById('mp')||{}).value||'';
   if(!(vEmail(e)||dig(p).length===10)||n.trim().length<2||!w){document.getElementById('mer').textContent='Add a phone (or an email), a name, and what they asked for.';return}
@@ -1410,7 +1408,7 @@ render();
 /* ---------- v2 test: real kegs from the HD Ops Log (read only) ---------- */
 const API_URL='https://script.google.com/macros/s/AKfycbzlu0sZz66b8t60AaQrIfXmo_UgzG6ZApjbYo3lHthgni2bigzNPYmaro-_uH-qaRrNTA/exec';
 const PINK='hd.v2.pin';
-async function api(action,payload){const pin=(payload&&payload.pin)||localStorage.getItem(PINK)||'';const r=await fetch(API_URL,{method:'POST',body:JSON.stringify(Object.assign({pin,action},payload||{}))});const j=await r.json();if(!j.ok)throw new Error(j.error||'Server error');return j}
+async function api(action,payload){const pin=(payload&&payload.pin)||localStorage.getItem(PINK)||'';const r=await fetch(API_URL,{method:'POST',body:JSON.stringify(Object.assign({pin,action},payload||{}))});const j=await r.json();if(!j.ok)throw new Error(j.error||j.note||'Server error');return j}
 const hrs=ts=>{const t=ts?new Date(ts).getTime():NaN;return isNaN(t)?S.now:S.now+(t-BASE.getTime())/3600e3};
 const kSize=v=>{const m=String(v||'').match(/1\s*\/\s*(6|4|2)/);return m?'1/'+m[1]:'1/6'};
 function mapKeg(k,i){const st=k.status==='tap'?'tap':k.status==='deck'?'deck':k.status==='empty'?'empty':null;if(!st)return null;
@@ -1421,9 +1419,8 @@ var loadKegs=async function(quiet){try{const j=await api('kegload');S.raw=j.list
  catch(e){if(/PIN/i.test(e.message)){signOut('Your PIN didn’t work. Try again.');return}setLive('Couldn’t reach the Ops Log (check the wifi). Tap Refresh to try again.')}}
 function signOut(err){localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;CUST_AT=0;document.getElementById('pine').textContent=err||'';document.getElementById('pin').classList.add('on');setTimeout(()=>document.getElementById('pini').focus(),50)}
 document.getElementById('pinf').addEventListener('submit',async e=>{e.preventDefault();const p=document.getElementById('pini').value.trim(),er=document.getElementById('pine');er.textContent='Checking…';
- try{const j=await api('login',{pin:p});if(j.first){er.textContent='Set up your PIN in the old Backstage first (link below).';return}localStorage.setItem(PINK,p);document.getElementById('pini').value='';er.textContent='';document.getElementById('pin').classList.remove('on');
-  if(j.name){S.person=j.name;S.pperson=j.name}S.role=j.role==='manager'?'manager':'staff';save();render();loadKegs(true)}
- catch(x){er.textContent=/PIN/i.test(x.message)?'That PIN didn’t work.':'Can’t reach the server. Check the wifi.'}});
+ try{const j=await api('login',{pin:p});if(j.first){er.textContent='';hdFirst(p,j.names);return}hdIn(p,j)}
+ catch(x){er.textContent=hdPinErr(x.message)}});
 function blank(){const s=seed();['cust','reqs','holds','drops','trove','labels','sqx','merch','ainv','sent','kegs','notes','done','outbox'].forEach(k=>s[k]=[]);s.sel=null;s.open=false;s.code=0;s.ud=0;s.tb=0;return s}
 CAT.length=0;DIST.length=0;OFFERS.length=0;
 async function loadToday(){try{const j=await api('today');const E=j.entries||[];const op=E.filter(e=>e.task==='opening').pop(),cl=E.filter(e=>e.task==='closing').pop();
@@ -1447,18 +1444,18 @@ const kid=id=>S.kegs.find(x=>x.id===id)||(S.kexp||[]).find(x=>x.id===id);
 let KBUSY=false;
 /* load fresh, change, save the whole list, log it: the same path v1 uses, so both apps stay in step */
 async function kegAct(change,summary,data){if(KBUSY){toast('One moment, still saving…');return null}KBUSY=true;toast('Saving…');
- try{const j=await api('kegload');const L=j.list||[];const r=change(L);if(r===false)throw new Error('That keg changed on another iPad. Refreshed, try again.');
-  await api('kegsave',{list:L});S.raw=L;applyRaw(L);render();toast(summary);api('log',{task:'keg',summary,data:data||{}}).then(()=>loadToday()).catch(()=>{});return r}
+ try{const {r,L}=await kegSaveSafe(change);if(r===false)throw new Error('That keg changed on another iPad. Refreshed, try again.');
+  S.raw=L;applyRaw(L);render();toast(summary);api('log',{task:'keg',summary,data:data||{}}).then(()=>loadToday()).catch(()=>{});return r}
  catch(e){toast(/PIN/i.test(e.message)?'Sign in again.':/another iPad/.test(e.message)?e.message:'Couldn’t save. Check the wifi and try again.');loadKegs(true);return null}
  finally{KBUSY=false}}
 function applyRaw(L){S.kegs=L.map(mapKeg).filter(Boolean);S.kexp=L.map(mapExp).filter(Boolean).sort((a,b)=>String(a.eta||'9').localeCompare(String(b.eta||'9')));save()}
 function mapExp(k,i){if(k.status!=='ordered')return null;return {id:'X'+(k.oid||i),roid:k.oid||'',rkey:k.key,rst:'ordered',name:k.beer||'(no name)',brew:k.brewery||'',size:kSize(k.size),cost:+k.cost||0,deposit:+k.deposit||0,sup:k.supplier||'',eta:k.eta||'',note:k.note||'',src:k.src||'',price:+k.price||0}}
 /* Square: same call v1 makes when a keg goes on a tap */
-async function kegSquare2(raw,n,pu){if(!raw||!(raw.price>0))return;try{const r=await api('kegsquare',{tap:n,beer:raw.beer,brewery:raw.brewery,key:raw.key,size:raw.size||'',sqid:raw.sqid||'',price:raw.price,at:Date.now(),pu:pu?1:0});
+async function kegSquare2(raw,n,pu){if(!raw||!(raw.price>0))return;try{const r=await api('kegsquare',{tap:n,beer:raw.beer,brewery:raw.brewery,key:raw.key,size:raw.size||'1/6 bbl',sqid:raw.sqid||'',price:raw.price,at:Date.now(),pu:pu?1:0});
   const msg=pu?'Square price updated: '+r.name+' $'+Number(raw.price).toFixed(2):'Square: '+(r.created?'new item ':'item ')+r.tap+' '+r.name+(r.archived&&r.archived.length?' (archived '+r.archived.join(', ')+')':'')+'. Add it to Favorites.';
   toast(msg);api('log',{task:'keg',summary:msg,data:{action:'square',tap:n,beer:raw.beer}}).catch(()=>{});
-  if(r.id&&r.id!==raw.sqid){const j=await api('kegload');const L=j.list||[];const x=L.find(y=>y.key===raw.key&&y.status==='tap'&&+y.tap===+n);if(x){x.sqid=r.id;await api('kegsave',{list:L});S.raw=L;applyRaw(L);render()}}}
- catch(e){const m='Square did not update for tap '+n+': '+String(e.message||e).slice(0,120)+'. Tell Adam.';toast(m);api('log',{task:'keg',summary:m,data:{action:'square-fail',tap:n,beer:raw.beer}}).catch(()=>{})}}
+  if(r.id&&r.id!==raw.sqid){const o=await kegSaveSafe(L=>{const x=L.find(y=>y.key===raw.key&&y.status==='tap'&&+y.tap===+n);if(!x)return false;x.sqid=r.id;return x});if(o.r){S.raw=o.L;applyRaw(o.L);render()}}}
+ catch(e){const m='Square did not update for tap '+n+': '+String(e.message||e).slice(0,120)+'. Set the price in Square by hand and tell Adam.';toast(m);api('log',{task:'keg',summary:m,data:{action:'square-fail',tap:n,beer:raw.beer}}).catch(()=>{})}}
 /* kicked */
 A.dokick=b=>{close();const k=kid(b.dataset.id);if(!k)return;kegAct(L=>{const x=rfind(L,k);if(!x)return false;const n=x.tap;x.lastTap=n;x.status='empty';x.tap=null;x.days=0;x.kickedAt=Date.now();return x},`Kicked: ${k.name} (tap ${k.tap})`,{beer:k.name,brewery:k.brew,tap:k.tap,action:'kick'})};
 /* put on tap: needs a price, Star San ticked, then Square */
@@ -1486,15 +1483,15 @@ A.kpicked=b=>{const k=kid(b.dataset.id);if(!k)return;kegAct(L=>{const x=rfind(L,
 A.xarrive=b=>{const k=kid(b.dataset.id);if(!k)return;kegAct(L=>{const x=rfind(L,k);if(!x)return false;const half=/1\/2/.test(x.size||'');x.price=(half&&x.price)?x.price:(pourPrice(x.cost,x.size)||x.price||null);x.status='deck';x.days=0;x.arrivedAt=Date.now();return x},`Arrived, on deck: ${k.name}`,{beer:k.name,brewery:k.brew,supplier:k.sup,action:'arrived'})};
 A.xcancel=b=>{const k=kid(b.dataset.id);if(!k)return;modal(`<h2>Order cancelled?</h2><p><b>${esc(k.name)}</b> from ${esc(k.sup||k.brew)} comes off Expected.</p><div class="x"><button class="btn" data-a="close">Keep it</button><button class="btn p" data-a="xcancel2" data-id="${k.id}">Yes, cancelled</button></div>`)};
 A.xcancel2=b=>{close();const k=kid(b.dataset.id);kegAct(L=>{const x=rfind(L,k);if(!x)return false;x.status='cancelled';x.cancelledAt=Date.now();return x},`Order cancelled: ${k.name}`,{beer:k.name,brewery:k.brew,supplier:k.sup,action:'ordercancel'})};
-/* receive kegs by hand (invoice photo reading stays in the regular Backstage for now) */
+/* receive kegs: by hand or from an invoice photo */
 
 A.toq=()=>{const r=S.rv;if(toqWhy(r))return;close();const rows=r.lines.map(l=>({beer:l.name.trim(),brewery:l.brew.trim(),size:l.size,cost:+l.cost,abv:l.abv===''?'':String(l.abv),style:l.style||''}));
  kegAct(L=>{rows.forEach(k=>{const price=pourPrice(k.cost,k.size);const o=kegIn(L,{key:k.beer+'|'+k.brewery,beer:k.beer,brewery:k.brewery,size:k.size,style:k.style,abv:k.abv,price,cost:k.cost,status:'deck',tap:null,days:0,lastTap:null,supplier:r.sup.trim()});k.price=price});return true},
   `Kegs received from ${r.sup.trim()||'a distributor'}: ${rows.map(k=>k.beer).join(', ')}`,{supplier:r.sup.trim(),invoice:r.inv.trim(),kegs:rows.map(k=>({beer:k.beer,brewery:k.brewery,cost:k.cost})),byhand:!r.photo,from:'v2',photo:r.photo||undefined})
  .then(ok=>{if(ok){S.rv=null;S.btab='queue';S.tab='bar';if(S.view==='phone')S.ptab='bar';render()}})};
-function expBody(){const X=S.kexp||[];if(!X.length)return '<p class="empty card">Nothing expected. Orders show up here from the order emails, or add them in the regular Backstage.</p>';
+function expBody(){const X=S.kexp||[];if(!X.length)return '<p class="empty card">Nothing expected. Orders sent by email show up here by themselves.</p><p><button class="btn" data-a="hdxadd">+ Add an expected keg</button></p>';
  const td=new Date().toISOString().slice(0,10);
- return `<section class="card taps">${X.map(k=>`<div class="tr er"><span class="tn q">${ic('box',16)}</span><div class="tb"><b>${esc(k.name)}</b><small><span class="brw">${esc(k.brew)}</span> · ${k.size}${k.sup&&bkey(k.sup)!==bkey(k.brew)?' · from '+esc(k.sup):''}${k.cost?' · '+money(k.cost):''}</small><em ${k.eta&&k.eta<td?'style="color:var(--late);font-weight:700"':''}>${k.eta?(k.eta<td?'Late, was due ':'Due ')+new Date(k.eta+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'numeric',day:'numeric'}):'No delivery date'}${k.note?' · '+esc(k.note):''}</em></div><span class="acts"><button class="btn" data-a="xcancel" data-id="${k.id}">Cancelled</button><button class="btn p kb" data-a="xarrive" data-id="${k.id}">It’s here</button></span></div>`).join('')}</section><p style="color:var(--mut);font-size:14px">“It’s here” moves the keg to On deck with its pour price.</p>`}
+ return `<section class="card taps">${X.map(k=>`<div class="tr er"><span class="tn q">${ic('box',16)}</span><div class="tb"><b>${esc(k.name)}</b><small><span class="brw">${esc(k.brew)}</span> · ${k.size}${k.sup&&bkey(k.sup)!==bkey(k.brew)?' · from '+esc(k.sup):''}${k.cost?' · '+money(k.cost):''}</small><em ${k.eta&&k.eta<td?'style="color:var(--late);font-weight:700"':''}>${k.eta?(k.eta<td?'Late, was due ':'Due ')+new Date(k.eta+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'numeric',day:'numeric'}):'No delivery date'}${k.note?' · '+esc(k.note):''}</em></div><span class="acts"><button class="btn" data-a="xcancel" data-id="${k.id}">Cancelled</button><button class="btn p kb" data-a="xarrive" data-id="${k.id}">It’s here</button></span></div>`).join('')}</section><p style="color:var(--mut);font-size:14px">“It’s here” moves the keg to On deck with its pour price.</p><p><button class="btn" data-a="hdxadd">+ Add an expected keg</button></p>`}
 function empBody(){const E=S.kegs.filter(k=>k.st==='empty');if(!E.length)return '<p class="empty card">No empties waiting.</p>';
  return `<section class="card taps">${E.map(k=>`<div class="tr er"><span class="tn q">${ic('keg',16)}</span><div class="tb"><b>${esc(k.name)}</b><small>${esc(k.brew)}${k.sup&&bkey(k.sup)!==bkey(k.brew)?' · '+esc(k.sup):''} · ${k.size}</small><em>Waiting for pickup</em></div><span class="acts"><button class="btn" data-a="kback" data-id="${k.id}">Undo kick</button><button class="btn p kb" data-a="kpicked" data-id="${k.id}">Picked up</button></span></div>`).join('')}</section><p style="color:var(--mut);font-size:14px">Tap Picked up when the driver takes the keg. Kicked by mistake? Undo puts it back.</p>`}
 
@@ -1509,7 +1506,7 @@ function troveHome(){const L=S.trove.filter(t=>t.live);if(!L.length)return '';co
  return `<section class="card"><div class="ch"><h2>Trove · ${nf(L.length)}</h2><span>${money(tot)} on the tags · from the last full scan</span></div>${Object.keys(G).map(w=>`<button class="row irow" data-a="iqset" data-v="${esc(w)}"><span class="cov" aria-hidden="true" style="background:#E9D9B8">${nf(G[w].length)}</span><span class="it"><b>${esc(w)}</b><span class="s">${nf(G[w].length)} record${G[w].length>1?'s':''} · ${money(G[w].reduce((a,t)=>a+(t.price||0),0))}</span></span><b>›</b></button>`).join('')}</section>`}
 
 
-/* ---------- Print labels: one queue shared with the regular Backstage (same iPad storage: hd.printq, hd.printstart, hd.pcal2).
+/* ---------- Print labels: one queue shared with the old Backstage (same iPad storage: hd.printq, hd.printstart, hd.pcal2).
    Avery 8161 sheets (1" x 4", 2 across x 10 down). Tap an empty sticker to search and add; product screens with a barcode get "Add to print queue".
    Only function declarations here: the app can reopen straight onto this page before this part of the file has run. ---------- */
 function lbLS(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
@@ -1525,7 +1522,7 @@ function lbFromTrove(t){return {code:t.code||'',artist:t.artist||'',title:t.titl
 function lbFromSq(x){let a=x.name||'',t=x.variation||'';const m=a.match(/^(.+?)\s*(?::|\s-\s)\s*(.+)$/);if(m){a=m[1];t=m[2]+(x.variation?' ('+x.variation+')':'')}return {code:x.upc||x.sku||'',artist:a,title:t,genre:'',price:x.price,notes:''}}
 function lbMoney(p){return p===0||p?'$'+Number(p).toLocaleString('en-US',{maximumFractionDigits:2}):''}
 
-/* Code 128 barcode (same as the regular Backstage, so both print identical labels) */
+/* Code 128 barcode (same as the old Backstage, so both print identical labels) */
 function lbC128(){return window.__hdc128||(window.__hdc128="11011001100 11001101100 11001100110 10010011000 10010001100 10001001100 10011001000 10011000100 10001100100 11001001000 11001000100 11000100100 10110011100 10011011100 10011001110 10111001100 10011101100 10011100110 11001110010 11001011100 11001001110 11011100100 11001110100 11101101110 11101001100 11100101100 11100100110 11101100100 11100110100 11100110010 11011011000 11011000110 11000110110 10100011000 10001011000 10001000110 10110001000 10001101000 10001100010 11010001000 11000101000 11000100010 10110111000 10110001110 10001101110 10111011000 10111000110 10001110110 11101110110 11010001110 11000101110 11011101000 11011100010 11011101110 11101011000 11101000110 11100010110 11101101000 11101100010 11100011010 11101111010 11001000010 11110001010 10100110000 10100001100 10010110000 10010000110 10000101100 10000100110 10110010000 10110000100 10011010000 10011000010 10000110100 10000110010 11000010010 11001010000 11110111010 11000010100 10001111010 10100111100 10010111100 10010011110 10111100100 10011110100 10011110010 11110100100 11110010100 11110010010 11011011110 11011110110 11110110110 10101111000 10100011110 10001011110 10111101000 10111100010 11110101000 11110100010 10111011110 10111101110 11101011110 11110101110 11010000100 11010010000 11010011100".split(' '))}
 function lbCode128(s){const C=lbC128();s=String(s);const sym=[];
  if(/^\d{4,}$/.test(s)){let i=0;if(s.length%2){sym.push(104,s.charCodeAt(0)-32,99);i=1}else sym.push(105);for(;i<s.length;i+=2)sym.push(parseInt(s.substr(i,2),10))}
@@ -1560,10 +1557,10 @@ function lbPage(){
   ${lbCalHTML()}
   <section class="card hw"><details><summary>How to load and print</summary><ol class="lbhow"><li><b>Labels:</b> Avery 8161, 20 per sheet, 2 across by 10 down, each 1″ × 4″.</li><li><b>Load:</b> the label side is the side that prints. Check the paper icon on the printer tray.</li><li><b>Test first:</b> print the alignment test on plain paper and hold it behind a label sheet up to the light.</li><li><b>Partly used sheet:</b> tap “Pick where to start” and tap the first sticker still on the sheet.</li><li><b>After printing:</b> tap “Clear queue” so the next print starts on the next empty sticker.</li></ol></details></section></div></div>`}
 
-/* printer alignment (shared with the regular Backstage) */
+/* printer alignment (shared with the old Backstage) */
 function lbCal(){return Object.assign({s:100,x:0,y:0,r:1},lbLS('hd.pcal2',{}))}
 function lbCalHTML(){const c=lbCal(),b=(k,d,t)=>`<button class="btn" data-a="lbcal" data-k="${k}" data-d="${d}" aria-label="${k} ${t}">${t}</button>`,row=(l,k,v,st)=>`<div class="lbcalr"><span>${l}</span>${b(k,-st,'−')}<b>${v}</b>${b(k,st,'+')}</div>`;
- return `<section class="card hw"><details id="lbcald" ${lbSt().calOpen?'open':''}><summary>Printer alignment</summary><p class="why">Only if labels print too big or off the stickers. These settings are shared with the regular Backstage.</p>
+ return `<section class="card hw"><details id="lbcald" ${lbSt().calOpen?'open':''}><summary>Printer alignment</summary><p class="why">Only if labels print too big or off the stickers.</p>
  ${row('Size','s',c.s+'%',1)}${row('Move right','x',c.x.toFixed(2)+'″',.02)}${row('Move down','y',c.y.toFixed(2)+'″',.02)}
  <div class="lbcalr"><span>Print upside down (this printer needs it)</span><button class="btn ${c.r?'p':''}" data-a="lbrot">${c.r?'On':'Off'}</button></div>
  <div class="lbcalr"><button class="btn" data-a="lbtest">Print alignment test</button><button class="lnk" data-a="lbcalreset">Reset</button></div></details></section>`}
@@ -2088,7 +2085,7 @@ A.brsave=async b=>{const w=rqVal('brw'),n=rqVal('brn'),k=(SH.querySelector('[dat
  b.disabled=true;try{await api('log',{task:'beerreq',summary:'Beer request: '+w+(n?' - '+n:''),data:{kind:k,beer:w,note:n}});close();loadToday();toast('Sent to the managers.')}catch(e){b.disabled=false;toast('Couldn’t send. Check the wifi.')}};
 const MENU_URL='https://adamhajnos.github.io/hd-receiving/jukebox.html';
 {const _b=bar;bar=function(){let h=_b().replace(/<div class="tiles t4">.*?<\/div>(?=<div class="seg")/s,'');
- const act=`<div class="baract"><button class="btn" data-a="recv">${ic('keg',20,2)}Receive keg</button><button class="btn" data-a="beerreq">${ic('beer',20,2)}Request a beer</button></div><div class="menulink"><span class="mlt"><b>Beer menu, for any browser or TV</b><a href="${MENU_URL}" target="_blank" rel="noopener" id="menuurl">${MENU_URL.replace('https://','')}</a></span><button class="btn" data-a="menucopy">Copy link</button><a class="btn" href="${MENU_URL}" target="_blank" rel="noopener">Open</a></div>`;
+ const act=`<div class="baract"><button class="btn" data-a="recv">${ic('keg',20,2)}Receive keg</button><button class="btn" data-a="beerreq">${ic('bar',20,2)}Request a beer</button></div><div class="menulink"><span class="mlt"><b>Beer menu, for any browser or TV</b><a href="${MENU_URL}" target="_blank" rel="noopener" id="menuurl">${MENU_URL.replace('https://','')}</a></span><button class="btn" data-a="menucopy">Copy link</button><a class="btn" href="${MENU_URL}" target="_blank" rel="noopener">Open</a></div>`;
  return h.replace('</header>','</header>'+act)}}
 A.menucopy=async b=>{try{await navigator.clipboard.writeText(MENU_URL);toast('Link copied.')}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('menuurl'));const g=getSelection();g.removeAllRanges();g.addRange(r);toast('Select and copy the link.')}};
 
@@ -2212,7 +2209,7 @@ const shopLine=()=>S.open?`Shop opened ${S.openedAt?hm(S.openedAt):''}${S.opened
 const gateOn=()=>!!(S.tdok&&!S.open&&!S.closedAt&&!window.__hdSkipOpen);
 /* until opening is done, only the checklist (and Refresh / Sign out) can be used */
 {const _r=render;render=function(){if(gateOn()&&S.tab!=='today'&&S.tab!=='tc'){S.tab='today'}document.body.classList.toggle('gate-on',gateOn());return _r.apply(this,arguments)}}
-document.addEventListener('click',e=>{if(!gateOn())return;const b=e.target.closest('[data-a]');if(!b)return;if(['ocset','ocfin','close','reload','signout','login','pin','key','tcgo','tcback','tcok','tcskip','tcfin','tctog','tcfilt','tcchk'].includes(b.dataset.a))return;if(b.closest('#pin,.pin,#login'))return;e.stopImmediatePropagation();e.preventDefault();toast('Finish opening first.')},true);
+document.addEventListener('click',e=>{if(!gateOn())return;const b=e.target.closest('[data-a]');if(!b)return;if(['ack','hdswitch','hdissue','hditype','hdisend','ocset','ocfin','close','reload','signout','login','pin','key','tcgo','tcback','tcok','tcskip','tcfin','tctog','tcfilt','tcchk'].includes(b.dataset.a))return;if(b.closest('#pin,.pin,#login'))return;e.stopImmediatePropagation();e.preventDefault();toast('Finish opening first.')},true);
 {const _t=today;today=function(){if(gateOn()){S.ocf='opening';return ocPage().replace(/<button class="btn backb"[^>]*>‹ Back<\/button>/,'').replace('<h1>Open the shop</h1><p>','<h1>Open the shop</h1><p>First thing today · ')}
  if(mgr())return _t();
  return _t().replace(/<header class="top">[\s\S]*?<\/header>/,m=>m.replace(/<p>[\s\S]*?<\/p>/,`<p>${shopLine()}</p>`).replace(/<div class="r">[\s\S]*<\/div><\/header>$/,`<div class="r">${S.open?'<button class="btn" data-a="openclose">Close shop</button>':''}</div></header>`))}}
@@ -2230,7 +2227,7 @@ function tcPage(){const st=tcGet(),L=tcList(),n=L.length,f=L.filter(i=>st.f?.[i.
  if(!n)return header('Scan the Trove','Loading the Trove list…','',['tcback'])+`<section class="card" style="padding:24px"><p>${S.troveLive?'There are no Trove records to check.':'One moment…'}</p></section>`;
  const W=i=>i.where||'No location',cnt={},dn={};L.forEach(i=>{cnt[W(i)]=(cnt[W(i)]||0)+1;if(st.f?.[i.code])dn[W(i)]=(dn[W(i)]||0)+1});
  let last=null;const rows=(S.tcnf?L.filter(i=>!st.f?.[i.code]):L).map(i=>{const on=!!st.f?.[i.code],sk=!!st.sk?.[i.code],bd=!!st.bad?.[i.code],w=W(i),isn=nx&&nx.code===i.code,hd=w!==last?`<div class="tclo"><b>${esc(w)}</b><span>${nf(dn[w]||0)} of ${nf(cnt[w])} checked</span></div>`:'';last=w;
-  return hd+`<div class="tcr ${on?'on':''} ${isn?'nx':''} ${bd?'bd':''}" role="button" tabindex="0" data-a="tctog" data-c="${esc(i.code)}" aria-pressed="${on}"><span class="tcb2">${on?ic('check',22,3):''}</span>${i.cover?`<img class="cov img" alt="" loading="lazy" src="${esc(i.cover)}" onerror="this.style.visibility='hidden'">`:`<span class="cov" aria-hidden="true" style="background:#E9D9B8">${esc(i.artist.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}<span class="tct"><b>${esc(i.title)}</b><i>${esc(i.artist)}</i></span><em><strong class="tcp">${i.price!=null?money(i.price):''}</strong>${bd?'<small class="tcbd">out of order</small>':''}${sk&&!on?'<small>skipped</small>':''}</em>${isn?`<button class="btn tcskb" data-a="tcskip" data-c="${esc(i.code)}">Skip</button>`:''}</div>`}).join('');
+  return hd+`<div class="tcr ${on?'on':''} ${isn?'nx':''} ${bd?'bd':''}" role="button" tabindex="0" data-a="tctog" data-c="${esc(i.code)}" aria-pressed="${on}"><span class="tcb2">${on?ic('check',22,3):''}</span>${i.cover?`<img class="cov img" alt="" loading="lazy" src="${esc(i.cover)}" onerror="this.style.visibility='hidden'">`:`<span class="cov" aria-hidden="true" style="background:#E9D9B8">${esc(i.artist.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}<span class="tct"><b>${esc(i.title)}</b><i>${esc(i.artist)}</i></span><em><strong class="tcp">${i.price!=null?money(i.price):''}</strong>${bd?'<small class="tcbd">wrong spot?</small>':''}${sk&&!on?'<small>skipped</small>':''}</em>${isn?`<button class="btn tcskb" data-a="tcskip" data-c="${esc(i.code)}">Skip</button>`:''}</div>`}).join('');
  return `<div class="tcbarw"><div class="tcbarr"><button class="btn" data-a="tcback">‹ Back</button><div class="tcbc"><b>${nf(f)} of ${nf(n)}</b><div class="tcbar"><i style="width:${pct}%"></i></div></div><input id="tcin" autocomplete="off" autocapitalize="characters" placeholder="Scan a barcode…" enterkeyhint="go"><button class="btn p" data-a="tcfin">${n-f?`Finish · ${nf(n-f)} left`:'Finish'}</button></div>
  <div class="tcmsg ${m?m.k:'wait'}">${m?`<b>${esc(m.h)}</b><span>${esc(m.t)}</span>${m.k==='bad'?'<button class="btn" data-a="tcok">OK</button>':''}`:`<b>Waiting for a scan</b><span>${nx?'Next up: '+esc(nx.title)+' · '+esc(nx.artist):'Every record is checked. Tap Finish.'}</span>`}<button class="lnk tcfl" data-a="tcfilt">${S.tcnf?'Show all':'Only not checked'}</button></div></div>
  <section class="card tcl">${rows||'<p class="empty">Everything is checked.</p>'}</section>`}
@@ -2238,10 +2235,13 @@ function tcScan(code){code=String(code||'').trim();if(code.length<3)return;const
  const it=tcList().find(i=>String(i.code).toLowerCase()===code.toLowerCase());
  if(!it){S.tcmsg={k:'bad',h:'Not a Trove barcode',t:code};tcBeep('bad')}
  else if(st.f[it.code]){S.tcmsg={k:'dup',h:'Already checked',t:it.artist+' · '+it.title};tcBeep('dup')}
- else{const nx=tcNext(st),ok=nx&&nx.code===it.code;st.f[it.code]=1;if(st.sk)delete st.sk[it.code];
-  if(ok){S.tcmsg={k:'ok',h:'✓ Checked',t:it.artist+' · '+it.title};tcBeep('ok')}
-  else{st.bad[it.code]=1;S.tcmsg={k:'bad',h:'Out of order',t:it.artist+' · '+it.title+' is in the wrong spot. It should go after '+(nx?nx.artist+' · '+nx.title:'the last record')+'.'};tcBeep('bad')}}
+ else{const nx=tcNext(st),ok=nx&&nx.code===it.code,was=st.sk&&st.sk[it.code],gap=ok||was?null:tcGap(st,nx,it);st.f[it.code]=1;if(st.sk)delete st.sk[it.code];
+  if(ok||was){st.pv='';S.tcmsg={k:'ok',h:ok?'✓ Checked':'✓ Found it',t:it.artist+' · '+it.title+(ok?'':' was missing before. Put it back in its spot.')};tcBeep('ok')}
+  else if(gap){st.sk=st.sk||{};delete st.bad[st.pv];st.pv='';gap.forEach(i=>st.sk[i.code]=1);S.tcmsg={k:'ok',h:'✓ Checked · '+nf(gap.length)+' missing before it',t:'Not found: '+gap.slice(0,3).map(i=>i.artist+' · '+i.title).join(', ')+(gap.length>3?' and '+nf(gap.length-3)+' more':'')+'. Keep going. Scan '+(gap.length===1?'it':'them')+' if you find '+(gap.length===1?'it':'them')+'.'};tcBeep('ok')}
+  else{st.pv=it.code;st.bad[it.code]=1;S.tcmsg={k:'bad',h:'Not next',t:nx?'Next should be '+nx.artist+' · '+nx.title+'. If it’s not on the shelf, just keep scanning.':it.artist+' · '+it.title};tcBeep('bad')}}
  tcSet(st);render();tcFocus();if(it)setTimeout(()=>{const el=document.querySelector(`.tcr[data-c="${CSS.escape(it.code)}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add(S.tcmsg&&S.tcmsg.k==='ok'?'fl':S.tcmsg&&S.tcmsg.k==='dup'?'fld':'flb');setTimeout(()=>el.classList.remove('fl','fld','flb'),1800)}},30)}
+/* one missing record must not make every later scan wrong: after an out-of-order scan, if this is the record right after that one, the ones in between are missing. Returns them, or null. */
+function tcGap(st,nx,it){const L=tcList(),p=L.findIndex(i=>i.code===st.pv),n=nx?L.findIndex(i=>i.code===nx.code):-1;if(!st.pv||p<0||n<0||n>p)return null;const a=L.slice(p+1).find(i=>!st.f[i.code]&&!(st.sk&&st.sk[i.code]));return a&&a.code===it.code?L.slice(n,p).filter(i=>!st.f[i.code]&&!(st.sk&&st.sk[i.code])):null}
 function tcFocus(){setTimeout(()=>{const i=document.getElementById('tcin');if(i)i.focus()},30)}
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='tcin'&&e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';tcScan(v)}});
 A.tcgo=()=>{S.tcmsg=null;S.tcnf=false;S.tab='tc';render();scrollTo(0,0);tcFocus();if(!tcList().length)loadTrove().then(()=>{if(S.tab==='tc'){render();tcFocus()}})};
@@ -2395,7 +2395,7 @@ async function exScan(code){const k=upcKey(code);if(k.length<6)return null;if(!S
  for(const iv of [...(S.ex||[])].reverse())for(const l of iv.lines)if(!hit&&upcKey(l.upc)===k&&l.got<l.qty)hit={iv,l};
  if(!hit)return {found:false,over:(S.ex||[]).some(iv=>iv.lines.some(l=>upcKey(l.upc)===k))};
  hit.l.got++;
- try{await api('log',{task:'expscan',summary:'Received: '+hit.l.artist+' - '+hit.l.title+' (invoice '+hit.iv.inv+')',data:{got:{[hit.l.upc]:1}}})}catch(e){hit.l.got--;toast('Couldn’t save that scan. Check the wifi.');return {found:false,over:false}}
+ try{await api('log',{task:'expscan',summary:'Received: '+hit.l.artist+' - '+hit.l.title+' (invoice '+hit.iv.inv+')',data:{got:{[hit.l.upc]:1}}})}catch(e){hit.l.got--;toast(/unknown task/i.test(e.message)?'Ticking off invoices turns on after the next server update. The record itself can still be added.':'Couldn’t save that scan. Check the wifi.');return null}
  return {found:true,line:Object.assign({},hit.l,{inv:hit.iv.inv}),inv:hit.iv}}
 /* a scanned record that a customer asked for: one tap sets it aside (no email goes out) */
 const rqMatches=(artist,album)=>{const a=nrm(artist),b=nrm(album);return RQL.filter(r=>['Ordered','Quoted','New'].includes(r.status)&&nrm(r.artist)===a&&nrm(r.album)===b).sort((x,y)=>(y.status==='Ordered')-(x.status==='Ordered')||String(x.created).localeCompare(String(y.created)))};
@@ -2488,6 +2488,154 @@ A.bosendok=async b=>{const l=boL();if(!l)return;const P=boPicked(l),body=(S.boed
  catch(e){b.disabled=false;b.textContent='Send order';toast(esc(e.message||'Couldn’t send. Check the wifi and try again.'))}};
 A.bodone=async b=>{const v=b.dataset.v;b.disabled=true;try{const j=await api('beerorderdone',{skip:v==='skip',undo:v==='undo'});if(S.bo)S.bo.done=j.done;S.bost=Object.assign({},S.bost||{},{done:j.done});render();
  toast(v==='undo'?'Beer order is back on Today.':v==='skip'?'<b>Skipped</b> this week. It’s off Today.':'<b>Done</b> for this week. It’s off Today.')}catch(e){b.disabled=false;toast(esc(e.message||'Couldn’t save. Check the wifi.'))}};
+/* ---- 14. Hand-off block (Dec 25): first PIN here instead of the old Backstage, who's signed in, keg saves that can't overwrite each other, expected kegs by hand,
+   report a problem, register counts, store credit, search in Square, missing records to Alliance, quick guide, and picking up new versions by itself. ---- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#hdsb{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:16px}#hdsb span{color:#FF8A4C}
+#pinset{display:none}#pin.setup #pinf{display:none}#pin.setup #pinset{display:flex}
+#pinset select{min-height:56px;border-radius:12px;border:1px solid #4a4a4a;background-color:#141414;color:#F6F6F5;font:inherit;font-size:18px;font-weight:700;padding:0 14px;width:100%}
+.hdt{width:100%;border-collapse:collapse;font-size:16px}.hdt th{text-align:left;font-size:13px;color:var(--mut);font-weight:700;padding:10px 14px;border-bottom:1px solid var(--line)}.hdt td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}.hdt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.hdt .bad{color:var(--late);font-weight:800}.hdt .bad small{display:block;font-weight:700}
+.hdtw{overflow-x:auto}.hdtools{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px}.hdtools .btn{min-height:52px}
+</style>`);
+/* --- first PIN: the starting PIN a manager gives a new person opens this form (server: login says first, then setpin) --- */
+let HDSTART='';
+function hdFirst(p,names){HDSTART=p;let f=document.getElementById('pinset');
+ if(!f){f=document.createElement('form');f.id='pinset';f.autocomplete='off';f.className='pinset';document.getElementById('pin').appendChild(f);
+  f.addEventListener('submit',e=>{e.preventDefault();hdSetPin()});f.addEventListener('click',e=>{if(e.target.closest('#psno')){e.preventDefault();hdFirstEnd('')}});
+  f.addEventListener('input',e=>{if(e.target.matches('input'))e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)})}
+ f.innerHTML=`<h1>Welcome</h1><p>Pick your name and choose your own 4-digit PIN. It signs you in from now on.</p>
+ <label for="psn" style="font-weight:700">Your name</label><select id="psn"><option value="">Pick your name</option>${(names||[]).map(n=>`<option>${esc(n)}</option>`).join('')}</select>
+ <label for="ps1" style="font-weight:700">New PIN</label><input id="ps1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+ <label for="ps2" style="font-weight:700">New PIN again</label><input id="ps2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+ <p class="err" id="pse" role="alert"></p><button type="submit" id="psgo">Save my PIN</button><button type="button" id="psno" class="btn" style="background:none;color:#F6F6F5;border-color:#4a4a4a">Back</button>`;
+ document.getElementById('pini').value='';document.getElementById('pin').classList.add('setup');setTimeout(()=>document.getElementById('psn').focus(),50)}
+function hdFirstEnd(msg){HDSTART='';document.getElementById('pin').classList.remove('setup');const f=document.getElementById('pinset');if(f)f.innerHTML='';document.getElementById('pine').textContent=msg||'';setTimeout(()=>document.getElementById('pini').focus(),50)}
+async function hdSetPin(){const v=id=>document.getElementById(id).value.trim(),er=document.getElementById('pse'),go=document.getElementById('psgo'),n=v('psn'),a=v('ps1'),b=v('ps2');
+ const say=(m,id)=>{er.textContent=m;if(id)document.getElementById(id).focus()};
+ if(!n)return say('Pick your name first.','psn');if(!/^\d{4}$/.test(a))return say('Your PIN needs 4 digits.','ps1');if(a!==b){document.getElementById('ps2').value='';return say('The two PINs don’t match. Type the second one again.','ps2')}
+ say('Saving…');go.disabled=true;
+ try{const j=await api('setpin',{pin:HDSTART,name:n,newpin:a});hdFirstEnd('');hdIn(a,j);toast(`<b>Welcome, ${esc(j.name||n)}.</b> That PIN signs you in from now on.`)}
+ catch(e){go.disabled=false;say(hdPinErr(e.message),'ps1')}}
+/* the server's own sign-in messages, in plain words; anything else is the connection */
+function hdPinErr(m){m=String(m||'');return /too many/i.test(m)?'Too many tries. Wait 5 minutes, then try again.':/pick a|already uses/i.test(m)?m+(/\.$/.test(m)?'':'.'):/wrong pin|\bpin\b/i.test(m)?'That PIN didn’t work.':'Can’t reach the server. Check the wifi.'}
+function hdIn(p,j){localStorage.setItem(PINK,p);document.getElementById('pini').value='';document.getElementById('pine').textContent='';document.getElementById('pin').classList.remove('on');
+ if(j.name){S.person=j.name;S.pperson=j.name}S.role=j.role==='manager'?'manager':'staff';if(!gateOn())S.tab='today';save();render();loadKegs(true)}
+/* --- who's signed in: the name on every entry comes from the PIN, so the top bar shows that name and a way to switch --- */
+{const _r=render;render=function(){const r=_r.apply(this,arguments),b=document.getElementById('hdsb');if(b)b.innerHTML=S.person?`${ic('cust',18,2.2)}<b>${esc(S.person)}</b><span>Switch</span>`:'Sign out';return r}}
+A.hdswitch=()=>{const f=(S.ubf&&S.ubf.bank.length)||(S.umf&&S.umf.bank.length);if(f){toast(`Tap Complete first. ${nf(f)} item${f===1?' isn’t':'s aren’t'} saved yet.`);return}signOut('')};
+/* an iPad that was already signed in: ask the server once whose PIN it is, so the name on screen is the name on the entries */
+if(localStorage.getItem(PINK))api('login').then(j=>{if(j.first){signOut('Choose your own PIN: type the starting PIN again.');return}if(!j.name)return;S.person=j.name;S.pperson=j.name;S.role=j.role==='manager'?'manager':'staff';save();render()}).catch(()=>{});
+/* --- keg saves: load, change, save. If another iPad saved in between, the server says so and we redo the change on the fresh list. --- */
+async function kegSaveSafe(change){for(let n=0;;n++){const j=await api('kegload'),L=j.list||[],r=change(L);if(r===false)return {r,L};
+ try{await api('kegsave',{list:L,base:j.rev});return {r,L}}catch(e){if(!/another screen/i.test(e.message)||n>=4)throw e;await new Promise(z=>setTimeout(z,250+Math.random()*500*(n+1)))}}}
+/* --- an expected keg by hand (an order placed by phone or text; emailed orders show up by themselves) --- */
+A.hdxadd=()=>modal(`<h2>Add an expected keg</h2><p style="color:var(--mut)">For orders made by phone or text. Orders sent by email show up here by themselves.</p>
+ <div class="g2"><label class="f">Beer<input id="hxb" autocomplete="off"></label><label class="f">Brewery<input id="hxw" autocomplete="off"></label></div>
+ <div class="g2"><label class="f">Distributor<input id="hxs" autocomplete="off" placeholder="Same as the brewery if blank"></label><label class="f">Size<select id="hxz"><option value="1/6 bbl">1/6 (sixtel)</option><option value="1/4 bbl">1/4</option><option value="1/2 bbl">1/2</option></select></label></div>
+ <div class="g2"><label class="f">Keg cost ($, optional)<input id="hxc" inputmode="decimal" autocomplete="off"></label><label class="f">Delivery day (optional)<input id="hxe" type="date"></label></div>
+ <div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="hdxsave">Add to Expected</button></div>`);
+A.hdxsave=b=>{const beer=rqVal('hxb'),br=rqVal('hxw'),sup=rqVal('hxs')||br,size=rqVal('hxz'),cost=parseFloat(rqVal('hxc').replace('$',''))||0,eta=rqVal('hxe'),miss=[!beer?'hxb':'',!br?'hxw':''].filter(Boolean);
+ if(miss.length){redf(miss,'Add the beer and the brewery.');return}
+ if(!b.dataset.ok&&(S.kexp||[]).some(k=>bkey(k.name)===bkey(beer))){b.dataset.ok='1';b.textContent='Add another one';toast(`${esc(beer)} is already on Expected. Tap again to add a second keg.`);return}
+ close();const now=Date.now(),oid='h'+now.toString(36)+Math.random().toString(36).slice(2,6);
+ kegAct(L=>{const past=[...L].reverse().find(x=>bkey(x.beer)===bkey(beer)&&x.status!=='ordered'&&x.status!=='cancelled')||{};
+  const k={key:(past.beer||beer)+'|'+(past.brewery||br),beer:past.beer||beer,brewery:past.brewery||br,city:past.city||'',style:past.style||'',abv:past.abv||'',ibu:past.ibu||'',price:/1\/2/.test(size)?(past.price||null):null,status:'ordered',tap:null,days:0,lastTap:null,size,supplier:sup,eta,cost,deposit:0,note:'',orderedAt:now,src:'hand',oid};L.push(k);return k},
+  `Expected: ${beer} (${br})`,{beer,brewery:br,supplier:sup,eta,action:'ordered'})};
+/* --- report a problem: goes to the Issues tab and emails Adam (log task 'issue', same as the old Backstage) --- */
+const HDIT=['Backstage app','Taps','Register','Lights / music','Supplies','Building','Other'];let HDIP='';
+A.hdissue=()=>{HDIP='';modal(`<h2>Report a problem</h2><p style="color:var(--mut)">Adam gets an email right away. If someone could get hurt or money is wrong, call a manager too.</p><div class="chips" role="group" aria-label="What kind">${HDIT.map((t,i)=>`<button class="chip" data-a="hditype" data-v="${esc(t)}" aria-pressed="${i===0}">${esc(t)}</button>`).join('')}</div>
+ <label class="f">What’s wrong?<textarea id="hdid" maxlength="300" rows="4" placeholder="e.g. Tap 4 pours foam. I tried a new keg."></textarea></label>
+ <label class="btn" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;cursor:pointer">${ic('cam',20,2)}<span id="hdipt">Add a photo (optional)</span><input type="file" accept="image/*" capture="environment" id="hdip" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+ <div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="hdisend">Send</button></div>`)};
+A.hditype=b=>SH.querySelectorAll('[data-a=hditype]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='hdip'||!t.files||!t.files[0])return;const l=document.getElementById('hdipt');try{HDIP=await ubShrink(t.files[0]);if(l)l.textContent='Photo added ✓ Tap to retake'}catch(x){HDIP='';if(l)l.textContent='That photo didn’t work. Try again.'}});
+A.hdisend=async b=>{const d=rqVal('hdid'),t=(SH.querySelector('[data-a=hditype][aria-pressed=true]')||{dataset:{v:'Other'}}).dataset.v;if(!d){redf(['hdid'],'Say what’s wrong first.');return}
+ b.disabled=true;b.textContent='Sending…';try{await api('log',{task:'issue',summary:'Issue: '+t+' - '+d,data:{type:t,details:d,photo:HDIP?HDIP.split(',')[1]:''}});HDIP='';close();loadToday();toast('<b>Sent.</b> Adam gets an email.')}
+ catch(e){b.disabled=false;b.textContent='Send';toast('Couldn’t send. Check the wifi, or text Adam.')}};
+/* --- managers: register counts, one row a day --- */
+let HDRL=null;
+A.hdreg=()=>{HDRL=null;S.tab='hdreg';render();scrollTo(0,0);api('registerlog').then(j=>{HDRL=j.counts||[]},e=>{HDRL=String(e.message||'error')}).then(()=>{if(S.tab==='hdreg')render()})};
+function hdRegRows(C){const D={};C.forEach(c=>{const d=new Date(c.ts),k=d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate(),r=D[k]||(D[k]={k,ts:c.ts});if(c.kind==='Open')Object.assign(r,{open:c.amount,on:c.note,ow:c.who});else if(c.kind==='Close')Object.assign(r,{close:c.amount,dep:c.deposit,cn:c.note,cw:c.who})});
+ const R=Object.values(D).sort((a,b)=>a.k-b.k);let prev=null;R.forEach(r=>{r.left=r.close===undefined||r.close===''?null:Number(r.close)-(Number(r.dep)||0);r.exp=prev;r.bad=prev!==null&&r.open!==undefined&&r.open!==''&&Math.abs(Number(r.open)-prev)>=.005;if(r.left!==null)prev=r.left});return R.reverse()}
+function hdRegPage(){const h=header('Register counts','One row a day. Red means the drawer opened with a different amount than it closed with.','',['go','help']);if(!mgr())return h+'<p class="empty card">Register counts are for managers.</p>';
+ if(HDRL===null)return h+'<section class="card"><p class="empty">Loading…</p></section>';if(typeof HDRL==='string')return h+`<section class="card"><p class="empty">Couldn’t load the counts. Check the wifi. <button class="lnk" data-a="hdreg">Try again</button></p></section>`;
+ const m=v=>v===''||v==null||isNaN(v)?'–':'$'+Number(v).toFixed(2),R=hdRegRows(HDRL);if(!R.length)return h+'<section class="card"><p class="empty">No counts yet. They come from the opening and closing lists.</p></section>';
+ return h+`<section class="card hdtw"><table class="hdt"><thead><tr><th>Day</th><th class="n">Open</th><th class="n">Close</th><th class="n">Deposit</th><th class="n">Left in drawer</th><th>Who</th><th>Notes</th></tr></thead><tbody>${R.slice(0,60).map(r=>`<tr><td>${new Date(r.ts).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</td><td class="n ${r.bad?'bad':''}">${m(r.open)}${r.bad?`<small>expected ${m(r.exp)}</small>`:''}</td><td class="n">${m(r.close)}</td><td class="n">${r.close===undefined?'–':m(r.dep||0)}</td><td class="n">${m(r.left)}</td><td>${esc([...new Set([r.ow,r.cw].filter(Boolean))].join(', '))}</td><td>${esc([r.on,r.cn].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></section>`}
+/* --- managers: store credit, straight from Square's gift cards. View only. Kept in memory, never stored on the iPad. --- */
+let HDCR=null,HDCQ='',HDCS='',HDCH={};
+A.hdcred=()=>{HDCR=null;HDCQ='';HDCS='';HDCH={};S.tab='hdcred';render();scrollTo(0,0);api('creditlist').then(j=>{HDCR=j.list||[]},e=>{HDCR=String(e.message||'error')}).then(()=>{if(S.tab==='hdcred')render()})};
+function hdCredList(){const q=HDCQ.trim().toLowerCase(),k=q.replace(/\D/g,''),R=HDCR.filter(c=>!q||String(c.name).toLowerCase().includes(q)||(k.length>=3&&String(c.phone).replace(/\D/g,'').includes(k)));
+ return R.slice(0,60).map(c=>{const o=HDCS===c.id,H=HDCH[c.id];return `<div class="yt clk" data-a="hdcrow" data-id="${esc(c.id)}"><div class="ytl">${av(c.name)}<div><button class="nm" data-a="hdcrow" data-id="${esc(c.id)}" aria-expanded="${o}">${esc(c.name)}<i>›</i></button><span>${esc(c.phone||'No phone')}${c.pts?' · '+nf(c.pts)+' points':''}</span>${o?`<span>${H===undefined?'Loading…':H===null?'Couldn’t load the history.':H.length?H.slice().reverse().slice(0,12).map(h=>`${new Date(h.ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} · ${esc(h.d)} · ${h.a<0?'−':'+'}$${Math.abs(h.a).toFixed(2)}`).join('<br>'):'No history.'}</span>`:''}</div></div><div class="ytb"><b style="font-size:19px">$${Number(c.bal).toFixed(2)}</b></div></div>`}).join('')||'<p class="empty">No customer found with store credit.</p>'}
+function hdCredPage(){const h=header('Store credit','Balances from Square. To spend it, the customer uses the gift card at the register.','',['go','help']);if(!mgr())return h+'<p class="empty card">Store credit is for managers.</p>';
+ if(HDCR===null)return h+'<section class="card"><p class="empty">Loading from Square…</p></section>';if(typeof HDCR==='string')return h+`<section class="card"><p class="empty">Couldn’t load store credit. Check the wifi. <button class="lnk" data-a="hdcred">Try again</button></p></section>`;
+ return h+`<label class="search">${ic('find',22)}<input id="hdcq" value="${esc(HDCQ)}" placeholder="Name or phone" autocomplete="off" aria-label="Search store credit"></label><section class="card" id="hdcl">${hdCredList()}</section>`}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='hdcq'){HDCQ=e.target.value;document.getElementById('hdcl').innerHTML=hdCredList()}});
+A.hdcrow=b=>{const id=b.dataset.id,c=(HDCR||[]).find(x=>x.id===id);if(!c)return;HDCS=HDCS===id?'':id;const re=()=>{const l=document.getElementById('hdcl');if(l)l.innerHTML=hdCredList()};re();
+ if(HDCS&&HDCH[id]===undefined)api('credithist',{ids:c.cards||[]}).then(j=>{HDCH[id]=j.hist||[]},()=>{HDCH[id]=null}).then(re)};
+/* --- Find: the Trove, open requests, and everything in Square (name, price, barcode; Square doesn't tell us the count) --- */
+const HDSQ={r:{},busy:'',err:'',t:0};
+find=function(){hdFindGo(S.q||'');return header('Find','Search the Trove, open requests and everything in Square.')+`<label class="search">${ic('find',22)}<input id="q" value="${esc(S.q||'')}" placeholder="Artist, album, item or barcode" autocomplete="off" aria-label="Search"></label><section class="card" id="fres">${findBody()}</section>`};
+findBody=function(){const raw=String(S.q||'').trim(),q=raw.toLowerCase(),W=q.split(/\s+/).filter(Boolean);if(!W.length)return '<p class="empty">Type an artist, album, item or barcode.</p>';
+ const has=s=>W.every(w=>String(s).toLowerCase().includes(w)),T=(S.trove||[]).filter(t=>has([t.artist,t.title,t.code,t.genre].join(' '))).slice(0,20),R=rqOpen().filter(r=>has([r.artist,r.album,mgr()?r.name:''].join(' '))).slice(0,10),X=HDSQ.r[q]||[],tk=new Set(T.map(t=>String(t.code).toLowerCase()));
+ const row=(pill,cls,a,b,sub,btn)=>`<div class="row srow"><span class="it"><b>${esc(a)}${b?', '+esc(b):''}</b><span class="s"><span class="pill ${cls}">${pill}</span> ${sub}</span></span><span class="acts">${btn}</span></div>`;
+ let h=T.map(t=>row('Trove','o',t.artist,t.title,`${t.price!=null?money(t.price)+' · ':''}${esc(t.where||'No location')}`,`<button class="btn" data-a="item" data-id="${esc(t.id)}">Open</button>`)).join('');
+ h+=R.map(r=>row('Requested','w',r.artist,r.album,`${esc(RQST[r.status])}${r.name?' · for '+esc(r.name):''}`,`<button class="btn" data-a="rqview" data-id="${esc(r.id)}">Open</button>`)).join('');
+ h+=X.filter(x=>!tk.has(String(x.sku||x.upc||'').toLowerCase())).map(x=>row('In Square','ok',x.name,x.variation,`${x.price==null?'No price':'$'+Number(x.price).toFixed(2)}${x.upc||x.sku?' · '+esc(x.upc||x.sku):''}`,'')).join('');
+ const busy=HDSQ.busy===q;if(busy)h+='<p class="why" style="padding:12px 16px">Searching Square…</p>';else if(HDSQ.err&&!HDSQ.r[q])h+=`<p class="why" style="padding:12px 16px">${esc(HDSQ.err)}</p>`;
+ if(!h)h=`<div style="padding:22px 16px"><p style="font-size:19px;font-weight:800">Nothing matches “${esc(raw)}”.</p><p style="color:var(--mut);margin-top:6px">Check the spelling, or start a request and a manager will look for it.</p></div>`;
+ return h+(busy?'':`<div style="padding:12px 16px;border-top:1px solid var(--line)"><p class="why" style="margin-bottom:10px">In Square doesn’t always mean on the shelf. Check the bin before you promise it.</p><button class="btn" data-a="newreq" data-q="1">Request it for a customer</button></div>`)};
+function hdFindGo(v){const q=String(v||'').trim().toLowerCase();clearTimeout(HDSQ.t);if(q.length<3||HDSQ.r[q]||HDSQ.busy===q)return;HDSQ.t=setTimeout(async()=>{HDSQ.busy=q;HDSQ.err='';const re=()=>{const f=document.getElementById('fres');if(f&&S.tab==='find')f.innerHTML=findBody()};re();
+ try{const j=await api('labelsearch',{q});HDSQ.r[q]=j.items||[];if(j.noToken)HDSQ.err='Square isn’t connected, so this is only the Trove and requests.'}catch(e){HDSQ.err=/unknown action/i.test(e.message||'')?'Square search turns on after the next server update.':'Couldn’t search Square. Check the wifi.'}
+ if(HDSQ.busy===q)HDSQ.busy='';re()},400)}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='q')hdFindGo(e.target.value)});
+/* --- Alliance boxes: tell the rep what was billed but missing. Managers, and only once some of that invoice is scanned. The server never reports the same record twice. --- */
+const hdMiss=iv=>iv.lines.filter(l=>l.got<l.qty),hdMissOk=iv=>mgr()&&iv.lines.some(l=>l.got>0)&&hdMiss(iv).length>0;
+{const _x=exSection;exSection=function(){let h=_x();(S.ex||[]).forEach(iv=>{const k=`data-a="exsec" data-k="${esc(iv.inv)}" aria-expanded="true"`,i=h.indexOf(k);if(i<0||!hdMissOk(iv))return;const j=h.indexOf('</section>',i);if(j<0)return;
+ const n=hdMiss(iv).reduce((a,l)=>a+l.qty-l.got,0);h=h.slice(0,j)+`<div style="padding:12px 16px;border-top:1px solid var(--line)"><button class="btn" data-a="hdmiss" data-k="${esc(iv.inv)}">Box done? Report ${nf(n)} missing</button></div>`+h.slice(j)});return h}}
+A.hdmiss=b=>{const iv=(S.ex||[]).find(x=>x.inv===b.dataset.k);if(!iv)return;const M=hdMiss(iv);modal(`<h2>${nf(M.length)} not in the box?</h2><p>This emails our Alliance rep (copy to Forrest) and asks for a replacement or a credit on invoice ${esc(iv.inv)}. Check that every box is open and scanned first.</p><div style="max-height:260px;overflow:auto">${M.map(l=>`<p style="padding:6px 0;border-top:1px solid var(--line)">${esc(l.artist)}, ${esc(l.title)}${l.qty-l.got>1?' ×'+nf(l.qty-l.got):''}</p>`).join('')}</div><div class="x"><button class="btn" data-a="close">Not yet</button><button class="btn p" data-a="hdmiss2" data-k="${esc(iv.inv)}">Email the rep</button></div>`)};
+A.hdmiss2=async b=>{const iv=(S.ex||[]).find(x=>x.inv===b.dataset.k);if(!iv)return;b.disabled=true;b.textContent='Sending…';
+ try{const j=await api('shortage',{items:hdMiss(iv).map(l=>({artist:l.artist,title:l.title,prod:l.prod||'',upc:l.upc,qty:l.qty-l.got,inv:iv.inv,po:iv.po,date:iv.date,carton:l.carton}))});close();toast(j.already?'The rep already knows about these.':'<b>Sent.</b> The rep has the list.')}catch(e){b.disabled=false;b.textContent='Email the rep';toast('Couldn’t send. Check the wifi and try again.')}};
+/* --- Bell signs in as a manager, and managers see "Your turn", so the Wednesday order row goes there too --- */
+{const _t=today;today=function(){const h=_t();if(gateOn()||!mgr()||typeof boDue!=='function'||!boDue())return h;const b=S.bost;return h.replace('</header>',`</header><section class="card boh" style="margin-bottom:14px"><span><b style="font-size:17px">Order beer for next week</b><small style="display:block">${b.sent?nf(b.sent)+' rep'+(b.sent===1?'':'s')+' emailed so far':'Nothing sent yet this week'}</small></span><button class="btn p gl" data-a="bogo">Order beer</button></section>`)}}
+/* --- the shift note shows for whoever signs in next, managers too, and above the opening list --- */
+{const _t=today;today=function(){const h=_t(),n=S.notes.find(x=>!x.ack);if(!n||h.includes('data-a="ack"'))return h;return h.replace('</header>',`</header><div class="note" style="margin-bottom:14px"><div style="flex:1"><small>From ${esc(n.from)}, ${ago(n.at)} ago</small><p>${esc(n.text)}</p></div><button data-a="ack" data-id="${esc(n.id)}">Got it</button></div>`)}}
+if(DT_ALL.beerorder)DT_ALL.beerorder.go={a:'bogo',v:'',l:'Open Order beer'};
+/* --- a link to report a problem at the bottom of Today, on the opening and closing lists, and on Help --- */
+{const _t=today;today=function(){const h=_t(),i=h.lastIndexOf('Need something else?');const L='<button class="lnk" data-a="hdissue">Report a problem</button>';if(gateOn())return h+`<p class="why" style="margin-top:18px">${L}</p>`;return i<0?h+`<p class="why" style="margin-top:12px">${L}</p>`:h.slice(0,i)+'Need something else? '+L+' ·'+h.slice(i+20)}}
+/* --- quick guide: what each job looks like in this Backstage --- */
+HOW.length=0;HOW.push(
+ ['Every day','Sign in, or switch person',['Your name is at the top right. Not you? Tap it.','Type your own PIN. Everything you save gets your name.','First time? Type the starting PIN a manager gave you, pick your name and choose your own PIN.']],
+ ['Every day','Open the shop',['The opening list shows first thing. The rest of Backstage unlocks when it’s done.','Do each step and tap Done. If you can’t do one, tap Can’t and say why. A manager gets an email about it.','Count the register and type the amount.','Tap Start scan for the Trove and scan the records in shelf order.','Tap the button at the bottom to open.']],
+ ['Every day','Scan the Trove',['Scan each record in shelf order. A good beep means it’s right.','“Not next” means a record before it is missing or in the wrong spot. Look for it.','Not there? Just keep scanning. Backstage carries on and marks it not found.','Tap Finish. Missing records go on the opening or closing report.']],
+ ['Every day','Close the shop',['Tap Close shop on Today.','Do each step and tap Done, or Can’t with the reason.','Count the register, type the total and what goes to the deposit.','Tap the button at the bottom. Nothing is saved until you do.']],
+ ['Counter','Take a customer request',['Tap Requests, then New request.','Type the artist and album, then the customer’s name and a phone or email.','Tap Save request. With an email they get a confirmation, and another email when it’s in.']],
+ ['Counter','Log a drop-off (someone selling records)',['Tap Log a drop-off.','Add their name, phone, email, what they brought, and a photo.','They read and agree to the terms, then you save it.','It waits for Bell to make the offer.']],
+ ['Counter','A request came in, or was picked up',['Open Requests.','Tap It’s in when it arrives. The customer gets an email.','Tap Picked up when they collect it.']],
+ ['Inventory','Add used records',['Add inventory > Used Records.','Type the artist and album (or add by photo), pick the genre, type the price, tap Add.','$40 and up goes in the Trove, so pick its shelf.','Tap Complete when the stack is done. That saves it to Square and queues the labels. Until then nothing is saved.']],
+ ['Inventory','Add new records or CDs',['Add inventory > New record (or CD).','Scan the barcode. If it’s on an Alliance invoice, it ticks off that line.','Check it, set the price, tap Add, then Complete.']],
+ ['Inventory','Add merch, snacks or other',['Add inventory > Merch & Other.','Type the name, pick the category, add the price and how many.','Tap Add, then Complete.']],
+ ['Bar','Receive kegs from a delivery',['Bar > Receive keg.','Tap Add by photo and snap the invoice, or type the kegs in.','Check the beer, size and cost of every keg against the paper.','Tap Add to On deck.','Already on Expected? You can tap It’s here on that keg instead.']],
+ ['Bar','Put a beer on tap',['Bar > On deck, then Put on tap.','Pick the open tap, run the Star San and tick it.','Check the price and tap Put on tap. Square updates by itself. Wait for the message that says so.','Add the beer to Favorites on the register.']],
+ ['Bar','Kick an empty keg',['Bar > Beer Menu, tap Kicked on that beer and confirm.','It moves to Empties. Wrong one? Tap Undo kick there.']],
+ ['Bar','Get empty kegs picked up',['Bar > Empties, tap the button to email the rep.','Tap Picked up when the driver takes the keg.']],
+ ['When it breaks','Something isn’t working',['Check the wifi, then tap Refresh at the top.','“Couldn’t save” means it did not save. Your typing is still there, so try again.','Backstage down? Sell in Square as usual and write everything else on paper. Type it in later.','Tap Report a problem. Adam gets an email.']],
+ ['Managers','Make a buy offer',['Today > Make offer on the drop-off.','Enter store credit, cash, or both, and send it. The customer answers in the email.','They said yes: log the records, pay them, then tap the paid button.']],
+ ['Managers','Order beer',['Bar > Order beer.','Pick how many of each keg. It warns you if a rep’s minimum isn’t met.','Check the email and tap Send. It goes straight to the rep, and the kegs show on Expected.']],
+ ['Managers','Quote a customer request',['Requests > Quote. Type the list price and it works out ours.','Tap Send quote. When they say yes, order it and tap Ordered.']],
+ ['Managers','Register counts and store credit',['Help > Register counts shows every open, close and deposit. Red means the drawer didn’t match.','Help > Store credit finds a customer’s balance from Square.']],
+ ['Managers','Records missing from an Alliance box',['Add inventory > New record and scan everything in the box.','Open that invoice and tap Report missing. It emails the rep for a replacement or credit.']]);
+help=function(){const q=(S.hq||'').toLowerCase(),L=HOW.filter(h=>(mgr()||h[0]!=='Managers')&&(!q||(h[1]+' '+h[2].join(' ')).toLowerCase().includes(q)));
+ return header('How do I…?','Quick steps for the things you do in Backstage.',`<button class="btn p" data-a="hdissue" style="min-height:56px;font-size:17px">Report a problem</button>`)+
+ (mgr()?`<section class="card"><div class="ch"><h2>Manager tools</h2></div><div class="hdtools"><button class="btn" data-a="hdreg">Register counts</button><button class="btn" data-a="hdcred">Store credit</button></div></section>`:'')+
+ `<label class="f" style="max-width:520px">Search<input data-hq value="${esc(S.hq||'')}" placeholder="e.g. keg, closing, request" autocomplete="off"></label>
+ <section class="card hw">${L.map(h=>`<details ${q&&L.length<4?'open':''}><summary><span class="hg">${h[0]}</span>${esc(h[1])}</summary><ol>${h[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`).join('')||'<p class="empty">Nothing matches. Ask a manager, or report a problem.</p>'}</section>`};
+/* --- new versions: a shop iPad can stay on the same page for days. Every 20 minutes, compare with the published page and reload when nobody is in the middle of something. --- */
+{let base='',last=Date.now(),want=0;['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{last=Date.now()},true));
+ const get=async()=>{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text();if(!t.includes('__hdLive'))throw 0;let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h};
+ const free=()=>Date.now()-last>5*60e3&&!document.querySelector('#modal.on')&&!KBUSY&&!(S.ubf&&S.ubf.bank.length)&&!(S.umf&&S.umf.bank.length)&&!S.rv&&!S.rqf&&!['tc','oc','bo','ub','um','rq','dp','recv'].includes(S.tab);
+ if(!/[?&]training\b/.test(location.search)){setTimeout(()=>get().then(v=>base=v).catch(()=>{}),8000);
+  setInterval(async()=>{try{const v=await get();if(!base)base=v;else if(v!==base)want=1}catch(e){}},20*60e3);
+  setInterval(()=>{if(want&&free()){want=0;location.reload()}},60e3)}}
 /* @@LIVE@@ */
 {const _t2=today;today=function(){const h=_t2();return h.replace('</header>','</header>'+dpBig())+dpFloat()}}
 window.__hdLive=1;
