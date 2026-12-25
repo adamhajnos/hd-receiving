@@ -1847,7 +1847,8 @@ function ocPage(){const f=S.ocf||'opening',L=OC[f],st=ocGet(f),left=ocLeft(f);
 const ocFinTxt=(f,left)=>(f==='opening'?'Finish opening':'Finish closing')+(left?` · ${nf(left)} left`:'');
 function ocRefresh(){const f=S.ocf,left=ocLeft(f),b=document.getElementById('ocfin'),n=document.getElementById('ocn');if(b){b.disabled=!!left;b.textContent=ocFinTxt(f,left)}if(n)n.textContent=`${nf(OC[f].length-left)} of ${nf(OC[f].length)} done`}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.oc==null)return;const f=S.ocf,st=ocGet(f),i=+t.dataset.oc;st[i]=st[i]||{};st[i][t.dataset.k]=t.value;ocSet(f,st);ocRefresh()});
-A.skipopen=()=>{window.__hdSkipOpen=true;S.tab='labels';render();scrollTo(0,0);toast('Opening tasks skipped on this preview. Nothing was saved.')};
+if(/\/v2-preview\//.test(location.pathname)&&localStorage.getItem('hdPrevSkip')===new Date().toDateString())window.__hdSkipOpen=true; // preview only: a skip lasts the rest of the day
+A.skipopen=()=>{window.__hdSkipOpen=true;try{localStorage.setItem('hdPrevSkip',new Date().toDateString())}catch(e){}S.tab='labels';render();scrollTo(0,0);toast('Opening tasks skipped on this preview for today. Nothing was saved.')};
 A.openclose=()=>{S.ocf=S.open?'closing':'opening';S.tab='oc';render();scrollTo(0,0)};
 A.ocset=b=>{const f=S.ocf,st=ocGet(f),i=+b.dataset.i;st[i]=st[i]||{};st[i].s=b.dataset.v;ocSet(f,st);render();if(b.dataset.v==='cant'){const r=document.querySelector(`[data-oc="${i}"][data-k=reason]`);if(r)r.focus()}else if(OC[f][i].amount){const r=document.querySelector(`[data-oc="${i}"][data-k=amount]`);if(r&&!r.value)r.focus()}};
 let OCBUSY=false;
