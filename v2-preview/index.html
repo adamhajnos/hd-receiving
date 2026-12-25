@@ -2693,6 +2693,8 @@ const dgN=s=>String(s||'').toLowerCase().replace(/^the\s+/,'').replace(/[^\p{L}\
 const dgCl=s=>String(s||'').replace(/\s\(\d+\)/g,'').replace(/\*/g,'').trim();
 function dgParse(L){const seen={},out=[];(L||[]).forEach(x=>{const t=String(x.title||''),i=t.indexOf(' - ');if(i<1)return;const a=dgCl(t.slice(0,i)),b=t.slice(i+3).trim(),k=dgN(a)+'|'+dgN(b);if(seen[k])return;seen[k]=1;
  out.push({artist:a,album:b,year:String(x.year||''),label:String((x.label||[])[0]||'').replace(/\s\(\d+\)$/,''),genres:x.genre||[],styles:x.style||[],thumb:/^https:\/\/i\.discogs\.com\//.test(x.thumb||'')?x.thumb:'',url:'https://www.discogs.com/'+(x.type==='master'?'master':'release')+'/'+(+x.id||'')})});return out}
+/* closest names first: how many typed words the row has (starts the same, or nearly spelled the same) */
+function dgRank(L,q){const W=q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w&&w!=='the'),sc=r=>{const T=(r.artist+' '+r.album).toLowerCase().split(/[^\p{L}\p{N}]+/u);return W.filter(w=>T.some(t=>t.startsWith(w)||(w.length>4&&lev(w,t)<=2))).length};return L.map((r,i)=>[sc(r),i,r]).sort((x,y)=>y[0]-x[0]||x[1]-y[1]).map(x=>x[2])}
 /* the shop's genre from Discogs genres and styles */
 function dgGenre(r){const S1=(r.styles||[]).join(','),G={'Hip Hop':'Hip Hop','Electronic':'Electronic','Funk / Soul':'Soul/R&B','Jazz':'Jazz','Classical':'Classical','Reggae':'Reggae','Stage & Screen':'Soundtrack','Folk, World, & Country':'Country/Folk','Latin':'World','Rock':'Rock','Pop':'Indie/Pop','Blues':'Rock','Non-Music':'Spoken Word/Comedy'};
  let g='';for(const x of r.genres||[])if(G[x]){g=G[x];break}
@@ -2708,7 +2710,7 @@ async function dgDirect(q,fmt){const f=fmt?'&format='+encodeURIComponent(fmt):''
  return {results:out,loose}}
 async function dgFind(q,fmt){const k=fmt+'|'+q.toLowerCase();if(DGC.cache[k])return DGC.cache[k];let j=null;
  if(DGC.srv!==false)try{j=await api('discogsearch',{q,format:fmt});DGC.srv=true}catch(e){DGC.srv=false}
- if(j)j.results=dgParse(j.results);else j=await dgDirect(q,fmt);const out={results:(j.results||[]).slice(0,30),loose:!!j.loose};DGC.cache[k]=out;return out}
+ if(j)j.results=dgParse(j.results);else j=await dgDirect(q,fmt);const out={results:dgRank(j.results||[],q).slice(0,30),loose:!!j.loose};DGC.cache[k]=out;return out}
 /* which way to search is settled when the page opens, so the first search is quick */
 async function dgReady(){if(DGC.asked)return;DGC.asked=1;try{await api('discogsearch',{ping:1});DGC.srv=true}catch(e){DGC.srv=false}if(DGC.srv===false)dgKey().catch(()=>{})}
 function dgHTML(){const D=dgS();
