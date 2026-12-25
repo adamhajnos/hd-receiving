@@ -1872,7 +1872,7 @@ async function loadReqs(){try{const j=await api('reqlist');RQL=(j.requests||[]).
 const rqOpen=()=>RQL.filter(r=>RQST[r.status]);
 function rqReqEmail(name,items){const first=String(name||'').trim().split(/\s+/)[0]||'there';
  return {subject:'We got your record request',body:'Hi '+first+',\n\nThanks for your request. Here’s what we received at Hunky Dory Records:\n\n'+items.map(r=>'• '+r.artist+' – '+r.album+' ('+r.format+')').join('\n')+'\n\nThis is a request, not a guarantee. We’ll look for it, but we can’t promise we’ll be able to get the record. We’ll contact you with updates.\n\nHunky Dory Records, Raleigh'}}
-const tcase=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/\b([a-z])/g,(m,c)=>c.toUpperCase());
+const tcase=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/(^|[^\p{L}\p{N}'’])(\p{Ll})/gu,(m,a,c)=>a+c.toUpperCase());
 function rqPage(){const f=S.rqf||(S.rqf={items:[],fmt:'Vinyl'});
  return header('New request','A request goes on the shared list. Managers order it, and the customer gets an email when it’s in.','',['rqcancel'])+
  `<div class="split"><section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px"><h2 style="font-weight:800;font-size:20px">The record</h2>
@@ -2676,6 +2676,66 @@ A.rosend=async b=>{const D=S.rodrafts||[];b.disabled=true;b.textContent='Sending
 /* Order beer opens the reorder screen; the old rep-by-rep lists stay inside "Add another beer" */
 A.bogo=()=>{S.tab='bo';if(!S.roat||Date.now()-S.roat>60000)loadRo();render();scrollTo(0,0)};
 boPage=roPage;
+/* ---- 12. Discogs search on Add records: type an artist and/or album, tap the right one, it fills artist, album and genre. The old Backstage had this; v2 never got it. ----
+   Searches through the server (action discogsearch, shop token). Until that is deployed it falls back to the search-only app key the old Backstage already ships with (read from that file, not copied here). */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.dgl{border:1px solid var(--line);border-radius:12px;overflow:hidden auto;max-height:372px;background:#fff}
+.dgh{padding:8px 12px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.dgr{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:62px;padding:7px 12px;border:0;border-top:1px solid var(--line);background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.dgr:hover,.dgr:focus-visible{background:var(--orbg)}
+.dgr img,.dgr .ph{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#EEEBE4;display:grid;place-items:center;color:#8A867C;font-weight:800}
+.dgr b{display:block;font-size:16px;line-height:1.25}.dgr i{font-style:normal;font-size:14px;color:var(--mut)}.dgr em{font-style:normal;font-weight:700;font-size:14px;color:var(--mut)}
+.dgn{margin:0;font-size:14px;color:var(--mut)}.dgn a{color:inherit;font-weight:700}
+</style>`);
+let DG={m:null};const DGC={srv:null,key:null,cache:{}};let dgTm=null;
+const dgS=()=>{const m=ubF();if(DG.m!==m)DG={m,q:'',res:null,busy:false,err:'',pick:null,n:0};return DG};
+const dgN=s=>String(s||'').toLowerCase().replace(/^the\s+/,'').replace(/[^\p{L}\p{N}]/gu,'');
+const dgCl=s=>String(s||'').replace(/\s\(\d+\)/g,'').replace(/\*/g,'').trim();
+function dgParse(L){const seen={},out=[];(L||[]).forEach(x=>{const t=String(x.title||''),i=t.indexOf(' - ');if(i<1)return;const a=dgCl(t.slice(0,i)),b=t.slice(i+3).trim(),k=dgN(a)+'|'+dgN(b);if(seen[k])return;seen[k]=1;
+ out.push({artist:a,album:b,year:String(x.year||''),label:String((x.label||[])[0]||'').replace(/\s\(\d+\)$/,''),genres:x.genre||[],styles:x.style||[],thumb:/^https:\/\/i\.discogs\.com\//.test(x.thumb||'')?x.thumb:'',url:'https://www.discogs.com/'+(x.type==='master'?'master':'release')+'/'+(+x.id||'')})});return out}
+/* the shop's genre from Discogs genres and styles */
+function dgGenre(r){const S1=(r.styles||[]).join(','),G={'Hip Hop':'Hip Hop','Electronic':'Electronic','Funk / Soul':'Soul/R&B','Jazz':'Jazz','Classical':'Classical','Reggae':'Reggae','Stage & Screen':'Soundtrack','Folk, World, & Country':'Country/Folk','Latin':'World','Rock':'Rock','Pop':'Indie/Pop','Blues':'Rock','Non-Music':'Spoken Word/Comedy'};
+ let g='';for(const x of r.genres||[])if(G[x]){g=G[x];break}
+ if(/^(the )?cure$/i.test(r.artist))return 'Rock';
+ if(g==='Rock'){if(/hardcore|metal|(^|[^-])punk/i.test(S1))g='Hard Rock/Punk';else if(/indie|dream pop|shoegaze/i.test(S1))g='Indie/Pop'}
+ return R_GENRES.includes(g)?g:''}
+async function dgKey(){if(DGC.key)return DGC.key;const t=await (await fetch('../backstage-classic.html')).text(),k=t.match(/DISCOGS_KEY:\s*"([^"]+)"/),s=t.match(/DISCOGS_SECRET:\s*"([^"]+)"/);if(!k||!s)throw new Error('no key');return DGC.key='&key='+encodeURIComponent(k[1])+'&secret='+encodeURIComponent(s[1])}
+async function dgGet(p){const r=await fetch('https://api.discogs.com/database/search?'+p+await dgKey());if(!r.ok)throw new Error(r.status===429?'busy':'Discogs '+r.status);return (await r.json()).results||[]}
+/* albums first (one row per album), then single pressings that have no album page. Misspelled? Try again leaving one word out. */
+async function dgDirect(q,fmt){const f=fmt?'&format='+encodeURIComponent(fmt):'',e=encodeURIComponent;
+ const [m,r]=await Promise.all([dgGet('type=master&per_page=30&q='+e(q)+f),dgGet('type=release&per_page=50&q='+e(q)+f)]);let out=dgParse(m.concat(r)),loose=false;
+ const w=q.split(/\s+/);if(!out.length&&w.length>2&&w.length<7){const L=await Promise.all(w.map((_,i)=>dgGet('type=release&per_page=15&q='+e(w.filter((x,j)=>j!==i).join(' '))+f).catch(()=>[])));out=dgParse(L.flat());loose=true}
+ return {results:out,loose}}
+async function dgFind(q,fmt){const k=fmt+'|'+q.toLowerCase();if(DGC.cache[k])return DGC.cache[k];let j=null;
+ if(DGC.srv!==false)try{j=await api('discogsearch',{q,format:fmt});DGC.srv=true}catch(e){DGC.srv=false}
+ if(j)j.results=dgParse(j.results);else j=await dgDirect(q,fmt);const out={results:(j.results||[]).slice(0,30),loose:!!j.loose};DGC.cache[k]=out;return out}
+/* which way to search is settled when the page opens, so the first search is quick */
+async function dgReady(){if(DGC.asked)return;DGC.asked=1;try{await api('discogsearch',{ping:1});DGC.srv=true}catch(e){DGC.srv=false}if(DGC.srv===false)dgKey().catch(()=>{})}
+function dgHTML(){const D=dgS();
+ if(D.pick)return `<p class="dgn">From Discogs${D.pick.year?' · '+esc(D.pick.year):''}${D.pick.label?' · '+esc(D.pick.label):''} · <a href="${esc(D.pick.url)}" target="_blank" rel="noopener">See it on Discogs ↗</a></p>`;
+ if(D.busy)return '<p class="dgn">Searching Discogs…</p>';
+ if(D.err)return `<p class="dgn" style="color:var(--late)">${esc(D.err)}</p>`;
+ if(!D.res)return '<p class="dgn">Type the artist or album and pick it from Discogs.</p>';
+ if(!D.res.length)return '<p class="dgn">Nothing on Discogs for that. Check the spelling, or fill it in by hand.</p>';
+ return `<div class="dgl"><div class="dgh">${D.loose?'From Discogs · did you mean':'From Discogs · tap the right one'}</div>${D.res.map((r,i)=>`<button class="dgr" data-a="dgpick" data-i="${i}">${r.thumb?`<img alt="" loading="lazy" src="${esc(r.thumb)}">`:`<span class="ph">${esc(r.artist[0]||'?')}</span>`}<span><b>${esc(r.album)}</b><i>${esc(r.artist)}${r.label?' · '+esc(r.label):''}</i></span><em>${esc(r.year)}</em></button>`).join('')}</div>`}
+const dgDraw=()=>{const e=document.getElementById('ubdg');if(e)e.innerHTML=dgHTML()};
+function dgSoon(ms){clearTimeout(dgTm);const D=dgS(),q=((D.m.artist||'')+' '+(D.m.album||'')).trim().replace(/\s+/g,' ');D.pick=null;D.err='';const n=++D.n;
+ if(q.length<3){D.res=null;D.busy=false;dgDraw();return}
+ if(q===D.q&&D.res){D.busy=false;dgDraw();return}
+ D.busy=true;dgDraw();const fm={CD:'CD',Tape:'Cassette',Vinyl:'Vinyl'}[S.ubf.fmt||'Vinyl']||'';
+ dgTm=setTimeout(async()=>{try{const j=await dgFind(q,fm);if(DG!==D||D.n!==n)return;D.q=q;D.res=j.results;D.loose=j.loose}
+  catch(e){if(DG!==D||D.n!==n)return;D.res=null;D.err=e.message==='busy'?'Discogs is busy. Wait a few seconds and try again.':'Couldn’t reach Discogs. Check the wifi, or fill it in by hand.'}
+  D.busy=false;dgDraw()},ms==null?600:ms)}
+document.addEventListener('input',e=>{const t=e.target;if(t&&S.ubf&&S.tab==='ub'&&(t.id==='uba'||t.id==='ubb'))dgSoon()});
+/* Enter in artist or album searches, until the form is complete (then it adds, as before) */
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||!S.ubf||S.tab!=='ub'||(t.id!=='uba'&&t.id!=='ubb'))return;ubGrab();const m=S.ubf.form;if(m.artist&&m.album&&m.genre&&ubPr(m)>0)return;e.preventDefault();e.stopImmediatePropagation();dgSoon(0)},true);
+A.dgpick=b=>{const D=dgS(),r=(D.res||[])[+b.dataset.i];if(!r)return;ubGrab();const m=D.m,g=dgGenre(r);clearTimeout(dgTm);D.n++;
+ m.artist=r.artist;m.album=r.album;if(g)m.genre=g;D.pick=r;D.q='';
+ [['uba',m.artist],['ubb',m.album],['ubg',m.genre||'']].forEach(([id,v])=>{const e=document.getElementById(id);if(e){e.value=v;e.classList.remove('bad')}});
+ dgDraw();ubSay(m.genre?'Check it, then type the price.':'Pick the genre, then type the price.');
+ if(!RQL.length)loadReqs().then(()=>asideAsk({artist:m.artist,title:m.album}));else asideAsk({artist:m.artist,title:m.album});
+ const n=document.getElementById(m.genre?'ubp':'ubg');n&&n.focus()};
+{const _u=ubPage;ubPage=function(){dgReady();return _u().replace('<p class="ubrd" id="ubrd"></p>','<p class="ubrd" id="ubrd"></p><div id="ubdg">'.concat(dgHTML().replace(/\$/g,'$$$$'),'</div>'))}}
 /* @@LIVE@@ */
 {const _t2=today;today=function(){const h=_t2();return h.replace('</header>','</header>'+dpBig())+dpFloat()}}
 window.__hdLive=1;

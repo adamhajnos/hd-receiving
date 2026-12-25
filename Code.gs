@@ -95,6 +95,7 @@ function doPost(e) {
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
     else if (req.action === 'coverread') out = { ok: true, result: scanCover_(req) };
     else if (req.action === 'barcodelookup') out = { ok: true, result: lookupBarcode_(req) };
+    else if (req.action === 'discogsearch') out = discogSearch_(req);
     else if (req.action === 'beerinfo') out = { ok: true, info: beerInfo_(req) };
     else if (req.action === 'trovedel') out = { ok: true, removed: deleteTrove_(req, who) };
     else if (req.action === 'troveedit') out = editTrove_(req, who);
@@ -367,6 +368,43 @@ function lookupBarcode_(req) {
   if (out.album) cache.put('bc' + code, JSON.stringify(out), 21600);
   return out;
 }
+/**
+ * Text search for Add records: {q, format} -> {results:[raw Discogs rows, trimmed], loose}. Uses DISCOGS_TOKEN (Script Property), never sent to the page.
+ * Albums (masters) first, then single pressings. Nothing found: tries again leaving one word out (loose: true). Capped at 1500 searches a day.
+ */
+function discogSearch_(req) {
+  var token = PropertiesService.getScriptProperties().getProperty('DISCOGS_TOKEN');
+  if (!token) throw new Error('Discogs is not set up on the server');
+  if (req.ping) return { ok: true };
+  var q = clean_(req.q).slice(0, 120).replace(/\s+/g, ' ').trim(), fmt = /^(Vinyl|CD|Cassette)$/.test(req.format) ? req.format : '';
+  if (q.length < 3) throw new Error('Type at least 3 letters');
+  var cache = CacheService.getScriptCache(), ck = 'dg' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, fmt + '|' + q.toLowerCase(), Utilities.Charset.UTF_8));
+  var hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var day = 'dgsearch' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd'), n = Number(cache.get(day) || 0);
+  if (n >= 1500) throw new Error('Too many searches today');
+  cache.put(day, String(n + 1), 86400);
+  var get = function (list) {
+    var out = [], ok = 0;
+    UrlFetchApp.fetchAll(list.map(function (p) {
+      return { url: 'https://api.discogs.com/database/search?' + p + (fmt ? '&format=' + fmt : ''), muteHttpExceptions: true,
+        headers: { 'User-Agent': 'HunkyDoryBackstage/1.0 (shop inventory)', 'Authorization': 'Discogs token=' + token } };
+    })).forEach(function (r) { if (r.getResponseCode() === 200) { ok++; out = out.concat(JSON.parse(r.getContentText()).results || []); } });
+    if (!ok) throw new Error('Discogs did not answer');
+    return out;
+  };
+  var e = encodeURIComponent, w = q.split(' '), loose = false;
+  var rows = get(['type=master&per_page=30&q=' + e(q), 'type=release&per_page=50&q=' + e(q)]);
+  if (!rows.length && w.length > 2 && w.length < 7) {
+    rows = get(w.map(function (_, i) { return 'type=release&per_page=15&q=' + e(w.filter(function (x, j) { return j !== i; }).join(' ')); })); loose = true;
+  }
+  var out = { ok: true, loose: loose, results: rows.slice(0, 80).map(function (x) {
+    return { type: x.type, id: x.id, title: x.title, year: x.year || '', label: (x.label || []).slice(0, 1), genre: x.genre || [], style: x.style || [], thumb: x.thumb || '' };
+  }) };
+  var s = JSON.stringify(out); if (s.length < 90000) cache.put(ck, s, 21600);
+  return out;
+}
+
 /** Maps Discogs styles/genres onto the app's genre list. Returns '' when nothing fits. */
 function mapGenre_(tags, genres) {
   var rules = [[/punk|metal|hardcore|grunge/i, 'Hard Rock/Punk'], [/hip hop|rap|trap/i, 'Hip Hop'], [/reggae|dub|ska/i, 'Reggae'], [/soul|funk|r&b|disco|rhythm/i, 'Soul/R&B'],
