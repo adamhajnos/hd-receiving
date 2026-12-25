@@ -2630,7 +2630,9 @@ function roItems(){const raw=S.raw||[],seen={},out=[];
 /* first open each week: suggest 1 of each regular and one hazy IPA that isn't already on deck or coming */
 function roSuggest(items){const d=new Date(),wk=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)).toDateString();if(S.roqwk!==wk){S.roq=null;S.roextra=[];S.roqwk=wk}if(S.roq)return;S.roq={};const anyHazy=(S.raw||[]).some(k=>(k.status==='deck'||k.status==='ordered')&&(roHazy(k.style)||roHazy(k.beer)));
  items.filter(i=>i.group==='reg'&&!i.deck&&i.sup).forEach(i=>S.roq[i.id]=1);
- if(!anyHazy){const h=items.find(i=>i.group==='hazy'&&i.sup&&i.off&&!i.onTap);if(h)S.roq[h.id]=1}}
+ if(!anyHazy){const C=items.filter(i=>i.group==='hazy'&&i.sup&&i.off&&!i.onTap);
+  /* a rep whose minimum this keg meets alone comes first, so one hazy keg never strands an order under a minimum */
+  const fits=i=>{const m=roRep(i.sup).minimum;return !m||(i.price||0)>=m};const h=C.find(fits)||C[0];if(h)S.roq[h.id]=1}}
 function roRow(i){const q=(S.roq||{})[i.id]||0;
  const note=i.onTap?'On tap now':i.deck?nf(i.deck)+' on deck or coming':'';const miss=!i.off&&S.bo&&(S.bo.lists||[]).some(l=>roSame(l.supplier,i.sup));
  return `<div class="ror ${q?'on':''}"><span><b>${esc(i.beer)}</b><span class="s">${[i.brew,i.size,i.price?boMoney(i.price):'',i.sup?'from '+i.sup:'no rep on file'].filter(Boolean).map(esc).join(' · ')}</span>${note?`<span class="h">${esc(note)}</span>`:''}${miss?'<span class="s">Not on this week’s list from '+esc(i.sup)+'</span>':''}</span>
