@@ -2715,11 +2715,11 @@ async function dgFind(q,fmt){const k=fmt+'|'+q.toLowerCase();if(DGC.cache[k])ret
 async function dgReady(){if(DGC.asked)return;DGC.asked=1;try{await api('discogsearch',{ping:1});DGC.srv=true}catch(e){DGC.srv=false}if(DGC.srv===false)dgKey().catch(()=>{})}
 function dgHTML(){const D=dgS();
  if(D.pick)return `<p class="dgn">From Discogs${D.pick.year?' · '+esc(D.pick.year):''}${D.pick.label?' · '+esc(D.pick.label):''} · <a href="${esc(D.pick.url)}" target="_blank" rel="noopener">See it on Discogs ↗</a></p>`;
- if(D.busy)return '<p class="dgn">Searching Discogs…</p>';
+ if(D.busy&&!(D.res&&D.res.length))return '<p class="dgn">Searching Discogs…</p>';
  if(D.err)return `<p class="dgn" style="color:var(--late)">${esc(D.err)}</p>`;
  if(!D.res)return '<p class="dgn">Type the artist or album and pick it from Discogs.</p>';
  if(!D.res.length)return '<p class="dgn">Nothing on Discogs for that. Check the spelling, or fill it in by hand.</p>';
- return `<div class="dgl"><div class="dgh">${D.loose?'From Discogs · did you mean':'From Discogs · tap the right one'}</div>${D.res.map((r,i)=>`<button class="dgr" data-a="dgpick" data-i="${i}">${r.thumb?`<img alt="" loading="lazy" src="${esc(r.thumb)}">`:`<span class="ph">${esc(r.artist[0]||'?')}</span>`}<span><b>${esc(r.album)}</b><i>${esc(r.artist)}${r.label?' · '+esc(r.label):''}</i></span><em>${esc(r.year)}</em></button>`).join('')}</div>`}
+ return `<div class="dgl"><div class="dgh">${D.busy?'Searching Discogs…':D.loose?'From Discogs · did you mean':'From Discogs · tap the right one'}</div>${D.res.map((r,i)=>`<button class="dgr" data-a="dgpick" data-i="${i}">${r.thumb?`<img alt="" loading="lazy" src="${esc(r.thumb)}">`:`<span class="ph">${esc(r.artist[0]||'?')}</span>`}<span><b>${esc(r.album)}</b><i>${esc(r.artist)}${r.label?' · '+esc(r.label):''}</i></span><em>${esc(r.year)}</em></button>`).join('')}</div>`}
 const dgDraw=()=>{const e=document.getElementById('ubdg');if(e)e.innerHTML=dgHTML()};
 function dgSoon(ms){clearTimeout(dgTm);const D=dgS(),q=((D.m.artist||'')+' '+(D.m.album||'')).trim().replace(/\s+/g,' ');D.pick=null;D.err='';const n=++D.n;
  if(q.length<3){D.res=null;D.busy=false;dgDraw();return}
@@ -2727,11 +2727,11 @@ function dgSoon(ms){clearTimeout(dgTm);const D=dgS(),q=((D.m.artist||'')+' '+(D.
  D.busy=true;dgDraw();const fm={CD:'CD',Tape:'Cassette',Vinyl:'Vinyl'}[S.ubf.fmt||'Vinyl']||'';
  dgTm=setTimeout(async()=>{try{const j=await dgFind(q,fm);if(DG!==D||D.n!==n)return;D.q=q;D.res=j.results;D.loose=j.loose}
   catch(e){if(DG!==D||D.n!==n)return;D.res=null;D.err=e.message==='busy'?'Discogs is busy. Wait a few seconds and try again.':'Couldn’t reach Discogs. Check the wifi, or fill it in by hand.'}
-  D.busy=false;dgDraw()},ms==null?600:ms)}
+  D.busy=false;dgDraw()},ms==null?400:ms)}
 document.addEventListener('input',e=>{const t=e.target;if(t&&S.ubf&&S.tab==='ub'&&(t.id==='uba'||t.id==='ubb'))dgSoon()});
 /* Enter in artist or album searches, until the form is complete (then it adds, as before) */
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||!S.ubf||S.tab!=='ub'||(t.id!=='uba'&&t.id!=='ubb'))return;ubGrab();const m=S.ubf.form;if(m.artist&&m.album&&m.genre&&ubPr(m)>0)return;e.preventDefault();e.stopImmediatePropagation();dgSoon(0)},true);
-A.dgpick=b=>{const D=dgS(),r=(D.res||[])[+b.dataset.i];if(!r)return;ubGrab();const m=D.m,g=dgGenre(r);clearTimeout(dgTm);D.n++;
+A.dgpick=b=>{const D=dgS(),r=(D.res||[])[+b.dataset.i];if(!r)return;ubGrab();const m=D.m,g=dgGenre(r);clearTimeout(dgTm);D.n++;D.busy=false;
  m.artist=r.artist;m.album=r.album;if(g)m.genre=g;D.pick=r;D.q='';
  [['uba',m.artist],['ubb',m.album],['ubg',m.genre||'']].forEach(([id,v])=>{const e=document.getElementById(id);if(e){e.value=v;e.classList.remove('bad')}});
  dgDraw();ubSay(m.genre?'Check it, then type the price.':'Pick the genre, then type the price.');
