@@ -1133,7 +1133,7 @@ function sendBeerWeekly(opts) {
   var plain = 'This week\'s beer order from Backstage:\n\n' + orders.map(function (o) { return o.sup + (o.low ? ' (UNDER the ' + bwMoney_(o.minimum) + ' minimum)' : '') + ':\n' + o.kegs.map(function (k) { return '- ' + k.qty + ' x ' + k.beer + ', ' + k.size + (k.price ? ', ' + bwMoney_(k.price * k.qty) : ''); }).join('\n'); }).join('\n\n') +
     '\n\nApprove: ' + link('approve') + '\nEdit: ' + app + '\nSkip this week: ' + link('skip');
   GmailApp.sendEmail(to, (opts.test ? '[TEST] ' : '') + 'Beer order for this week: approve, edit or skip', plain, { htmlBody: html, name: 'HD Backstage' });
-  logEntry_({ task: 'beerweekly', summary: (opts.test ? 'TEST weekly beer email to ' : 'Weekly beer email to ') + to + ': ' + n + ' kegs', data: { to: to, orders: orders.map(function (o) { return { sup: o.sup, n: o.kegs.length, tot: o.tot, low: o.low }; }) } }, 'Backstage');
+  try { logEntry_({ task: 'beerweekly', summary: (opts.test ? 'TEST weekly beer email to ' : 'Weekly beer email to ') + to + ': ' + n + ' kegs', data: { to: to, orders: orders.map(function (o) { return { sup: o.sup, n: o.kegs.length, tot: o.tot, low: o.low }; }) } }, 'Backstage'); } catch (e) { /* the email went; the log line is optional */ }
   return 'Sent to ' + to + ': ' + n + ' kegs from ' + orders.length + ' reps.';
 }
 /** Test: emails this week's suggestion to the store test inbox (BEER_ORDER_TEST_TO). Edit opens the preview. Nothing goes to Bell or a rep. */
@@ -1339,7 +1339,7 @@ function logEntry_(req, who) {
   var task = clean_(req.task), summary = clean_(req.summary);
   var d = req.data || {};
   if (['opening', 'closing', 'cash', 'dropoff', 'request', 'note', 'issue', 'record', 'receive',
-       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv', 'beerreq', 'noteclear', 'pickupmail', 'beerorder', 'beerorderdone', 'expscan'].indexOf(task) < 0) throw new Error('Unknown task');
+       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv', 'beerreq', 'noteclear', 'pickupmail', 'beerorder', 'beerorderdone', 'expscan', 'beerweekly'].indexOf(task) < 0) throw new Error('Unknown task');
   if (!who) throw new Error('Missing name');
 
   var lock = LockService.getScriptLock();
