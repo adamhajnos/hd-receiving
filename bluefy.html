@@ -17,6 +17,9 @@ p{max-width:420px;line-height:1.4;color:#bbb;margin:0}
 /* Home screen button for the shop iPads: opens live Backstage in Bluefy (Safari can't reach the label printer). */
 var u='https://adamhajnos.github.io/hd-receiving/v2/',b='bluefy://open?url='+encodeURIComponent(u);
 document.getElementById('go').href=b;
-if(!/[?&]stay\b/.test(location.search))setTimeout(function(){location.href=b},300);
+var stay=/[?&]stay\b/.test(location.search)&&!navigator.standalone;
+/* drop ?stay from the address so the home screen icon saved from here jumps straight to Bluefy */
+if(/[?&]stay\b/.test(location.search))try{history.replaceState(null,'',location.pathname)}catch(e){}
+if(!stay)setTimeout(function(){location.href=b},300);
 </script>
 </body></html>
