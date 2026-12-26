@@ -95,6 +95,7 @@ function doPost(e) {
     else if (req.action === 'learnupc') out = { ok: true, saved: learnUpc_(req, who) };
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
     else if (req.action === 'coverread') out = { ok: true, result: scanCover_(req) };
+    else if (req.action === 'coverfind') out = coverFind_(req);
     else if (req.action === 'barcodelookup') out = { ok: true, result: lookupBarcode_(req) };
     else if (req.action === 'discogsearch') out = discogSearch_(req);
     else if (req.action === 'beerinfo') out = { ok: true, info: beerInfo_(req) };
@@ -337,6 +338,82 @@ function scanCover_(req) {
   var o = JSON.parse(m[0]);
   var g = String(o.genre || '');
   return { artist: String(o.artist || '').slice(0, 120), album: String(o.album || '').slice(0, 160), genre: genres.indexOf(g) >= 0 ? g : '', confidence: o.confidence === 'high' ? 'high' : 'low' };
+}
+
+/**
+ * Finds a record by its PICTURE when the cover has no printed name. {image, format} -> {matches:[Discogs rows + same:'yes'|'maybe'], sticker, tried}.
+ * 1) Gemini looks at the photo with Google Search on, reads any shop sticker or writing on the bag as a hint, and names what it could be.
+ * 2) Every name and hint is searched on Discogs. 3) Gemini compares the photo with the Discogs covers; only covers that look the same come back.
+ * Nothing is ever filled in from here: the page shows the matches and a person taps one. Capped at 200 a day.
+ */
+function coverFind_(req) {
+  var props = PropertiesService.getScriptProperties(), token = props.getProperty('DISCOGS_TOKEN'), t0 = Date.now(), ms = {};
+  if (!token) throw new Error('Discogs is not set up on the server');
+  var img = String(req.image || '').replace(/^data:image\/\w+;base64,/, '');
+  if (!img || img.length > 6000000) throw new Error('Photo missing or too large');
+  var cache = CacheService.getScriptCache(), day = 'coverfind' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd'), n = Number(cache.get(day) || 0);
+  if (n >= 200) throw new Error('Too many covers read today');
+  cache.put(day, String(n + 1), 86400);
+  var photo = { inline_data: { mime_type: 'image/jpeg', data: img } };
+  var ask = 'This photo was taken in a record shop. It shows the front cover of a record (vinyl, CD or tape), often in a plastic bag. The cover probably has no artist or title printed on it, so work out which record it is from the artwork. ' +
+    'First, read any shop price sticker or handwriting on the bag: a shop often writes the title or artist there. Then use Google Search with a few searches that describe the artwork in plain words plus "album cover" or "vinyl", and searches with the sticker words. ' +
+    'Give up to 6 real, released records it could be, most likely first. Include ones you are unsure of; a person will compare the covers. Never invent a record. ' +
+    'Reply with ONLY this JSON and nothing after it: {"sticker":string,"candidates":[{"artist":string,"album":string}],"searches":[string]}. ' +
+    'sticker = the title or artist words from the sticker or handwriting, without prices, dates, codes, initials or colours; "" if none. Use "Various" as the artist of a compilation. ' +
+    'searches = up to 3 short record-database searches (artist or title words only, no descriptions) worth trying.';
+  var a = {}, err = '';
+  try { a = coverGem_([{ text: ask }, photo], true); } catch (e) { err = String(e.message || e); try { a = coverGem_([{ text: ask }, photo], false); } catch (e2) { throw e2; } }
+  ms.look = Date.now() - t0;
+  var str = function (x, len) { return String(x || '').replace(/\s+/g, ' ').trim().slice(0, len); };
+  var sticker = str(a.sticker, 80), cands = (a.candidates || []).slice(0, 6).map(function (c) { return { artist: str(c.artist, 100), album: str(c.album, 140) }; }).filter(function (c) { return c.album; });
+  var qs = [], add = function (q, take) { q = str(q, 120); if (q.length > 2 && !qs.some(function (x) { return x.q.toLowerCase() === q.toLowerCase(); })) qs.push({ q: q, take: take }); };
+  cands.forEach(function (c) { add((/^(various|va|unknown|n\/a)/i.test(c.artist) ? '' : c.artist + ' ') + c.album, 3); });
+  if (sticker) add(sticker, 10);
+  (a.searches || []).slice(0, 3).forEach(function (q) { add(q, 4); });
+  qs = qs.slice(0, 10);
+  var fmt = /^(Vinyl|CD|Cassette)$/.test(req.format) ? '&format=' + req.format : '', rows = [], seen = {};
+  if (qs.length) UrlFetchApp.fetchAll(qs.map(function (x) {
+    return { url: 'https://api.discogs.com/database/search?type=release&per_page=25&q=' + encodeURIComponent(x.q) + fmt, muteHttpExceptions: true,
+      headers: { 'User-Agent': 'HunkyDoryBackstage/1.0 (shop inventory)', 'Authorization': 'Discogs token=' + token } };
+  })).forEach(function (r, i) {
+    if (r.getResponseCode() !== 200) return;
+    var took = 0;
+    (JSON.parse(r.getContentText()).results || []).forEach(function (x) {
+      var k = x.master_id ? 'm' + x.master_id : String(x.title).toLowerCase();
+      if (took >= qs[i].take || seen[k] || !/^https:\/\/i\.discogs\.com\//.test(x.thumb || '')) return;
+      seen[k] = 1; took++; rows.push(x);
+    });
+  });
+  rows = rows.slice(0, 24); ms.discogs = Date.now() - t0;
+  var pics = rows.length ? UrlFetchApp.fetchAll(rows.map(function (x) { return { url: x.thumb, muteHttpExceptions: true, headers: { 'User-Agent': 'HunkyDoryBackstage/1.0 (shop inventory)' } }; })) : [];
+  var parts = [{ text: 'PHOTO of a record cover taken in a shop:' }, photo, { text: 'Now numbered covers from a record database:' }], sent = 0;
+  pics.forEach(function (p, i) { if (p.getResponseCode() !== 200) return; sent++; parts.push({ text: 'Cover ' + i + ':' }, { inline_data: { mime_type: p.getBlob().getContentType() || 'image/jpeg', data: Utilities.base64Encode(p.getContent()) } }); });
+  var out = [];
+  if (sent) {
+    parts.push({ text: 'Which numbered covers show the same artwork as the PHOTO? Ignore the plastic bag, glare, angle, stickers, handwriting, and small differences in colour, crop or added text between pressings. ' +
+      'Same subject or style is not enough: the picture itself must be the same. Return ONLY JSON: {"same":[numbers],"maybe":[numbers]}. maybe = the picture is probably the same but the thumbnail is too small to be sure. Empty lists if none.' });
+    var v = coverGem_(parts, false), num = function (L) { return (L || []).map(Number).filter(function (i) { return rows[i]; }); };
+    num(v.same).forEach(function (i) { out.push([i, 'yes']); }); num(v.maybe).forEach(function (i) { if (!out.some(function (o) { return o[0] === i; })) out.push([i, 'maybe']); });
+  }
+  ms.compare = Date.now() - t0;
+  return { ok: true, sticker: sticker, tried: rows.length, ms: ms, note: err.slice(0, 200), names: cands,
+    matches: out.slice(0, 8).map(function (o) { var x = rows[o[0]]; return { same: o[1], type: x.master_id ? 'master' : 'release', id: x.master_id || x.id, title: x.title, year: x.year || '', label: (x.label || []).slice(0, 1), genre: x.genre || [], style: x.style || [], thumb: x.thumb || '' }; }) };
+}
+/** One Gemini call for the cover finder; search = Google Search on. Returns the JSON it wrote. A busy reader gets one retry. */
+function coverGem_(parts, search) {
+  var props = PropertiesService.getScriptProperties(), key = props.getProperty('GEMINI_KEY');
+  if (!key) throw new Error('Cover reading is not set up yet');
+  var body = { contents: [{ parts: parts }], generationConfig: { temperature: 0 } };
+  if (search) body.tools = [{ google_search: {} }]; else body.generationConfig.responseMimeType = 'application/json';
+  var call = function () { return UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash') + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body) }); };
+  var r = call(), c = r.getResponseCode();
+  if (c >= 500) { Utilities.sleep(2500); r = call(); c = r.getResponseCode(); }
+  if (c !== 200) { var q = r.getContentText().match(/"quotaId":\s*"([^"]+)"/); throw new Error('Reader error ' + c + (q ? ' ' + q[1] : '')); }
+  var cand = (JSON.parse(r.getContentText()).candidates || [])[0] || {}, txt = ((cand.content || {}).parts || []).map(function (p) { return p.thought ? '' : p.text || ''; }).join('');
+  var m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('No answer from the reader');
+  return JSON.parse(m[0]);
 }
 
 /**
