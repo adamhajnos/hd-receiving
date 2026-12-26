@@ -2091,8 +2091,9 @@ async function ubPhoto(file){const f=S.ubf,m=f.form;if(!file)return;ubGrab();ubF
  if(m.tok!==tok)return;m.img=img;const cam=document.getElementById('ubcam');if(cam){const inp=cam.querySelector('input');cam.classList.add('has');cam.innerHTML=ubCamIn(img);cam.appendChild(inp)}
  try{const j=await Promise.race([ubRead(img,()=>m.tok===tok),new Promise((_,x)=>setTimeout(()=>x(new Error('slow')),45000))]);if(m.tok!==tok||S.ubf!==f)return;
   const x=j.result||{};ubGrab();const g=R_GENRES.find(y=>y===x.genre);
-  if(!m.artist&&!m.album&&(!x.artist||!x.album||x.confidence==='low')&&await cvFind(file,m,()=>m.tok===tok&&S.ubf===f,[x.artist,x.album].filter(Boolean).join(' '),x.boxes))return;
+  window.CVX=x;if(!m.artist&&!m.album&&(!x.artist||!x.album||x.confidence==='low'||!cvPrinted(x))&&await cvFind(file,m,()=>m.tok===tok&&S.ubf===f,[x.artist,x.album].filter(Boolean).join(' '),x.boxes))return;
   if(m.tok!==tok||S.ubf!==f)return;ubGrab();
+  if(x.text!=null&&!cvPrinted(x)&&!m.artist&&!m.album){x.artist='';x.album=''}
   if(!m.artist&&x.artist){m.artist=tcase(String(x.artist).slice(0,120));document.getElementById('uba').value=m.artist}
   if(!m.album&&x.album){m.album=tcase(String(x.album).slice(0,160));document.getElementById('ubb').value=m.album}
   if(!m.genre&&g){m.genre=g;document.getElementById('ubg').value=g}
@@ -2796,6 +2797,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .cvg b{display:block;font-size:16px;line-height:1.25}.cvg i{font-style:normal;font-size:14px;color:var(--mut)}
 </style>`);
 function cvHTML(D){return `<div class="dgl" style="max-height:none"><div class="dgh">${D.pic==='same'?(D.res.length>1?'Found by picture · tap the right one':'Found by picture · tap it if it matches'):D.pic==='word'?`From the sticker “${esc(D.word)}” · tap the right one`:'Not a sure match · compare the covers'}</div><div class="cvg">${D.res.map((r,i)=>`<button data-a="dgpick" data-i="${i}">${r.thumb?`<img alt="" src="${esc(r.thumb)}">`:''}<b>${esc(r.album)}</b><i>${esc(r.artist)}${r.year?' · '+esc(r.year):''}</i></button>`).join('')}</div></div>`}
+/* is the name really printed on the cover? The quick reader sometimes makes one up for a cover with no words. Both names have to be in the words it read. */
+function cvPrinted(x){if(x.text==null)return true;const T=dgN(x.text),W=String(x.text).toLowerCase().split(/[^\p{L}\p{N}]+/u),has=s=>{const n=dgN(s);if(!n)return false;if(T.includes(n))return true;const L=String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w&&!/^(the|a|an|and|of)$/.test(w));return L.length>0&&L.every(w=>W.some(t=>t===w||(w.length>4&&lev(w,t)<=1)))};return has(x.artist)&&has(x.album)}
 /* the price sticker and any writing on the bag, cut out of the full-size photo so they can be read */
 function cvCrops(file,boxes){return new Promise(res=>{if(!boxes||!boxes.length)return res([]);const u=URL.createObjectURL(file),im=new Image();im.onerror=()=>res([]);im.onload=()=>{try{res(boxes.map(b=>{const W=im.width,H=im.height,px=(b[3]-b[1])*.35+12,py=(b[2]-b[0])*.35+12,x=Math.max(0,b[1]-px)/1000*W,y=Math.max(0,b[0]-py)/1000*H,w=Math.min(1000,b[3]+px)/1000*W-x,h=Math.min(1000,b[2]+py)/1000*H-y,k=Math.min(4,700/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,x,y,w,h,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}))}catch(e){res([])}URL.revokeObjectURL(u)};im.src=u})}
 async function cvFind(file,m,live,hint,boxes){ubSay('Searching by the picture…');const fm={CD:'CD',Tape:'Cassette',Vinyl:'Vinyl'}[S.ubf.fmt||'Vinyl']||'';let j;

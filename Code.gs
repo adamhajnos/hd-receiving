@@ -320,7 +320,8 @@ function scanCover_(req) {
     'genre must be exactly one of: ' + JSON.stringify(genres) + ' (pick the closest). ' +
     'If the artist or album title is not clearly printed on the cover and you do not recognise this exact cover with certainty, use empty strings for artist and album and confidence "low". Do not guess. ' +
     'Use "low" if any part was hard to read. Ignore stickers, price tags and store labels.' +
-    (req.box ? ' Also add "boxes": up to 2 boxes [ymin,xmin,ymax,xmax] (0 to 1000) around any shop price sticker or handwriting added on top of the cover or its bag, [] if none.' : '');
+    (req.box ? ' Also add "boxes": up to 2 boxes [ymin,xmin,ymax,xmax] (0 to 1000) around any shop price sticker or handwriting added on top of the cover or its bag, [] if none. ' +
+      'Also add "text": every word printed as part of the cover artwork itself, copied exactly, "" if there is none. Never put sticker words or handwriting in text, artist or album.' : '');
   var props = PropertiesService.getScriptProperties();
   var model = props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
   var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
@@ -339,7 +340,7 @@ function scanCover_(req) {
   var o = JSON.parse(m[0]);
   var g = String(o.genre || '');
   return { artist: String(o.artist || '').slice(0, 120), album: String(o.album || '').slice(0, 160), genre: genres.indexOf(g) >= 0 ? g : '', confidence: o.confidence === 'high' ? 'high' : 'low',
-    boxes: (Array.isArray(o.boxes) ? o.boxes : []).filter(function (b) { return Array.isArray(b) && b.length === 4 && b.every(function (n) { return n >= 0 && n <= 1000; }); }).slice(0, 2) };
+    text: req.box ? String(o.text || '').slice(0, 600) : undefined, boxes: (Array.isArray(o.boxes) ? o.boxes : []).filter(function (b) { return Array.isArray(b) && b.length === 4 && b.every(function (n) { return n >= 0 && n <= 1000; }); }).slice(0, 2) };
 }
 
 /**
