@@ -2090,10 +2090,10 @@ async function ubPhoto(file){const f=S.ubf,m=f.form;if(!file)return;ubGrab();ubF
  let img;try{img=await ubShrink(file)}catch(e){ubSay(e.message);return}
  if(m.tok!==tok)return;m.img=img;const cam=document.getElementById('ubcam');if(cam){const inp=cam.querySelector('input');cam.classList.add('has');cam.innerHTML=ubCamIn(img);cam.appendChild(inp)}
  try{const j=await Promise.race([ubRead(img,()=>m.tok===tok),new Promise((_,x)=>setTimeout(()=>x(new Error('slow')),45000))]);if(m.tok!==tok||S.ubf!==f)return;
-  const x=j.result||{};ubGrab();const g=R_GENRES.find(y=>y===x.genre);
-  window.CVX=x;if(!m.artist&&!m.album&&(!x.artist||!x.album||x.confidence==='low'||!cvPrinted(x))&&await cvFind(file,m,()=>m.tok===tok&&S.ubf===f,[x.artist,x.album].filter(Boolean).join(' '),x.boxes))return;
+  const x=j.result||{};ubGrab();let g=R_GENRES.find(y=>y===x.genre);
+  window.CVX=x;if(!m.artist&&!m.album&&(!x.artist||!x.album||x.confidence==='low'||!cvPrinted(x))&&await cvFind(file,m,()=>m.tok===tok&&S.ubf===f,x))return;
   if(m.tok!==tok||S.ubf!==f)return;ubGrab();
-  if(x.text!=null&&!cvPrinted(x)&&!m.artist&&!m.album){x.artist='';x.album=''}
+  if(x.text!=null&&!cvPrinted(x)&&!m.artist&&!m.album){x.artist='';x.album='';g=''}
   if(!m.artist&&x.artist){m.artist=tcase(String(x.artist).slice(0,120));document.getElementById('uba').value=m.artist}
   if(!m.album&&x.album){m.album=tcase(String(x.album).slice(0,160));document.getElementById('ubb').value=m.album}
   if(!m.genre&&g){m.genre=g;document.getElementById('ubg').value=g}
@@ -2796,19 +2796,47 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .cvg img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#EEEBE4;margin-bottom:8px}
 .cvg b{display:block;font-size:16px;line-height:1.25}.cvg i{font-style:normal;font-size:14px;color:var(--mut)}
 </style>`);
-function cvHTML(D){return `<div class="dgl" style="max-height:none"><div class="dgh">${D.pic==='same'?(D.res.length>1?'Found by picture · tap the right one':'Found by picture · tap it if it matches'):D.pic==='word'?`From the sticker “${esc(D.word)}” · tap the right one`:'Not a sure match · compare the covers'}</div><div class="cvg">${D.res.map((r,i)=>`<button data-a="dgpick" data-i="${i}">${r.thumb?`<img alt="" src="${esc(r.thumb)}">`:''}<b>${esc(r.album)}</b><i>${esc(r.artist)}${r.year?' · '+esc(r.year):''}</i></button>`).join('')}</div></div>`}
+function cvHTML(D){return `<div class="dgl" style="max-height:none"><div class="dgh">${D.pic==='same'?(D.res.length>1?'Found by picture · tap the right one':'Found by picture · tap it if it matches'):'Closest covers'+(D.word?` for “${esc(D.word)}”`:'')+' · not a sure match'}</div><div class="cvg">${D.res.map((r,i)=>`<button data-a="dgpick" data-i="${i}">${r.thumb?`<img alt="" src="${esc(r.thumb)}">`:''}<b>${esc(r.album)}</b><i>${esc(r.artist)}${r.year?' · '+esc(r.year):''}</i></button>`).join('')}</div></div>`}
 /* is the name really printed on the cover? The quick reader sometimes makes one up for a cover with no words. Both names have to be in the words it read. */
 function cvPrinted(x){if(x.text==null)return true;const T=dgN(x.text),W=String(x.text).toLowerCase().split(/[^\p{L}\p{N}]+/u),has=s=>{const n=dgN(s);if(!n)return false;if(T.includes(n))return true;const L=String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w&&!/^(the|a|an|and|of)$/.test(w));return L.length>0&&L.every(w=>W.some(t=>t===w||(w.length>4&&lev(w,t)<=1)))};return has(x.artist)&&has(x.album)}
 /* the price sticker and any writing on the bag, cut out of the full-size photo so they can be read */
 function cvCrops(file,boxes){return new Promise(res=>{if(!boxes||!boxes.length)return res([]);const u=URL.createObjectURL(file),im=new Image();im.onerror=()=>res([]);im.onload=()=>{try{res(boxes.map(b=>{const W=im.width,H=im.height,px=(b[3]-b[1])*.35+12,py=(b[2]-b[0])*.35+12,x=Math.max(0,b[1]-px)/1000*W,y=Math.max(0,b[0]-py)/1000*H,w=Math.min(1000,b[3]+px)/1000*W-x,h=Math.min(1000,b[2]+py)/1000*H-y,k=Math.min(4,700/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,x,y,w,h,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}))}catch(e){res([])}URL.revokeObjectURL(u)};im.src=u})}
-async function cvFind(file,m,live,hint,boxes){ubSay('Searching by the picture…');const fm={CD:'CD',Tape:'Cassette',Vinyl:'Vinyl'}[S.ubf.fmt||'Vinyl']||'';let j;
- try{const [img,crops]=await Promise.all([ubShrink(file,1200),cvCrops(file,boxes)]);window.CVC=crops;j=await Promise.race([api('coverfind',Object.assign({image:img,crops,format:fm,hint},window.CVT||{})),new Promise((_,x)=>setTimeout(()=>x(new Error('slow')),75000))])}catch(e){console.warn('cover search',e.message);return false}
+/* Compare the photo with covers, pixel by pixel. The cover is flattened from its four corners to a small square, and so is every Discogs cover; the same picture scores near 1.
+   The corners get nudged to line up better with the best few, because the reader is only roughly right about them. */
+const CVN=24;
+const cvImg=u=>new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=u});
+function cvNorm(a){const n=a.length/3,m=[0,0,0];for(let i=0;i<a.length;i++)m[i%3]+=a[i]/n;let v=0;const o=new Float32Array(a.length);for(let i=0;i<a.length;i++){o[i]=a[i]-m[i%3];v+=o[i]*o[i]}v=Math.sqrt(v)||1;for(let i=0;i<a.length;i++)o[i]/=v;return o}
+const cvDot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+function cvSmall(im){const c=document.createElement('canvas');c.width=c.height=CVN*4;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,CVN*4,CVN*4);const d=g.getImageData(0,0,CVN*4,CVN*4).data,o=new Float32Array(CVN*CVN*3);
+ for(let y=0;y<CVN*4;y++)for(let x=0;x<CVN*4;x++){const i=(y*CVN*4+x)*4,j=((y>>2)*CVN+(x>>2))*3;for(let k=0;k<3;k++)o[j+k]+=d[i+k]/16}return cvNorm(o)}
+function cvFlat(P,q){const o=new Float32Array(CVN*CVN*3);for(let y=0;y<CVN;y++)for(let x=0;x<CVN;x++){const u=(x+.5)/CVN,v=(y+.5)/CVN,a=(1-u)*(1-v),b=u*(1-v),c=u*v,d=(1-u)*v;
+  let X=(q[0][0]*a+q[1][0]*b+q[2][0]*c+q[3][0]*d)*P.w-.5,Y=(q[0][1]*a+q[1][1]*b+q[2][1]*c+q[3][1]*d)*P.h-.5;X=Math.max(0,Math.min(P.w-1.001,X));Y=Math.max(0,Math.min(P.h-1.001,Y));
+  const x0=X|0,y0=Y|0,fx=X-x0,fy=Y-y0,i=(y0*P.w+x0)*4,D=P.d,j=(y*CVN+x)*3;for(let k=0;k<3;k++)o[j+k]=(D[i+k]*(1-fx)+D[i+4+k]*fx)*(1-fy)+(D[i+P.w*4+k]*(1-fx)+D[i+P.w*4+4+k]*fx)*fy}return cvNorm(o)}
+async function cvPhoto(file,corners){const u=URL.createObjectURL(file),im=await cvImg(u);URL.revokeObjectURL(u);
+ let q=(corners||[]).map(c=>[c[1]/1000,c[0]/1000]);const ok=q.length===4&&q[1][0]-q[0][0]>.25&&q[2][0]-q[3][0]>.25&&q[3][1]-q[0][1]>.25&&q[2][1]-q[1][1]>.25;if(!ok)q=[[.08,.08],[.92,.08],[.92,.92],[.08,.92]];
+ const W=Math.min(im.width,CVN*2.2/Math.max(.3,(q[1][0]-q[0][0]+q[2][0]-q[3][0])/2)),k=W/im.width,w=Math.round(W),h=Math.round(im.height*k);let s=im,sw=im.width,sh=im.height;
+ while(sw>w*2){const c=document.createElement('canvas');sw=Math.round(sw/2);sh=Math.round(sh/2);c.width=sw;c.height=sh;c.getContext('2d').drawImage(s,0,0,sw,sh);s=c}
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(s,0,0,w,h);return {w,h,d:g.getImageData(0,0,w,h).data,q}}
+async function cvRank(P,rows){const L=(await Promise.all(rows.map(async r=>{if(!r.pic)return null;try{return {r,t:cvSmall(await cvImg(r.pic)),s:-1}}catch(e){return null}}))).filter(Boolean);
+ const grow=(q,k,dx,dy)=>{const cx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,cy=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4;return q.map(p=>[cx+(p[0]-cx)*k+dx,cy+(p[1]-cy)*k+dy])},tries=[];
+ for(const k of [.92,1,1.08])for(const dx of [-.025,0,.025])for(const dy of [-.025,0,.025]){const q=grow(P.q,k,dx,dy);tries.push([q,cvFlat(P,q)])}
+ for(const x of L)for(const [q,f] of tries){const s=cvDot(f,x.t);if(s>x.s){x.s=s;x.q=q}}
+ L.sort((a,b)=>b.s-a.s);
+ for(const x of L.slice(0,12))for(const st of [.03,.015,.007])for(let go=1,n=0;go&&n<6;n++){go=0;for(let i=0;i<4;i++)for(const [dx,dy] of [[st,0],[-st,0],[0,st],[0,-st]]){const q=x.q.map(p=>p.slice());q[i][0]+=dx;q[i][1]+=dy;const s=cvDot(cvFlat(P,q),x.t);if(s>x.s+.001){x.s=s;x.q=q;go=1}}}
+ return L.sort((a,b)=>b.s-a.s).map(x=>Object.assign(x.r,{score:x.s}))}
+const CVOK=.8;
+async function cvFind(file,m,live,x){ubSay('Searching by the picture…');const fm={CD:'CD',Tape:'Cassette',Vinyl:'Vinyl'}[S.ubf.fmt||'Vinyl']||'',hint=[x.artist,x.album].filter(Boolean).join(' ');
+ let img,crops,P;try{[img,crops,P]=await Promise.all([ubShrink(file,1200),cvCrops(file,x.boxes),cvPhoto(file,x.corners)])}catch(e){return false}
+ const all=[],log=window.CVL={crops,P,runs:[],t0:Date.now()};let stick='',hit=null;
+ const one=async sharp=>{const j=await api('coverfind',Object.assign({image:img,crops,format:fm,hint},sharp?{sharp:1}:{}));if(!stick&&j.stick&&j.stick[0])stick=j.stick[0];const R=await cvRank(P,j.rows||[]);
+  log.runs.push({sharp:!!sharp,sec:(Date.now()-log.t0)/1000,ms:j.ms,model:j.model,stick:j.stick,names:(j.names||[]).map(c=>c.artist+' | '+c.album),n:R.length,top:R.slice(0,5).map(r=>r.score.toFixed(2)+' '+r.title)});
+  all.push(...R);if(R[0]&&R[0].score>=CVOK)return R;throw new Error('no match')};
+ const miss=e=>{if(e.message!=='no match')log.runs.push({err:e.message});throw e};
+ try{hit=await Promise.race([Promise.any([one(false).catch(miss),one(true).catch(miss)]),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),60000))])}catch(e){}
  if(!live())return true;ubGrab();if(m.artist||m.album){ubSay('');return true}
- window.CVL=j;console.log('cover search',JSON.stringify({ms:j.ms,sticker:j.sticker,note:j.note,names:j.names,tried:j.tried,got:(j.matches||[]).map(x=>x.same+' '+x.title),others:(j.others||[]).map(x=>x.title)}));
- let res=dgParse(j.matches),pic='same';if(!res.length){res=dgParse(j.others).slice(0,6);pic='maybe'}
- if(!res.length&&j.sticker){try{res=(await dgFind(j.sticker,fm)).results.slice(0,8)}catch(e){}pic='word';if(!live())return true}
- if(!res.length)return false;const D=dgS();clearTimeout(dgTm);D.n++;Object.assign(D,{busy:false,err:'',pick:null,q:'',res,pic,word:j.sticker||''});dgDraw();
- ubSay(pic==='same'?'Tap the matching cover below.':'Not sure about this one. Tap the matching cover, or type it.');return true}
+ const L=(hit||all).slice().sort((a,b)=>b.score-a.score),best=L[0]?L[0].score:0,res=dgParse(hit?L.filter(r=>r.score>=Math.max(CVOK,best-.08)):L).slice(0,6);
+ if(!res.length)return false;const D=dgS();clearTimeout(dgTm);D.n++;Object.assign(D,{busy:false,err:'',pick:null,q:'',res,pic:hit?'same':'maybe',word:stick});dgDraw();
+ ubSay(hit?'Found it. Tap the cover if it matches.':'No sure match. Tap the cover if you see it, or type a word from it.');return true}
 {const _u=ubPage;ubPage=function(){dgReady();return _u().replace('<p class="ubrd" id="ubrd"></p>','<p class="ubrd" id="ubrd"></p><div id="ubdg">'.concat(dgHTML().replace(/\$/g,'$$$$'),'</div>'))}}
 /* ---- 14. Hand-off block (Dec 25): first PIN here instead of the old Backstage, who's signed in, keg saves that can't overwrite each other, expected kegs by hand,
    report a problem, register counts, store credit, search in Square, missing records to Alliance, quick guide, and picking up new versions by itself. ---- */
