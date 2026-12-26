@@ -347,6 +347,8 @@ function scanCover_(req) {
  * Nothing is ever filled in from here: the page shows the matches and a person taps one. Capped at 200 a day.
  */
 function coverFind_(req) {
+  if (/^gemini-[\w.-]+$/.test(req.model || '')) CV_MODEL_ = req.model; // testing only
+  if (req.listModels) return { ok: true, models: (JSON.parse(UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': PropertiesService.getScriptProperties().getProperty('GEMINI_KEY') }, muteHttpExceptions: true }).getContentText()).models || []).map(function (m) { return m.name.replace('models/', ''); }) };
   var props = PropertiesService.getScriptProperties(), token = props.getProperty('DISCOGS_TOKEN'), t0 = Date.now(), ms = {};
   if (!token) throw new Error('Discogs is not set up on the server');
   var img = String(req.image || '').replace(/^data:image\/\w+;base64,/, '');
@@ -362,7 +364,7 @@ function coverFind_(req) {
     'sticker = the title or artist words from the sticker or handwriting, without prices, dates, codes, initials or colours; "" if none. Use "Various" as the artist of a compilation. ' +
     'searches = up to 3 short record-database searches (artist or title words only, no descriptions) worth trying.';
   var a = {}, err = '';
-  try { a = coverGem_([{ text: ask }, photo], true); } catch (e) { err = String(e.message || e); try { a = coverGem_([{ text: ask }, photo], false); } catch (e2) { throw e2; } }
+  try { if (req.noSearch) throw new Error('search off'); a = coverGem_([{ text: ask }, photo], true); } catch (e) { err = String(e.message || e); try { a = coverGem_([{ text: ask }, photo], false); } catch (e2) { throw e2; } }
   ms.look = Date.now() - t0;
   var str = function (x, len) { return String(x || '').replace(/\s+/g, ' ').trim().slice(0, len); };
   var sticker = str(a.sticker, 80), cands = (a.candidates || []).slice(0, 6).map(function (c) { return { artist: str(c.artist, 100), album: str(c.album, 140) }; }).filter(function (c) { return c.album; });
@@ -399,20 +401,21 @@ function coverFind_(req) {
   ms.compare = Date.now() - t0;
   var row = function (x, same) { return { same: same, type: x.master_id ? 'master' : 'release', id: x.master_id || x.id, title: x.title, year: x.year || '', label: (x.label || []).slice(0, 1), genre: x.genre || [], style: x.style || [], thumb: x.thumb || '' }; };
   var first = {}, others = out.length ? [] : rows.filter(function (x) { if (x.from >= cands.length || first[x.from]) return false; return first[x.from] = true; }).slice(0, 4); // no sure match: the best guess for each name, to compare by eye
-  return { ok: true, sticker: sticker, tried: rows.length, ms: ms, note: err.slice(0, 200), names: cands,
+  return { ok: true, sticker: sticker, tried: rows.length, ms: ms, note: err.slice(0, 900), names: cands,
     others: others.map(function (x) { return row(x, ''); }), matches: out.slice(0, 8).map(function (o) { return row(rows[o[0]], o[1]); }) };
 }
 /** One Gemini call for the cover finder; search = Google Search on. Returns the JSON it wrote. A busy reader gets one retry. */
+var CV_MODEL_ = '';
 function coverGem_(parts, search) {
   var props = PropertiesService.getScriptProperties(), key = props.getProperty('GEMINI_KEY');
   if (!key) throw new Error('Cover reading is not set up yet');
   var body = { contents: [{ parts: parts }], generationConfig: { temperature: 0 } };
   if (search) body.tools = [{ google_search: {} }]; else body.generationConfig.responseMimeType = 'application/json';
-  var call = function () { return UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash') + ':generateContent', {
+  var call = function () { return UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (CV_MODEL_ || props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash') + ':generateContent', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body) }); };
   var r = call(), c = r.getResponseCode();
   if (c >= 500) { Utilities.sleep(2500); r = call(); c = r.getResponseCode(); }
-  if (c !== 200) { var q = r.getContentText().match(/"quotaId":\s*"([^"]+)"/); throw new Error('Reader error ' + c + (q ? ' ' + q[1] : '')); }
+  if (c !== 200) { var q = r.getContentText().match(/"quotaId":\s*"([^"]+)"/); throw new Error('Reader error ' + c + (q ? ' ' + q[1] : '') + ' ' + r.getContentText().replace(/\s+/g, ' ').slice(0, 700)); }
   var cand = (JSON.parse(r.getContentText()).candidates || [])[0] || {}, txt = ((cand.content || {}).parts || []).map(function (p) { return p.thought ? '' : p.text || ''; }).join('');
   var m = txt.match(/\{[\s\S]*\}/);
   if (!m) throw new Error('No answer from the reader');
