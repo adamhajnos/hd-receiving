@@ -678,7 +678,7 @@ function seedExpectedOrders() {
  * each rep's latest list, Backstage's picks pre-ticked, and an order email Bell can edit. NOTHING is emailed until Bell taps Send.
  * The order goes from the store inbox, cc Adam, and its kegs show as Expected right away. Keg deposits are never in any price.
  * Script properties (blank = default):
- *   BEER_ORDER_DAY      day Bell orders: mon..sun. Default wed.
+ *   BEER_ORDER_DAY      day Bell orders: mon..sun. Default tue (Adam, 12/26: Bell's weekly email goes out Tuesday).
  *   BEER_ORDER_CC       cc on every order email. Default adamh@hunkydoryvinyl.com.
  *   BEER_ORDER_TEST_TO  when set, every order email goes ONLY to this address (no cc) and adds no kegs, and Bell's Today row stays hidden. For testing.
  * Setup: run installRepListTrigger() once from the editor (it also reads the last 8 days of lists).
@@ -690,7 +690,7 @@ function rlSheet_() {
   return sh;
 }
 var RL_DAYS_ = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-function boDay_() { var d = String(PropertiesService.getScriptProperties().getProperty('BEER_ORDER_DAY') || 'wed').toLowerCase().slice(0, 3); return RL_DAYS_.indexOf(d) >= 0 ? d : 'wed'; }
+function boDay_() { var d = String(PropertiesService.getScriptProperties().getProperty('BEER_ORDER_DAY') || 'tue').toLowerCase().slice(0, 3); return RL_DAYS_.indexOf(d) >= 0 ? d : 'tue'; }
 function boToday_() { return RL_DAYS_[Number(Utilities.formatDate(new Date(), 'America/New_York', 'u')) % 7]; }
 /** Monday 00:00 (New York) of this week, as a Date. Orders, Done and Skip count per week. */
 function boWeekStart_() {
