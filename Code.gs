@@ -1069,7 +1069,7 @@ function bwSuggest_() {
   BW.reg.forEach(function (r) {
     var k = recent.filter(function (x) { return bwSame_(x.beer, r.beer) && bwSame_(x.brewery, r.brewery); })[0];
     var beer = k ? k.beer : r.beer, brew = k ? k.brewery : r.brewery; if (coming(beer, brew)) return;
-    var it = item(beer, brew, k ? k.size : '1/6', k ? k.cost : 0, k && k.supplier, 'Always on tap, none on deck'); if (it.sup) out.push(it);
+    var it = item(beer, brew, (k && k.size) || '1/6', k ? k.cost : 0, k && k.supplier, 'Always on tap, none on deck'); if (it.sup) out.push(it);
   });
   var anyHazy = kegs.some(function (k) { return (k.status === 'deck' || k.status === 'ordered') && (bwHazy_(k.style) || bwHazy_(k.beer)); });
   var C = [];
