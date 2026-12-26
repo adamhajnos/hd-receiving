@@ -1063,7 +1063,8 @@ function bwSuggest_() {
   var onTap = function (beer, brew) { return kegs.some(function (k) { return k.status === 'tap' && bwSame_(k.beer, beer) && bwSame_(k.brewery, brew); }); };
   var minOf = function (sup) { var s = boSupFind_(info, sup), l = lists.filter(function (x) { return pkSame_(x.supplier, sup); })[0]; return (l && l.minimum) || (s && s.minimum) || 0; };
   var item = function (beer, brew, size, cost, own, why) { var off = offer(beer, brew, size), sup = supFor(brew, own) || (off && off.sup) || '';
-    return { beer: beer, brewery: brew, size: /1\s*\/\s*[246]/.test(String(size)) ? kSizeKey_(size) + ' bbl' : String(size || '1/6 bbl'), price: (off && off.price) || Number(cost) || 0, sup: sup, off: !!off, qty: 1, why: why }; };
+    var last = recent.filter(function (x) { return Number(x.cost) > 0 && bwSame_(x.beer, beer) && bwSame_(x.brewery, brew) && kSizeKey_(x.size) === kSizeKey_(size); })[0];
+    return { beer: beer, brewery: brew, size: /1\s*\/\s*[246]/.test(String(size)) ? kSizeKey_(size) + ' bbl' : String(size || '1/6 bbl'), price: (off && off.price) || Number(cost) || (last ? Number(last.cost) : 0), sup: sup, off: !!off, qty: 1, why: why }; };
   var out = [];
   BW.reg.forEach(function (r) {
     var k = recent.filter(function (x) { return bwSame_(x.beer, r.beer) && bwSame_(x.brewery, r.brewery); })[0];
