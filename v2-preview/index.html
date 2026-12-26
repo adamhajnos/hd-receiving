@@ -2824,7 +2824,7 @@ async function cvRank(P,rows){const L=(await Promise.all(rows.map(async r=>{if(!
  L.sort((a,b)=>b.s-a.s);
  for(const x of L.slice(0,12))for(const st of [.03,.015,.007])for(let go=1,n=0;go&&n<6;n++){go=0;for(let i=0;i<4;i++)for(const [dx,dy] of [[st,0],[-st,0],[0,st],[0,-st]]){const q=x.q.map(p=>p.slice());q[i][0]+=dx;q[i][1]+=dy;const s=cvDot(cvFlat(P,q),x.t);if(s>x.s+.001){x.s=s;x.q=q;go=1}}}
  return L.sort((a,b)=>b.s-a.s).map(x=>Object.assign(x.r,{score:x.s}))}
-const CVOK=.8;
+const CVOK=.86; // .81 was a wrong cover once (Dec 26)
 async function cvFind(file,m,live,x){ubSay('Searching by the picture…');const fm={CD:'CD',Tape:'Cassette',Vinyl:'Vinyl'}[S.ubf.fmt||'Vinyl']||'',hint=[x.artist,x.album].filter(Boolean).join(' ');
  let img,crops,P;try{[img,crops,P]=await Promise.all([ubShrink(file,1200),cvCrops(file,x.boxes),cvPhoto(file,x.corners)])}catch(e){return false}
  const all=[],log=window.CVL={crops,P,runs:[],t0:Date.now()};let stick='',hit=null;
