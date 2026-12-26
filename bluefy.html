@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backstage</title><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="Backstage">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#141414;color:#f4f4f0;font:17px -apple-system,Helvetica,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+img{width:96px;height:96px;border-radius:22px}
+a.go{display:block;background:#FF6B1A;color:#111;font-weight:800;font-size:22px;text-decoration:none;padding:20px 36px;border-radius:14px}
+p{max-width:420px;line-height:1.4;color:#bbb;margin:0}
+</style></head><body>
+<img src="apple-touch-icon.png" alt="">
+<h1 style="margin:0;font-size:28px">Backstage</h1>
+<a class="go" id="go" href="#">Open in Bluefy</a>
+<p>Opens Backstage in the Bluefy browser, which can print labels. No Bluefy? <a style="color:#FF8A4C" href="https://apps.apple.com/app/id1492822055">Get it free</a>.</p>
+<script>
+/* Home screen button for the shop iPads: opens live Backstage in Bluefy (Safari can't reach the label printer). */
+var u='https://adamhajnos.github.io/hd-receiving/v2/',b='bluefy://open?url='+encodeURIComponent(u);
+document.getElementById('go').href=b;
+if(!/[?&]stay\b/.test(location.search))setTimeout(function(){location.href=b},300);
+</script>
+</body></html>
