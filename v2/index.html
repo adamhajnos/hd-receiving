@@ -236,7 +236,7 @@ label.f textarea{padding:12px 14px;min-height:80px}
 /* the label itself, real size: MUNBYN thermal 2.25" x 1.25" (same layout as the regular Backstage) */
 .plb{width:2.25in;height:1.25in;flex:none;box-sizing:border-box;padding:.0625in .073in;display:flex;flex-direction:column;background:#fff;color:#000;font-family:Helvetica,Arial,sans-serif;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:3px;text-align:left}
 .lbprev .plb{zoom:1.6}
-.plb .lh{display:flex;justify-content:space-between;align-items:flex-start;gap:.06in;flex:none}.plb .lh span{font-size:6.4pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding-top:.03in;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plb .lh b{flex:none;font-size:15pt;font-weight:800;line-height:1}
+.plb .lh{display:flex;justify-content:space-between;align-items:flex-start;gap:.06in;flex:none}.plb .lh span{font-size:6.4pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding-top:.03in;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plb .lh b{flex:none;margin-right:.1in;font-size:15pt;font-weight:800;line-height:1}
 .plb .la{flex:none;font-size:9.75pt;font-weight:800;line-height:1.05;margin-top:.02in;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .plb .ll{flex:none;font-size:7.9pt;font-weight:700;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.plb .ln{flex:none;font-size:6pt;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plb .lsp{flex:1}.plb .lbars{width:100%;height:.27in;fill:#000;display:block;flex:none}.plb .lc{flex:none;font-size:5.25pt;font-weight:700;letter-spacing:.08em;text-align:center;line-height:1.1}
@@ -1644,9 +1644,9 @@ function lbLabelDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T
  if(!r)return;
  if(r.big){const lines=String(r.big).split(' '),fs=r.big.length>3?19.5:30,lh=fs*.95;let y=H-PT-fs*.76;lines.forEach(l=>{C(y,'F2',fs,l.toUpperCase());y-=lh});
   B.bars(lbBarRects(r.code,PX-2,IW+4,PT+7,34.5));C(PT+1,'F2',5.6,r.code,.5);return}
- const pr=lbMoney(r.price),top=H-PT,pw=pr?lbTw(pr,'bold',15):0;
- if(pr)T(W-PX-pw,top-15*.74,'F2',15,pr);
- const genre=String(r.genre||'').toUpperCase();if(genre)T(PX,top-2.25-6.4*.74,'F2',6.4,lbFit(genre,'bold',6.4,IW-pw-8),.38);
+ const pr=lbMoney(r.price),top=H-PT,PR=7.2,pz=lbTw(pr,'bold',15)>IW-PR-40?12:15,pw=pr?lbTw(pr,'bold',pz):0; /* price sits 0.1 in further in from the right edge (Adam, Dec 26), smaller if it's very long */
+ if(pr)T(W-PX-PR-pw,top-pz*.74,'F2',pz,pr);
+ const genre=String(r.genre||'').toUpperCase();if(genre)T(PX,top-2.25-6.4*.74,'F2',6.4,lbFit(genre,'bold',6.4,IW-PR-pw-8),.38);
  /* artist and title: biggest sizes that fit above the barcode. A full title (wrapped to 2 lines) wins over a big artist; notes always show */
  const A=lbTidy(r.artist,1),Ti=lbTidy(r.title,0),floor=PT+6.5+19.5+2.5,y0=top-15-1.5;
  const aOpts=[12.5,11.5,10.5,9.75,9,8.25].filter(z=>lbTw(A,'bold',z)<=IW).map(z=>({z,L:[A]})).concat([{z:8.5,L:lbWrap2(A,'bold',8.5,IW)}]);
