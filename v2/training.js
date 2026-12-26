@@ -7,6 +7,7 @@
  * Add &opening to the link to practise the opening checklist (otherwise the shop starts already open).
  * Add &as=bell or &as=staff to practise as Bell (a manager) or as a staff person. PIN 0000 practises a new person's first sign-in.
  * Add &in to skip the sign-in screen, or &first to go straight to a new person's PIN setup.
+ * Add &oldserver to see the page as it is before the server that emails Bell about supplies is switched on.
  * Add &printer to practise with a pretend label printer (as in Bluefy on the iPad). Nothing prints. */
 (function () {
   'use strict';
@@ -187,7 +188,15 @@
     if (a === 'kegload') return { ok: true, list: d.kegs, rev: String(d.krev || 0) };
     if (a === 'kegsave') { if (req.base && req.base !== String(d.krev || 0)) return { ok: false, error: 'The keg list changed on another screen' }; d.kegs = req.list || []; d.krev = (d.krev || 0) + 1; save(); return { ok: true, saved: d.kegs.length }; }
     if (a === 'kegsquare') return { ok: true, name: req.brewery + ' - ' + req.beer, tap: ('0' + req.tap).slice(-2), created: false, archived: [], id: req.sqid || '' };
-    if (a === 'supplystate') return { ok: true, state: d.supply.state, last: d.supply.last };
+    if (a === 'supplystate') return { ok: true, state: d.supply.state, last: d.supply.last, mail: !/[?&]oldserver\b/.test(location.search) };
+    if (a === 'supplyout') { // same rules as supplyOut_ in Code.gs: one email per supply a day. Nothing is sent in practice.
+      if (/[?&]oldserver\b/.test(location.search)) return { ok: false, error: 'Unknown action' };
+      await wait(500); var so = d.supply.state[req.item];
+      if (so && so.mailed && Date.now() - new Date(so.mailed) < D) return { ok: true, already: true, mailed: true, ts: so.mailed, who: so.who };
+      var sn = iso(Date.now()); d.supply.state[req.item] = { need: [], ts: sn, who: W, out: true, mailed: sn }; d.supply.last[req.item] = { ts: sn, who: W };
+      d.log.push({ ts: sn, who: W, task: 'supplies', summary: 'Out of ' + req.item + '. Emailed Bell (training: not sent).', data: {} }); save();
+      return { ok: true, mailed: true, ts: sn, who: W };
+    }
     if (a === 'pickupstate') return { ok: true, last: d.pick.last, who: d.pick.who };
     if (a === 'pickupmail') {
       if (req.send) { d.pick.last[String(req.supplier).toLowerCase()] = { ts: iso(Date.now()), supplier: req.supplier }; save(); return { ok: true, sent: false, local: true, draft: { supplier: req.supplier, to: '(training: not sent)', cc: '', subject: '', body: '' } }; }
@@ -217,6 +226,10 @@
         save(); return { ok: true, code: '', square: null };
       }
       d.log.push({ ts: iso(Date.now()), who: W, task: tk, summary: req.summary || '', data: dd });
+      if (tk === 'supplies' && dd.item) {
+        if (dd.cancelled) delete d.supply.state[dd.item];
+        else if (dd.request) { d.supply.state[dd.item] = { need: [], ts: iso(Date.now()), who: W }; d.supply.last[dd.item] = { ts: iso(Date.now()), who: W }; }
+      }
       if (tk === 'record') {
         if (!dd.artist || !dd.album || !(+dd.price > 0)) { d.log.pop(); return { ok: false, error: 'Missing record details' }; }
         if (dd.type === 'Trove') { var code; do { code = 'TT-' + Array.from({ length: 4 }, function () { return 'BCDFGHJKMNPQRSTVWXYZ23456789'[Math.floor(Math.random() * 28)]; }).join(''); } while (/^TT-\d/.test(code) || d.trove.some(function (i) { return i.code === code; }));
