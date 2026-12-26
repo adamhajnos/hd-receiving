@@ -42,7 +42,7 @@ html,body{margin:0;height:100%;background:#110908;overflow:hidden;cursor:none}
 <script>
 /* Live tap list for the shop monitor (1920x1080). Reads the same Sheet the iPads save to. */
 var FEED = 'https://script.google.com/macros/s/AKfycbzlu0sZz66b8t60AaQrIfXmo_UgzG6ZApjbYo3lHthgni2bigzNPYmaro-_uH-qaRrNTA/exec?feed=taps';
-var VER = 'j3'; /* bump this on every change: open screens reload themselves within 2 minutes */
+var VER = 'j4'; /* bump this on every change: open screens reload themselves within 2 minutes */
 var TAPS = 12, NEW_DAYS = 4, POLL_MS = 60000, CK = 'hd.jukebox.last';
 
 function fit(){ var de = document.documentElement, w = de.clientWidth || innerWidth, h = de.clientHeight || innerHeight, s = Math.min(w/1920, h/1080), st = document.getElementById('stage');
@@ -59,9 +59,16 @@ function money(p){ var n = Number(p); return n > 0 ? '$' + n.toFixed(2) : ''; }
 function pct(a){ var n = parseFloat(String(a).replace(/[^0-9.]/g, '')); return n ? n + '%' : ''; }
 function isNew(t){ var ms = t ? (typeof t === 'number' ? t : Date.parse(t)) : 0; return ms > 0 && Date.now() - ms < NEW_DAYS * 864e5; }
 
-/* Brewery logos live in logos/. Match on part of the brewery name; anything without a logo shows the brewery name instead. */
+/* Brewery logos live in logos/. A new brewery needs no change here: add logos/<name>.png and the menu finds it.
+   <name> = the brewery name in small letters, no spaces or marks, without words like Brewing, Brewery, Beer, Co, Company
+   ("Fonta Flora Brewery" -> fontaflora.png). The whole name has to match, so one brewery never gets another's logo.
+   No file = the brewery name shows instead. LOGOS holds the older files, matched on part of the name. */
 var LOGOS = [['trophy','trophy'],['burlington','burlington'],['bottlelogic','bottlelogic'],['incendiary','incendiary'],['oaklyn','oaklyn'],['shacksbury','shacksbury'],['edmund','edmunds'],['widowmaker','widowmaker']];
-function logoFor(name){ var k = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, ''); for(var i = 0; i < LOGOS.length; i++) if(k.indexOf(LOGOS[i][0]) >= 0) return 'logos/' + LOGOS[i][1] + '.png'; return ''; }
+var FOUND = {}, MISS_MS = 10 * 60000; /* key -> true (file is there), 0 (looking), or the time it was last missing */
+function brewKey(name){ return String(name || '').toLowerCase().replace(/&/g, 'and').replace(/\b(brewing|brewery|brewers|beer|beers|company|co|inc|llc|the)\b/g, ' ').replace(/[^a-z0-9]/g, ''); }
+function lookFor(key){ FOUND[key] = 0; var im = new Image(); im.onload = function(){ FOUND[key] = true; draw(window.__last || []); }; im.onerror = function(){ FOUND[key] = Date.now(); }; im.src = 'logos/' + key + '.png'; }
+function logoFor(name){ var k = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, ''); for(var i = 0; i < LOGOS.length; i++) if(k.indexOf(LOGOS[i][0]) >= 0) return 'logos/' + LOGOS[i][1] + '.png';
+  var key = brewKey(name), f = FOUND[key]; if(!key) return ''; if(f === true) return 'logos/' + key + '.png'; if(f === undefined || (f && Date.now() - f > MISS_MS)) lookFor(key); return ''; }
 function logoCell(b){ var src = logoFor(b.brewery);
   return '<div class="logo">' + (src ? '<img alt="' + esc(b.brewery) + '" src="' + src + '" onerror="this.outerHTML=\'<b>' + esc(b.brewery).replace(/'/g, '') + '</b>\'">' : '<b>' + esc(b.brewery) + '</b>') + '</div>'; }
 
