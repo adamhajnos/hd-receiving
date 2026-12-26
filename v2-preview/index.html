@@ -2912,6 +2912,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .btabs button[aria-selected="true"]{background:#141414;color:#F6F6F5}.btabs button:focus-visible{outline:3px solid var(--or);outline-offset:-3px}
 .bartop{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.bsec{font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:22px 0 8px}
 .menusm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 0;font-size:14px;color:var(--mut)}.menusm a{color:inherit}.menusm .lnk{font-size:14px;min-height:0;padding:0;margin:0;line-height:1.4;display:inline}
+.tr.nxt{outline:3px solid var(--or);outline-offset:-3px;border-radius:12px;background:#FFF8F2}.tn.nx{background:var(--or);color:#141414}
+.nxtag{display:inline-block;background:var(--or);color:#141414;font-weight:800;font-size:12px;font-style:normal;padding:2px 8px;border-radius:20px;margin-right:6px}
 .rqcard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;margin-top:14px}
 </style>`);
 {const _b=bar;bar=function(){
@@ -2924,7 +2926,17 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  const row=`<div class="btabs" role="tablist" aria-label="Bar">${T.map(([k,l])=>`<button role="tab" data-a="btab" data-v="${k}" aria-selected="${want===k}">${l}</button>`).join('')}</div>`;
  const reqBtn=`<button class="btn" data-a="beerreq">${ic('bar',20,2)}Request a beer</button>`;
  if(want==='taps')body+=`<p class="menusm"><span>Beer menu for any browser or TV:</span><a href="${MENU_URL}" target="_blank" rel="noopener" id="menuurl">${MENU_URL.replace('https://','')}</a><button class="lnk" data-a="menucopy">Copy link</button><a class="lnk" href="${MENU_URL}" target="_blank" rel="noopener">Open</a></p>`;
- if(want==='queue')body=`<div class="bartop"><button class="btn p" data-a="recv">${ic('keg',20,2)}Receive keg</button></div>`+body+(S.kegsLive?`<h2 class="bsec">Expected · ${nf((S.kexp||[]).length)}</h2>`+expBody():'');
+ if(want==='queue'){
+  /* Adam, Dec 26: no black "Put on next" box; the recommended keg is #1 of the list, outlined in orange */
+  const Qs=S.kegs.filter(k=>k.st==='deck').sort((a,b)=>a.at-b.at),PK=nextPick(),free=S.taps-nT,G=gaps(mix(S.kegs.filter(k=>k.st==='tap')));
+  const sq=k=>!mgr()||k.live?'':k.sq==='mismatch'?`<button class="pill l" style="border:0;min-height:36px" data-a="kfix" data-id="${k.id}">Square says ${money(k.sqp)} · Fix</button>`:`<span class="pill ${SQ[k.sq][1]}">${k.sq==='synced'?'Square ✓':SQ[k.sq][0]}</span>`;
+  const L=PK?[PK,...Qs.filter(k=>k!==PK)]:Qs;
+  body=!L.length?'<p class="empty card">Nothing on deck. Receive kegs to fill it.</p>':
+   (free?'':`<p class="why" style="margin:0 0 8px">All ${S.taps} taps are full. Kick an empty keg on the On tap tab first.</p>`)+
+   `<section class="card taps">${L.map((k,i)=>{const w=`<span ${S.now-k.at>=336?'style="color:var(--late);font-weight:700"':''}>Waiting ${days(k.at)}</span>${mgr()&&k.cost>0?` · 12 oz: ${kmath(k.cost,k.size)}`:''}`;
+    const r=brow(k,{t:i+1,cls:i?'q':'q nx'},i?w:`<i class="nxtag">Put on next</i>${G.some(g=>g.f===fam(k))?`Fills your ${FL[fam(k)]} gap`:'Oldest on deck'} · ${w}`,sq(k),`<button class="btn ${i?'':'p '}kb" data-a="puton" data-id="${k.id}" ${free?'':'disabled'}>${free?'Put on tap':'No free tap'}</button>`);
+    return i?r:r.replace('<div class="tr"','<div class="tr nxt"')}).join('')}</section><p style="color:var(--mut);font-size:14px">#1 fills a flavor gap or has waited longest. The rest wait oldest first.</p>${onOrderHTML()}`;
+  body=`<div class="bartop"><button class="btn p" data-a="recv">${ic('keg',20,2)}Receive keg</button></div>`+body+(S.kegsLive?`<h2 class="bsec">Expected · ${nf((S.kexp||[]).length)}</h2>`+expBody():'')}
  if(want==='bord'){
   if(can&&(!S.roat||Date.now()-S.roat>60000)&&!S.roing){S.roing=1;loadRo().finally(()=>{S.roing=0;if(S.tab==='bar'&&S.btab==='bord')render()})}
   const ro=can?roPage():'',rb=ro?ro.slice(ro.indexOf('</header>')+9):'';
