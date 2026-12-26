@@ -1644,15 +1644,15 @@ function lbLabelDraw(r,test,B){const W=162,H=90,PX=5.25,PT=4.5,IW=W-2*PX-1,T=B.T
  if(!r)return;
  if(r.big){const lines=String(r.big).split(' '),fs=r.big.length>3?19.5:30,lh=fs*.95;let y=H-PT-fs*.76;lines.forEach(l=>{C(y,'F2',fs,l.toUpperCase());y-=lh});
   B.bars(lbBarRects(r.code,PX-2,IW+4,PT+7,34.5));C(PT+1,'F2',5.6,r.code,.5);return}
- const pr=lbMoney(r.price),top=H-PT,PR=7.2,pz=lbTw(pr,'bold',15)>IW-PR-40?12:15,pw=pr?lbTw(pr,'bold',pz):0; /* price sits 0.1 in further in from the right edge (Adam, Dec 26), smaller if it's very long */
+ const pr=lbMoney(r.price),top=H-PT,PR=3.6,TX=IW-PR,pz=lbTw(pr,'bold',15)>IW-PR-40?12:15,pw=pr?lbTw(pr,'bold',pz):0; /* price sits 0.1 in further in from the right edge (Adam, Dec 26), smaller if it's very long */
  if(pr)T(W-PX-PR-pw,top-pz*.74,'F2',pz,pr);
  const genre=String(r.genre||'').toUpperCase();if(genre)T(PX,top-2.25-6.4*.74,'F2',6.4,lbFit(genre,'bold',6.4,IW-PR-pw-8),.38);
  /* artist and title: biggest sizes that fit above the barcode. A full title (wrapped to 2 lines) wins over a big artist; notes always show */
  const A=lbTidy(r.artist,1),Ti=lbTidy(r.title,0),floor=PT+6.5+19.5+2.5,y0=top-15-1.5;
- const aOpts=[12.5,11.5,10.5,9.75,9,8.25].filter(z=>lbTw(A,'bold',z)<=IW).map(z=>({z,L:[A]})).concat([{z:8.5,L:lbWrap2(A,'bold',8.5,IW)}]);
- const tOpt=(z,two)=>({z,L:two?lbWrap2(Ti,'bold',z,IW):[lbFit(Ti,'bold',z,IW)]});
- const tOpts=[9,7.9].filter(z=>lbTw(Ti,'bold',z)<=IW).map(z=>({z,L:[Ti]})).concat([tOpt(9,1),tOpt(7.9,1),tOpt(9,0),tOpt(7.9,0)]); /* one line, smaller if needed, before wrapping */
- const plan=(a,t)=>{const P=[];let y=y0-a.z*.78;a.L.forEach((ln,i)=>{if(i)y-=a.z*1.05;P.push([y,a.z,ln])});y-=t.z*1.1;t.L.forEach((ln,i)=>{if(i)y-=t.z*1.1;P.push([y,t.z,ln])});let lz=t.z;if(r.notes){y-=7.2;P.push([y,6,lbFit(r.notes,'bold',6,IW)]);lz=6}return {P,ok:y-lz*.22>=floor}};
+ const aOpts=[12.5,11.5,10.5,9.75,9,8.25].filter(z=>lbTw(A,'bold',z)<=TX).map(z=>({z,L:[A]})).concat([{z:8.5,L:lbWrap2(A,'bold',8.5,TX)}]);
+ const tOpt=(z,two)=>({z,L:two?lbWrap2(Ti,'bold',z,TX):[lbFit(Ti,'bold',z,TX)]});
+ const tOpts=[9,7.9].filter(z=>lbTw(Ti,'bold',z)<=TX).map(z=>({z,L:[Ti]})).concat([tOpt(9,1),tOpt(7.9,1),tOpt(9,0),tOpt(7.9,0)]); /* one line, smaller if needed, before wrapping */
+ const plan=(a,t)=>{const P=[];let y=y0-a.z*.78;a.L.forEach((ln,i)=>{if(i)y-=a.z*1.05;P.push([y,a.z,ln])});y-=t.z*1.1;t.L.forEach((ln,i)=>{if(i)y-=t.z*1.1;P.push([y,t.z,ln])});let lz=t.z;if(r.notes){y-=7.2;P.push([y,6,lbFit(r.notes,'bold',6,TX)]);lz=6}return {P,ok:y-lz*.22>=floor}};
  let best=null;for(const t of tOpts){for(const a of aOpts){const q=plan(a,t);if(q.ok){best=q;break}}if(best)break}
  if(!best)best=plan(aOpts[aOpts.length-1],tOpts[tOpts.length-1]);
  best.P.forEach(([y,z,ln])=>T(PX,y,'F2',z,ln));
@@ -1666,7 +1666,7 @@ function lbStream(r,test,cal){const W=162,H=90,f=n=>(Math.round(n*1000)/1000).to
 /* ---------- direct thermal printing: TSPL to the label printer, no print dialog ----------
    Jadens JD-268BT (203 dpi, TSPL). Chrome on a computer reaches it over a paired Bluetooth serial port (Web Serial).
    Each label is drawn at 203 dpi with lbDraw (same layout as the PDF) and sent as one TSPL BITMAP. Shared with the regular Backstage: hd.tspl */
-function lbTs(){return Object.assign({gap:3,inv:0,dark:8,dx:13,dy:3},lbLS('hd.tspl',{}))}
+function lbTs(){return Object.assign({gap:3,inv:0,dark:8},lbLS('hd.tspl',{}),{dx:-14,dy:3})} /* dx: the Jadens prints about 0.06 in right of where it's told, so the whole label is drawn 14 dots left (Dec 26, from Adam's photo); fixed here so an older saved value can't bring it back */
 function lbCanvas(r,test){const TW=464,TH=254,k=203/72,cal=lbCal(),c=document.createElement('canvas');c.width=TW;c.height=TH;const x=c.getContext('2d');
  const ts=lbTs();x.fillStyle='#fff';x.fillRect(0,0,TW,TH);x.fillStyle='#000';x.strokeStyle='#000';x.translate(cal.x*203+(+ts.dx||0),cal.y*203+(+ts.dy||0));const sc=cal.s/100;x.scale(sc,sc);
  const X=v=>Math.round(v*k),Y=v=>Math.round((90-v)*k);
