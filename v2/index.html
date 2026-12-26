@@ -1536,8 +1536,8 @@ function lbPage(){
  const row=(r,i)=>`<button class="lbc on" data-a="lbcell" data-v="${i}" aria-label="Label ${i+1}: ${esc(r.big||r.artist)} ${esc(r.title)}. Tap to see or remove"><span class="lbct"><b>${esc(r.big||lbTidy(r.artist,1)||lbTidy(r.title,0))}</b><small>${esc(r.big?'Register barcode':lbTidy(r.title,0))}</small></span><span class="lbcr"><em>${esc(lbMoney(r.price))}</em>${r.code?lbBars(r.code,'lbcb'):'<small>no barcode</small>'}</span></button>`;
  const right=`<button class="btn" data-a="lbfind">+ Add a product</button>${n?`<button class="btn" data-a="lbwipe">Clear queue</button>`:''}`;
  return header('Print labels',`${n?n+' label'+(n===1?'':'s')+' waiting':'Nothing waiting'} · thermal roll, 2.25″ × 1.25″`,right)+
- `<div class="lbwrap"><section class="card lbleft"><div class="ch"><h2>Waiting to print</h2><span>Labels print in this order, one after another off the roll.</span></div>
-  <div style="padding:0 14px 14px;display:flex;flex-direction:column;gap:6px">${q.map(row).join('')}<button class="lbc add" data-a="lbfind" aria-label="Add a product"><span>+ Add a product</span></button></div></section>
+ `<div class="lbwrap"><div><section class="card lbleft"><div class="ch"><h2>Waiting to print</h2><span>Labels print in this order, one after another off the roll.</span></div>
+  <div style="padding:0 14px 14px;display:flex;flex-direction:column;gap:6px">${q.map(row).join('')}<button class="lbc add" data-a="lbfind" aria-label="Add a product"><span>+ Add a product</span></button></div></section>${lbRecentHTML()}</div>
  <div class="lbright"><section class="card" style="padding:14px 16px"><h2 style="font-size:17px;font-weight:800;margin-bottom:10px">Preview${n?' · first label':''}</h2><div class="lbprev">${lbLabel(q[0])}</div>
   <button class="btn p lbgo" data-a="lbprint" ${n?'':'disabled'}>${n?`Print ${n} label${n===1?'':'s'}`:'Nothing to print'}</button>
   ${lbDirectHTML()}
@@ -1585,6 +1585,17 @@ function lbTw(str,font,size){const L=lbSt();L.mc=L.mc||document.createElement('c
 function lbPe(t){const WA={'\u2019':'\x92','\u2018':'\x91','\u201c':'\x93','\u201d':'\x94','\u2013':'\x96','\u2014':'\x97','\u2026':'\x85','\u2022':'\x95'};return String(t==null?'':t).replace(/[^\x00-\xff]/g,c=>WA[c]||'?').replace(/[\\()]/g,m=>'\\'+m).replace(/[\r\n]+/g,' ')}
 function lbFit(t,font,size,maxW){t=String(t||'');if(lbTw(t,font,size)<=maxW)return t;while(t.length>1&&lbTw(t+'\u2026',font,size)>maxW)t=t.slice(0,-1);return t.trim()+'\u2026'}
 function lbWrap2(t,font,size,maxW){t=String(t||'');if(lbTw(t,font,size)<=maxW)return [t];const w=t.split(/\s+/);let l1='',i=0;for(;i<w.length;i++){const n=l1?l1+' '+w[i]:w[i];if(lbTw(n,font,size)>maxW)break;l1=n}if(!l1)return [lbFit(t,font,size,maxW)];return [l1,lbFit(w.slice(i).join(' '),font,size,maxW)]}
+/* Recently printed (Adam, Dec 26): the last 40 labels sent to the printer without an error, kept on this iPad/computer like the queue */
+function lbRecent(){const a=lbLS('hd.printed',[]);return Array.isArray(a)?a.filter(Boolean):[]}
+function lbPrinted(r){if(!r)return;const a=lbRecent();a.unshift({code:r.code||'',artist:r.artist||'',title:r.title||'',genre:r.genre||'',price:r.price,notes:r.notes||'',big:r.big||'',at:Date.now()});lbSet('hd.printed',a.slice(0,40))}
+function lbAgo(t){const m=Math.round((Date.now()-t)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';return new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+/* today's details for a reprint: a Trove code uses the Trove's current name and price; removed or sold Trove codes can't be added */
+function lbNow(r){const c=String(r.code||'').toUpperCase();if(!/^TT-/.test(c))return {r};
+ if((S.troveGone||[]).includes(c))return {gone:1};const t=(S.trove||[]).find(x=>String(x.code||'').toUpperCase()===c);
+ if(!t)return {r,unk:1};const n=lbFromTrove(t);n.notes=r.notes||'';return {r:n,changed:String(n.price)!==String(r.price)||n.artist!==r.artist||n.title!==r.title}}
+function lbRecentHTML(){const a=lbRecent();if(!a.length)return '';const q=lbQ();
+ return `<section class="card lbleft" style="margin-top:14px"><div class="ch"><h2>Recently printed</h2><span>The last ${a.length===40?'40 ':''}labels printed here. Tap Add to queue to print one again.</span></div><div style="padding:0 14px 14px;display:flex;flex-direction:column;gap:6px">${a.map((r,i)=>{const now=lbNow(r),cur=now.r||r,inq=q.some(x=>x.code&&x.code===r.code);
+  return `<div class="row srow" style="padding:8px 4px;border-top:1px solid var(--line)"><span class="it"><b>${esc(r.big||lbTidy(cur.artist,1))}${r.big?'':', '+esc(lbTidy(cur.title,0))}</b><span class="s">${esc(lbMoney(cur.price))} · ${esc(r.code||'no barcode')} · printed ${lbAgo(r.at)}${now.gone?' · removed or sold':''}${now.changed?' · price or name changed since':''}</span></span><span class="acts">${now.gone?'<small>Not for sale</small>':inq?'<small>Waiting to print</small>':`<button class="btn" data-a="lbre" data-v="${i}">Add to queue</button>`}</span></div>`}).join('')}</div></section>`}
 function lbPages(test){return test?[null]:lbQ()}
 function lbBarRects(code,x0,w,y0,h){/* Code 128 with a 10-module quiet zone each side; modules snap to whole 203 dpi printer dots when they can. [x,y,w,h] in points */
  const DOT=72/203,bits=lbCode128(code),units=bits.length+20,u=Math.floor(w/DOT/units);let m=w/units,x=x0;if(u>=2){m=u*DOT;x=x0+(w-units*m)/2}
@@ -1717,7 +1728,7 @@ async function lbDirect(test,only){const P=lbLp();if(P.busy)return {done:0,n:0,b
   if(lbSt().lpDirty){await lbWrite(new Uint8Array(58*254).fill(lbTs().inv?0:255));await lbWrite(enc('\r\nCLS\r\n'));lbSt().lpDirty=false;await lbSleep(400)}
   await lbWrite(enc(lbTsplHead()));
   for(let k=0;k<n;k++){P.msg=test?'Sending the test label…':`Printing ${k+1} of ${n}…`;lbRender();
-   lbSt().lpDirty=true;await lbWrite(lbTsplOne(all[k],test));lbSt().lpDirty=false;
+   lbSt().lpDirty=true;await lbWrite(lbTsplOne(all[k],test));lbSt().lpDirty=false;if(!test)lbPrinted(all[k]);
    if(!test){const q=lbQ(),i=q.findIndex(x=>x.id===all[k].id);if(i>=0){q.splice(i,1);lbSet('hd.printq',q)}}
    done++;await lbSleep(1000)}
   try{P.w.releaseLock()}catch(e){}P.w=null;await lbTimeout(port.close(),4000).catch(()=>{});
@@ -1782,6 +1793,8 @@ A.lbadd=b=>{let r=null;if(b.dataset.src==='trove'){const t=(S.trove||[]).find(x=
  if(S.tab==='labels')render();toast(`<b>Added to the print queue</b> (${n} waiting). ${S.tab==='labels'?'':'<button class="lnk" data-a="go" data-v="labels" style="color:inherit">Open Print labels</button>'}`)};
 A.lbreg=b=>{const used=b.dataset.v==='used';lbAdd(used?{code:'RECORD-USED-OPEN',artist:'Used record',title:'Register barcode',big:'USED RECORD'}:{code:'CD-VARIABLE',artist:'CD',title:'Register barcode',big:'CD'});if(S.tab==='labels')render();toast(`<b>${used?'Used record':'CD'} register label added.</b> Scan it, then type the price.`)};
 A.lbcell=b=>{const i=+b.dataset.v,r=lbQ()[i];if(!r)return;modal(`<h2>Label ${i+1}</h2><div class="lbprev">${lbLabel(r)}</div><div class="x"><button class="btn" data-a="lbdel" data-v="${i}">Remove from queue</button><button class="btn p" data-a="close">Keep it</button></div>`,true)};
+A.lbre=b=>{const r=lbRecent()[+b.dataset.v];if(!r)return;const now=lbNow(r);if(now.gone){toast(`<b>${esc(r.code)}</b> is removed or sold in the Trove, so it wasn’t added.`);return}
+ lbAdd(now.r);render();toast(`<b>Added to the print queue.</b>${now.changed?' It uses today’s price and name: '+esc(lbMoney(now.r.price))+'.':''}`)};
 A.lbdel=b=>{const q=lbQ();q.splice(+b.dataset.v,1);lbSet('hd.printq',q);lbSt().printed=false;close();render();toast('<b>Removed</b> from the print queue.')};
 A.lbwipe=()=>modal(`<h2>Clear the print queue?</h2><p>${lbCount()} label${lbCount()===1?'':'s'} come off the queue. Nothing is printed.</p><div class="x"><button class="btn" data-a="close">Keep them</button><button class="btn p" data-a="lbwipe2">Clear queue</button></div>`);
 A.lbwipe2=()=>{lbSet('hd.printq',[]);lbSt().printed=false;close();render();toast('Print queue cleared.')};
