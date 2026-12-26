@@ -341,7 +341,7 @@ function scanCover_(req) {
 }
 
 /**
- * Finds a record by its PICTURE when the cover has no printed name. {image, format} -> {matches:[Discogs rows + same:'yes'|'maybe'], sticker, tried}.
+ * Finds a record by its PICTURE when the cover has no printed name. {image, format, hint} -> {matches:[Discogs rows + same:'yes'|'maybe'], others, sticker, tried}.
  * 1) Gemini looks at the photo with Google Search on, reads any shop sticker or writing on the bag as a hint, and names what it could be.
  * 2) Every name and hint is searched on Discogs. 3) Gemini compares the photo with the Discogs covers; only covers that look the same come back.
  * Nothing is ever filled in from here: the page shows the matches and a person taps one. Capped at 200 a day.
@@ -369,6 +369,7 @@ function coverFind_(req) {
   var qs = [], add = function (q, take) { q = str(q, 120); if (q.length > 2 && !qs.some(function (x) { return x.q.toLowerCase() === q.toLowerCase(); })) qs.push({ q: q, take: take }); };
   cands.forEach(function (c) { add((/^(various|va|unknown|n\/a)/i.test(c.artist) ? '' : c.artist + ' ') + c.album, 3); });
   if (sticker) add(sticker, 10);
+  add(req.hint, 4); // what the quick reader thought it might be, when it wasn't sure
   (a.searches || []).slice(0, 3).forEach(function (q) { add(q, 4); });
   qs = qs.slice(0, 10);
   var fmt = /^(Vinyl|CD|Cassette)$/.test(req.format) ? '&format=' + req.format : '', rows = [], seen = {};
@@ -381,7 +382,7 @@ function coverFind_(req) {
     (JSON.parse(r.getContentText()).results || []).forEach(function (x) {
       var k = x.master_id ? 'm' + x.master_id : String(x.title).toLowerCase();
       if (took >= qs[i].take || seen[k] || !/^https:\/\/i\.discogs\.com\//.test(x.thumb || '')) return;
-      seen[k] = 1; took++; rows.push(x);
+      seen[k] = 1; took++; x.from = i; rows.push(x);
     });
   });
   rows = rows.slice(0, 24); ms.discogs = Date.now() - t0;
@@ -396,8 +397,10 @@ function coverFind_(req) {
     num(v.same).forEach(function (i) { out.push([i, 'yes']); }); num(v.maybe).forEach(function (i) { if (!out.some(function (o) { return o[0] === i; })) out.push([i, 'maybe']); });
   }
   ms.compare = Date.now() - t0;
+  var row = function (x, same) { return { same: same, type: x.master_id ? 'master' : 'release', id: x.master_id || x.id, title: x.title, year: x.year || '', label: (x.label || []).slice(0, 1), genre: x.genre || [], style: x.style || [], thumb: x.thumb || '' }; };
+  var first = {}, others = out.length ? [] : rows.filter(function (x) { if (x.from >= cands.length || first[x.from]) return false; return first[x.from] = true; }).slice(0, 4); // no sure match: the best guess for each name, to compare by eye
   return { ok: true, sticker: sticker, tried: rows.length, ms: ms, note: err.slice(0, 200), names: cands,
-    matches: out.slice(0, 8).map(function (o) { var x = rows[o[0]]; return { same: o[1], type: x.master_id ? 'master' : 'release', id: x.master_id || x.id, title: x.title, year: x.year || '', label: (x.label || []).slice(0, 1), genre: x.genre || [], style: x.style || [], thumb: x.thumb || '' }; }) };
+    others: others.map(function (x) { return row(x, ''); }), matches: out.slice(0, 8).map(function (o) { return row(rows[o[0]], o[1]); }) };
 }
 /** One Gemini call for the cover finder; search = Google Search on. Returns the JSON it wrote. A busy reader gets one retry. */
 function coverGem_(parts, search) {
