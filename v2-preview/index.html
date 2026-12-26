@@ -2478,8 +2478,8 @@ A.dtidea=()=>{const B=dtBdays(),tx=dtIdeaText('bday');dtTextModal('Post ideas','
 A.dtpick=b=>{const t=document.getElementById('dttx');if(t)t.value=dtIdeaText(b.dataset.v)};
 A.dtbeer5=()=>{const T=dtOnTap();dtTextModal('$5 beer day','The same post every Sunday. Edit it if you like, then copy it.',`$5 beer day at Hunky Dory! Every beer on tap is $5 all day.${T.length?' On tap: '+T.join(', ')+'.':''} Grab a pint and flip through the bins.`)};
 A.dtcopy=async()=>{const t=document.getElementById('dttx');if(!t)return;try{await navigator.clipboard.writeText(t.value);toast('Copied.')}catch(e){t.select();document.execCommand('copy');toast('Copied.')}};
-/* show the list on Today: staff right under the header, managers after the drop-off pipeline */
-{const _t=today;today=function(){const h=_t();if(mgr())return h.replace('<button class="lnk ytdone"',dtSection()+'<button class="lnk ytdone"');if(!h.includes('</header>'))return h;return h.replace('</header>','</header>'+dtSection())}}
+/* show the list on Today, right under the header. Managers get it further down (section "day's list first"), so it lands above the shift note and the beer order too */
+{const _t=today;today=function(){const h=_t();if(mgr()||!h.includes('</header>'))return h;return h.replace('</header>','</header>'+dtSection())}}
 
 /* ---- 12. Inventory: a clear "Add records" row (Used / New / CD / Trove / Bulk) at the top. ---- */
 A.arnew=b=>{S.arf={type:b.dataset.t,fmt:b.dataset.t==='CD'?'CD':'Vinyl',print:true,listed:{}};S.arlast='';S.tab='ar';render();scrollTo(0,0)};
@@ -3053,6 +3053,8 @@ A.hdmiss2=async b=>{const iv=(S.ex||[]).find(x=>x.inv===b.dataset.k);if(!iv)retu
 {const _t=today;today=function(){const h=_t();if(gateOn()||!mgr()||typeof boDue!=='function'||!boDue())return h;const b=S.bost;return h.replace('</header>',`</header><section class="card boh" style="margin-bottom:14px"><span><b style="font-size:17px">Order beer for next week</b><small style="display:block">${b.sent?nf(b.sent)+' rep'+(b.sent===1?'':'s')+' emailed so far':'Nothing sent yet this week'}</small></span><button class="btn p gl" data-a="bogo">Order beer</button></section>`)}}
 /* --- the shift note shows for whoever signs in next, managers too, and above the opening list --- */
 {const _t=today;today=function(){const h=_t(),n=S.notes.find(x=>!x.ack);if(!n||h.includes('data-a="ack"'))return h;return h.replace('</header>',`</header><div class="note" style="margin-bottom:14px"><div style="flex:1"><small>From ${esc(n.from)}, ${ago(n.at)} ago</small><p>${esc(n.text)}</p></div><button data-a="ack" data-id="${esc(n.id)}">Got it</button></div>`)}}
+/* --- day's list first (Adam, Dec 26: put "Saturday's list" above the other to-dos): managers see it above the shift note, beer order, drop-offs, labels and requests. Not on the opening page, which has no "done today" button. --- */
+{const _t=today;today=function(){const h=_t();return mgr()&&h.includes('class="lnk ytdone"')?h.replace('</header>',()=>'</header><div style="margin-bottom:20px">'+dtSection()+'</div>'):h}}
 if(DT_ALL.beerorder)DT_ALL.beerorder.go={a:'bogo',v:'',l:'Open Order beer'};
 /* --- a link to report a problem at the bottom of Today, on the opening and closing lists, and on Help --- */
 {const _t=today;today=function(){const h=_t(),i=h.lastIndexOf('Need something else?');const L='<button class="lnk" data-a="hdissue">Report a problem</button>';if(gateOn())return h+`<p class="why" style="margin-top:18px">${L}</p>`;return i<0?h+`<p class="why" style="margin-top:12px">${L}</p>`:h.slice(0,i)+'Need something else? '+L+' ·'+h.slice(i+20)}}
