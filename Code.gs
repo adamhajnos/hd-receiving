@@ -47,7 +47,7 @@ function setup() {
   });
   // Keep PINs as text so a leading zero (0420) is not dropped.
   ss.getSheetByName('Staff').getRange('B:B').setNumberFormat('@');
-  Logger.log('Now add one row per person to the Staff tab: Name, 4-digit PIN (unique).');
+  Logger.log('Now add one row per person to the Staff tab: Name, and leave PIN empty: they pick their own the first time.');
 }
 
 function doPost(e) {
@@ -1289,14 +1289,31 @@ function itemsPrompt_(mode) {
     'unit is "Cases" for case lines' + (snacks ? ' and "Boxes" for box lines.' : ' and "Packs" for 4-pack, 6-pack or similar lines.');
 }
 
-/* ---------- First login: everyone starts on a default PIN, then picks their own ----------
- * Default PINs: 1111 for staff, 2222 for managers (put it in the Staff tab's PIN column for a new person).
- * Entering a default PIN never signs in. The app asks who you are (only names still on that default PIN) and has you choose your own PIN.
- * A default PIN is refused as a new PIN, and so is a PIN another person already uses. */
-var DEFAULT_PINS_ = { '1111': 'staff', '2222': 'manager' };
+/* ---------- First login: a new person signs in with a starting PIN, then picks their own ----------
+ * The starting PINs are NOT in this code. They live in the store account: Project Settings > Script properties,
+ * START_PIN_STAFF and START_PIN_MANAGER. Only turnOnStartingPins() writes those two, after checking them.
+ * New person: a row in the Staff tab with the PIN left empty (Role = manager for a manager). Forgotten PIN: empty that cell.
+ * A starting PIN never signs in. The app asks who you are (only names with an empty PIN, staff or managers to match) and has you choose your own.
+ * A starting PIN is refused as anyone's own PIN, and so is a PIN another person already uses.
+ * RETIRED_START_PINS (same place) remembers starting PINs that were replaced: they never sign in and can't be picked again. */
+function startPins_() {
+  var p = PropertiesService.getScriptProperties(), out = {};
+  [['START_PIN_STAFF', 'staff'], ['START_PIN_MANAGER', 'manager']].forEach(function (x) {
+    var v = String(p.getProperty(x[0]) || '').trim();
+    if (/^\d{4}$/.test(v)) out[v] = x[1];
+  });
+  return out;
+}
+function retiredPins_() { return String(PropertiesService.getScriptProperties().getProperty('RETIRED_START_PINS') || '').split(',').filter(String); }
+function staffRows_(sh) {
+  var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 3).getDisplayValues() : [];
+  return rows.map(function (r, i) {
+    return { row: i + 2, name: String(r[0]).trim(), pin: String(r[1]).trim(), role: String(r[2] || '').trim().toLowerCase() === 'manager' ? 'manager' : 'staff' };
+  }).filter(function (r) { return r.name; });
+}
 function firstLogin_(req) {
-  var p = String(req.pin == null ? '' : req.pin).trim();
-  if (!DEFAULT_PINS_[p]) return null;
+  var p = String(req.pin == null ? '' : req.pin).trim(), starts = startPins_(), kind = starts[p];
+  if (!kind) return null;
   var cache = CacheService.getScriptCache();
   var fails = Number(cache.get('fails') || 0);
   if (fails >= 8) throw new Error('Too many tries, wait a minute');
@@ -1305,21 +1322,52 @@ function firstLogin_(req) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 3).getDisplayValues() : [];
-    var pending = [];
-    rows.forEach(function (r, i) { if (String(r[1]).trim() === p && String(r[0]).trim()) pending.push({ row: i + 2, name: String(r[0]).trim(), role: String(r[2] || '').trim().toLowerCase() === 'manager' ? 'manager' : 'staff' }); });
-    if (!pending.length) return null; // nobody is on this default any more: falls through to "Wrong PIN"
-    if (req.action === 'login') return { ok: true, first: true, role: DEFAULT_PINS_[p], names: pending.map(function (x) { return x.name; }) };
-    // setpin: { pin: default, name, newpin }
+    var rows = staffRows_(sh);
+    // an empty PIN, or a starting PIN typed into the cell by hand, both mean "hasn't picked one yet"
+    var gone = retiredPins_(), pending = rows.filter(function (r) { return r.role === kind && (!r.pin || r.pin === p || gone.indexOf(r.pin) >= 0); });
+    if (!pending.length) return null; // nobody is waiting: falls through to "Wrong PIN"
+    if (req.action === 'login') return { ok: true, first: true, role: kind, names: pending.map(function (x) { return x.name; }) };
+    // setpin: { pin: starting PIN, name, newpin }
     var name = String(req.name || '').trim(), np = String(req.newpin == null ? '' : req.newpin).trim(), me = null;
     pending.forEach(function (x) { if (x.name === name) me = x; });
     if (!me) { cache.put('fails', String(fails + 1), 300); throw new Error('Wrong PIN'); }
     if (!/^\d{4}$/.test(np)) throw new Error('Pick a 4-digit PIN');
-    if (DEFAULT_PINS_[np]) throw new Error('Pick a PIN that is not the starting PIN');
-    for (var i = 0; i < rows.length; i++) if (i + 2 !== me.row && String(rows[i][1]).trim() === np) throw new Error('Someone already uses that PIN. Pick another.');
+    if (starts[np] || gone.indexOf(np) >= 0) throw new Error('Pick a PIN that is not the starting PIN');
+    if (rows.some(function (r) { return r.row !== me.row && r.pin === np; })) throw new Error('Someone already uses that PIN. Pick another.');
     var cell = sh.getRange(me.row, 2);
     cell.setNumberFormat('@'); cell.setValue(np);
     return { ok: true, name: me.name, role: me.role };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Run from the editor to set or change the starting PINs. First add two Script properties (Project Settings):
+ * NEW_START_PIN_STAFF and NEW_START_PIN_MANAGER, two different 4-digit PINs that weren't starting PINs before.
+ * It checks them, empties the PIN of anyone still on a replaced starting PIN, saves the new ones and removes the two NEW_ properties.
+ * Everyone who already has their own PIN keeps it. The log never shows a PIN. If anything is wrong it changes nothing.
+ */
+function turnOnStartingPins() {
+  var props = PropertiesService.getScriptProperties(), get = function (k) { return String(props.getProperty(k) || '').trim(); };
+  var s = get('NEW_START_PIN_STAFF'), m = get('NEW_START_PIN_MANAGER');
+  if (!/^\d{4}$/.test(s) || !/^\d{4}$/.test(m)) throw new Error('Nothing changed. Add NEW_START_PIN_STAFF and NEW_START_PIN_MANAGER first, 4 digits each.');
+  if (s === m) throw new Error('Nothing changed. The two starting PINs have to be different.');
+  var old = retiredPins_().concat(Object.keys(startPins_()));
+  if (old.indexOf(s) >= 0 || old.indexOf(m) >= 0) throw new Error('Nothing changed. Pick new PINs, not one that was a starting PIN before.');
+  var sh = ss_().getSheetByName('Staff'), lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var rows = staffRows_(sh);
+    if (rows.some(function (r) { return r.pin === s || r.pin === m; })) throw new Error('Nothing changed. Someone already uses one of those as their own PIN. Pick another.');
+    var reset = rows.filter(function (r) { return r.pin && old.indexOf(r.pin) >= 0; });
+    reset.forEach(function (r) { sh.getRange(r.row, 2).setValue(''); });
+    props.setProperty('RETIRED_START_PINS', old.join(','));
+    props.setProperty('START_PIN_STAFF', s); props.setProperty('START_PIN_MANAGER', m);
+    props.deleteProperty('NEW_START_PIN_STAFF'); props.deleteProperty('NEW_START_PIN_MANAGER');
+    var waiting = rows.filter(function (r) { return !r.pin || reset.indexOf(r) >= 0; }).map(function (r) { return r.name; });
+    Logger.log('Done. New starting PINs are on. ' + (rows.length - waiting.length) + ' people keep their own PIN. Waiting to pick one: ' + (waiting.join(', ') || 'nobody') + '.');
+    return { kept: rows.length - waiting.length, waiting: waiting };
   } finally {
     lock.releaseLock();
   }
@@ -1334,12 +1382,9 @@ function authenticate_(pin) {
   var p = String(pin == null ? '' : pin).trim();
   var sh = ss_().getSheetByName('Staff');
   if (!sh) throw new Error('Run setup() first');
-  var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 3).getDisplayValues() : [];
-  for (var i = 0; i < rows.length; i++) {
-    if (p && String(rows[i][1]).trim() === p && String(rows[i][0]).trim()) {
-      AUTH_ROLE_ = String(rows[i][2] || '').trim().toLowerCase() === 'manager' ? 'manager' : 'staff';
-      return String(rows[i][0]).trim();
-    }
+  if (p && !startPins_()[p] && retiredPins_().indexOf(p) < 0) { // a starting PIN, now or before, never signs in, even if it is in someone's row
+    var rows = staffRows_(sh);
+    for (var i = 0; i < rows.length; i++) if (rows[i].pin === p) { AUTH_ROLE_ = rows[i].role; return rows[i].name; }
   }
   cache.put('fails', String(fails + 1), 300);
   throw new Error('Wrong PIN');
