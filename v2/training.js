@@ -6,7 +6,8 @@
  * Reset (top bar) throws the fake data away and starts again. Any PIN works.
  * Add &opening to the link to practise the opening checklist (otherwise the shop starts already open).
  * Add &as=bell or &as=staff to practise as Bell (a manager) or as a staff person. PIN 0000 practises a new person's first sign-in.
- * Add &in to skip the sign-in screen, or &first to go straight to a new person's PIN setup. */
+ * Add &in to skip the sign-in screen, or &first to go straight to a new person's PIN setup.
+ * Add &printer to practise with a pretend label printer (as in Bluefy on the iPad). Nothing prints. */
 (function () {
   'use strict';
   var NS = 'trn:', realLS = window.localStorage, realFetch = window.fetch.bind(window);
@@ -24,6 +25,15 @@
   if (!WANT_OPENING) window.__hdSkipOpen = 1;
   if (/[?&]in\b/.test(location.search)) fake.setItem('hd.v2.pin', '1234');
   if (/[?&]first\b/.test(location.search)) { fake.removeItem('hd.v2.pin'); window.addEventListener('load', function () { document.getElementById('pini').value = '0000'; document.getElementById('pinf').requestSubmit(); }); }
+
+  /* a pretend JD-268BT over Bluetooth: connects, takes the labels and throws them away */
+  if (/[?&]printer\b/.test(location.search)) {
+    var PC = { uuid: '00002af1-0000-1000-8000-00805f9b34fb', properties: { write: true, writeWithoutResponse: true }, writeValue: function () { return Promise.resolve(); }, writeValueWithoutResponse: function () { return Promise.resolve(); }, writeValueWithResponse: function () { return Promise.resolve(); } };
+    var PS = { uuid: '000018f0-0000-1000-8000-00805f9b34fb', getCharacteristics: function () { return Promise.resolve([PC]); } }; PC.service = PS;
+    var PD = { name: 'JD-268BT', addEventListener: function () {}, gatt: { connected: false, connect: function () { PD.gatt.connected = true; return Promise.resolve(PD.gatt); }, disconnect: function () { PD.gatt.connected = false; }, getPrimaryServices: function () { return Promise.resolve([PS]); } } };
+    Object.defineProperty(navigator, 'serial', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: function () { return Promise.resolve(PD); } }, configurable: true });
+  }
 
   var iso = function (ms) { return new Date(ms).toISOString(); };
   var H = 3600e3, D = 24 * H;
@@ -184,6 +194,7 @@
       return { ok: true, draft: { supplier: req.supplier, to: 'rep@example.com', cc: 'adam@example.com', subject: 'Empty kegs ready for pickup', body: 'Hi,\n\nWe have empty kegs ready for pickup.\n\n(Training: this email is never sent.)' } };
     }
     if (a === 'labelsearch') { var LQ = String(req.q || '').toLowerCase().split(/\s+/); return { ok: true, items: [['Neil Young: Harvest Moon', 32, '602547000011', 'in', 2], ['Prince: 1999', 36, '602547000013', 'out'], ['Logo tote', 20, '', 'in', 7], ['House chips', 3, '', 'untracked']].filter(function (x) { return LQ.every(function (w) { return (x[0] + ' ' + x[2]).toLowerCase().indexOf(w) >= 0; }); }).map(function (x, i) { return { id: 's' + i, name: x[0], variation: '', price: x[1], upc: x[2], sku: '', stock: x[3], qty: x[4] }; }) }; }
+    if (a === 'discogsearch') { if (req.ping) return { ok: true }; await wait(300); var GQ = String(req.q || '').toLowerCase().split(/\s+/).filter(Boolean); return { ok: true, results: [['Fleetwood Mac - Rumours', '1977', 'Warner Bros.', 'Rock', 'Pop Rock'], ['Fleetwood Mac - Tusk', '1979', 'Warner Bros.', 'Rock', 'Pop Rock'], ['Fleetwood Mac - Mirage', '1982', 'Warner Bros.', 'Rock', 'Pop Rock'], ['Miles Davis - Kind Of Blue', '1959', 'Columbia', 'Jazz', 'Modal'], ['Talking Heads - Remain In Light', '1980', 'Sire', 'Rock', 'New Wave'], ['Nina Simone - Pastel Blues', '1965', 'Philips', 'Jazz', 'Soul-Jazz']].filter(function (x) { return GQ.every(function (w) { return x[0].toLowerCase().indexOf(w) >= 0; }); }).map(function (x, i) { return { id: i + 1, title: x[0], year: x[1], label: [x[2]], genre: [x[3]], style: [x[4]], thumb: '', type: 'master' }; }) }; }
     if (a === 'sqprice') return { ok: true, found: false };
     if (a === 'expectedall') return { ok: true, invoices: d.expected };
     if (a === 'coverread') { COV++; await wait(1200); var S2 = [['Talking Heads', 'Remain in Light', 'Rock', 'high'], ['Joni Mitchell', 'Blue', 'Country/Folk', 'high'], ['Stevie Wonder', 'Innervisions', 'Soul/R&B', 'low'], ['', '', '', 'low'], ['Miles Davis', 'Kind of Blue', 'Jazz', 'high']][(COV - 1) % 5]; return { ok: true, result: { artist: S2[0], album: S2[1], genre: S2[2], confidence: S2[3] } }; }
@@ -224,6 +235,7 @@
       var req = {}; try { req = JSON.parse(o && o.body || '{}'); } catch (e) {}
       return Promise.resolve().then(function () { return serve(req); }).then(json, function (e) { return json({ ok: false, error: String(e && e.message || e) }); });
     }
+    if (/itunes\.apple\.com|api\.discogs\.com/.test(url)) return Promise.resolve(json({ results: [] }));
     return realFetch(u, o);
   };
 
