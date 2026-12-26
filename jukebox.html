@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;background:#110908;overflow:hidden;cursor:none}
 .mid{flex-grow:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:0 20px}
 .name{max-width:100%;text-align:center;line-height:1.05;font-weight:800;font-style:italic;text-transform:uppercase;white-space:nowrap}
 .brew{position:relative;width:88%;height:34px;background:#D2332A;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%)}
-.brew div{position:absolute;inset:3px;background:#F1DFBC;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);display:flex;align-items:center;justify-content:center;gap:12px;font-size:24px;font-weight:700;white-space:nowrap}
+.brew div>*{flex:none}.brew div{position:absolute;inset:3px;background:#F1DFBC;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);display:flex;align-items:center;justify-content:center;gap:12px;font-size:24px;font-weight:700;white-space:nowrap}
 .new{padding:0 8px;background:#D2332A;color:#F7E9CC;font-weight:800;letter-spacing:.1em;line-height:1.2}
 .style{font-size:26px;line-height:1;font-weight:600;color:#54402F;white-space:nowrap}
 .price{flex:none;width:160px;display:flex;align-items:center;justify-content:center;border-left:3px solid #D2332A;font-size:64px;font-weight:800;letter-spacing:-.01em}
@@ -42,7 +42,7 @@ html,body{margin:0;height:100%;background:#110908;overflow:hidden;cursor:none}
 <script>
 /* Live tap list for the shop monitor (1920x1080). Reads the same Sheet the iPads save to. */
 var FEED = 'https://script.google.com/macros/s/AKfycbzlu0sZz66b8t60AaQrIfXmo_UgzG6ZApjbYo3lHthgni2bigzNPYmaro-_uH-qaRrNTA/exec?feed=taps';
-var VER = 'j4'; /* bump this on every change: open screens reload themselves within 2 minutes */
+var VER = 'j5'; /* bump this on every change: open screens reload themselves within 2 minutes */
 var TAPS = 12, NEW_DAYS = 4, POLL_MS = 60000, CK = 'hd.jukebox.last';
 
 function fit(){ var de = document.documentElement, w = de.clientWidth || innerWidth, h = de.clientHeight || innerHeight, s = Math.min(w/1920, h/1080), st = document.getElementById('stage');
@@ -95,11 +95,15 @@ function draw(list){
   document.getElementById('grid').innerHTML = html;
   fitText();
 }
+/* "Commonwealth Brewing Co — Virginia Beach, VA" -> "Commonwealth — Virginia Beach, VA" */
+function shortBrew(t){ var p = String(t).split(' \u2014 '), n = p[0].replace(/[\s,]+(brewing|brewery|brewers)?[\s,]*(company|co|inc|llc)?\.?$/i, '').trim(); if(n) p[0] = n; return p.join(' \u2014 '); }
 /* Long names or towns shrink until they fit their box, whichever font the screen ends up with. */
 function fitText(){
   document.querySelectorAll('.name').forEach(function(el){ var f = parseFloat(el.style.fontSize) || 40; while(el.scrollWidth > el.clientWidth + 1 && f > 16){ f -= 2; el.style.fontSize = f + 'px'; } });
-  document.querySelectorAll('.brew div').forEach(function(el){ var f = 24, need = function(){ var w = 56; for(var i = 0; i < el.children.length; i++) w += el.children[i].offsetWidth + (i ? 12 : 0); return w; };
-    while(need() > el.clientWidth && f > 15){ f -= 1; el.style.fontSize = f + 'px'; } });
+  /* Brewery line: shrink to 18px; if it still won't fit, drop "Brewing Co" and the like (the logo carries the full name), then keep shrinking until all of it, NEW included, is inside. */
+  document.querySelectorAll('.brew div').forEach(function(el){ var f = 24, sp = el.firstElementChild, need = function(){ var w = 56; for(var i = 0; i < el.children.length; i++) w += el.children[i].offsetWidth + (i ? 12 : 0); return w; };
+    var down = function(min){ while(need() > el.clientWidth && f > min){ f -= 1; el.style.fontSize = f + 'px'; } };
+    down(18); if(need() > el.clientWidth && sp){ var t = shortBrew(sp.textContent); if(t !== sp.textContent){ sp.textContent = t; f = 24; el.style.fontSize = f + 'px'; } down(8); } });
   document.querySelectorAll('.logo b').forEach(function(el){ var f = 30; while((el.scrollHeight > el.parentNode.clientHeight - 16 || el.scrollWidth > el.clientWidth + 1) && f > 14){ f -= 2; el.style.fontSize = f + 'px'; } });
   document.querySelectorAll('.style').forEach(function(el){ var f = 26; while(el.scrollWidth > el.parentNode.clientWidth - 40 && f > 16){ f -= 1; el.style.fontSize = f + 'px'; } });
 }
