@@ -2976,7 +2976,8 @@ help=function(){const q=(S.hq||'').toLowerCase(),L=HOW.filter(h=>(mgr()||h[0]!==
 /* --- new versions: a shop iPad can stay on the same page for days. Every 20 minutes, compare with the published page and reload when nobody is in the middle of something. --- */
 {let base='',last=Date.now(),want=0;['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{last=Date.now()},true));
  const get=async()=>{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text();if(!t.includes('__hdLive'))throw 0;let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h};
- const free=()=>Date.now()-last>5*60e3&&!document.querySelector('#modal.on')&&!KBUSY&&!(S.ubf&&S.ubf.bank.length)&&!(S.umf&&S.umf.bank.length)&&!S.rv&&!S.rqf&&!['tc','oc','bo','ub','um','rq','dp','recv'].includes(S.tab);
+ /* a reload drops the iPad's Bluetooth link to the label printer, so while one is connected, wait for an hour of no taps */
+ const free=()=>Date.now()-last>(typeof lbBle==='function'&&lbBle()&&lbLp().dev?60:5)*60e3&&!document.querySelector('#modal.on')&&!KBUSY&&!(S.ubf&&S.ubf.bank.length)&&!(S.umf&&S.umf.bank.length)&&!S.rv&&!S.rqf&&!['tc','oc','bo','ub','um','rq','dp','recv'].includes(S.tab);
  if(!/[?&]training\b/.test(location.search)){setTimeout(()=>get().then(v=>base=v).catch(()=>{}),8000);
   setInterval(async()=>{try{const v=await get();if(!base)base=v;else if(v!==base)want=1}catch(e){}},20*60e3);
   setInterval(()=>{if(want&&free()){want=0;location.reload()}},60e3)}}
