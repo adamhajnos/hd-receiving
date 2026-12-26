@@ -2212,6 +2212,10 @@ function yourTurn(){const D=DPL.filter(d=>d.status!=='Done').sort((a,b)=>String(
  <p class="why" style="margin-top:18px">Need something else? <button class="lnk" data-a="drop">Log a drop-off</button> · <button class="lnk" data-a="arecvgo">Add inventory</button> · <button class="lnk" data-a="newreq">New request</button> · <button class="lnk" data-a="shiftnote">Shift note</button></p>`}
 A.ytmore=()=>{S.ytmore=!S.ytmore;render()};
 /* ---- Drop-offs page (replaces Customers in the menu): the whole pipeline, plus past drop-offs ---- */
+/* Pages in tabs (Adam, Dec 26: "lets keep pages organized by tabs"): one tab row under the title, one list at a time. T=[[key,label,rows,hint,count]]. The tab is kept after a refresh. */
+function pgTabs(sk,T,dflt){let cur=S[sk];if(!T.some(t=>t[0]===cur))cur=dflt;S[sk]=cur;const t=T.find(x=>x[0]===cur);
+ return `<div class="btabs" role="tablist">${T.map(([k,l,arr,,n])=>`<button role="tab" data-a="pgtab" data-s="${sk}" data-v="${k}" aria-selected="${cur===k}">${l} · ${nf(n!=null?n:arr.length)}</button>`).join('')}</div>${t[3]?`<p class="why" style="margin:0 0 10px">${t[3]}</p>`:''}<section class="card dsec">${t[2].length?t[2].join(''):'<p class="empty" style="padding:16px 18px">Nothing here.</p>'}</section>`}
+A.pgtab=b=>{S[b.dataset.s]=b.dataset.v;render();scrollTo(0,0)};
 function dropoffsPage(){
  if(!S._dpl||Date.now()-S._dpl>20000){S._dpl=Date.now();loadDrops().then(()=>{if(S.tab==='dropoffs')render()})}
  const m=mgr(),LG=dpLogged(),open=DPL.filter(d=>d.status!=='Done').sort((a,b)=>String(b.ts).localeCompare(String(a.ts))),past=DPL.filter(d=>d.status==='Done').sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
@@ -2226,11 +2230,11 @@ function dropoffsPage(){
  const op=(k,n)=>O[k]==null?(k==='past'?false:n>0):O[k];
  const sec=(k,title,hint,arr)=>{const n=arr.length,o=op(k,n);return `<section class="card dsec"><button class="dsh" data-a="dpsec" data-k="${k}" aria-expanded="${o}"><svg class="dch ${o?'':'dcl'}" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="dst"><b>${title}</b><small>${hint}</small></span><span class="dcn ${n?'':'z'}">${nf(n)}</span></button>${o?(n?rows(arr):'<p class="empty" style="padding:6px 18px 16px">Nothing here.</p>'):''}</section>`};
  const pastRows=shown.map(d=>`<div class="yt clk" data-a="dpview" data-id="${esc(d.id)}"><div class="ytl">${av(d.name)}<div><button class="nm" data-a="dpview" data-id="${esc(d.id)}">${esc(d.name)}<i>›</i></button><span>${esc(d.items)} · ${dAgo(d.ts)}${d.count?` · ${nf(+d.count)} records`:''}</span></div></div><div class="ytb"><span class="why">${(d.hist||[]).includes('Declined')?'Declined':d.offer>0?money(+d.offer)+(d.pay?' · '+esc(d.pay.toLowerCase()):''):'No offer'}${(d.hist||[]).includes('Donated')?' · leftovers donated':(d.hist||[]).includes('Picked up')?' · leftovers picked up':''}</span></div></div>`);
- return header('Drop-offs',`${nf(open.length)} open · ${nf(past.length)} past`,'')+dpBig()+dpFloat()+
- (DPERR?`<p class="empty">${DPERR}</p>`:'')+
- sec('q','1 · Waiting on offer','Dropped off. Bell makes an offer.',q)+sec('w','2 · Offer sent','Emailed. The customer hasn’t answered yet.',w)+sec('a','3 · Accepted','Log the records, then pay.',a)+sec('f','4 · Waiting on pickup','Paid. Their leftover records are waiting for them.',f)+
- (lb?`<section class="card ytc"><div class="yt"><div><b>${nf(lb)} label${lb===1?'':'s'} to print</b><span>barcodes for what was logged</span></div><div class="ytb"><button class="btn p big2" data-a="go" data-v="labels">Print labels</button></div></div></section>`:'')+
- sec('past','Past drop-offs','Newest first.',pastRows)+(op('past',past.length)&&past.length>15?`<button class="lnk" style="padding:4px 4px 16px" data-a="dpall">${S.dpall?'Show fewer':`Show all ${nf(past.length)}`}</button>`:'')}
+ const T=[['q','Waiting on offer',q,'Dropped off. Bell makes an offer.'],['w','Offer sent',w,'Emailed. The customer hasn’t answered yet.'],['a','Accepted',a,'Log the records, then pay.'],['f','Pickup',f,'Paid. Their leftover records are waiting for them.'],['past','Past',pastRows,'Newest first.',past.length]];
+ return header('Drop-offs',`${nf(open.length)} open · ${nf(past.length)} past`,'')+dpFloat()+
+ (DPERR?`<p class="empty">${DPERR}</p>`:'')+pgTabs('dptab',T,(T.find(t=>t[0]!=='past'&&t[2].length)||T[0])[0])+
+ (lb&&S.dptab==='a'?`<section class="card ytc"><div class="yt"><div><b>${nf(lb)} label${lb===1?'':'s'} to print</b><span>barcodes for what was logged</span></div><div class="ytb"><button class="btn p big2" data-a="go" data-v="labels">Print labels</button></div></div></section>`:'')+
+ (S.dptab==='past'&&past.length>15?`<button class="lnk" style="padding:4px 4px 16px" data-a="dpall">${S.dpall?'Show fewer':`Show all ${nf(past.length)}`}</button>`:'')}
 A.dpsec=b=>{const O=S.dpsec||(S.dpsec={}),k=b.dataset.k,cur=b.getAttribute('aria-expanded')==='true';O[k]=!cur;render()};
 A.dpall=()=>{S.dpall=!S.dpall;render()};
 function dpHasLeft(d){return d.hasLeft===undefined?d.left==='Return':!!d.hasLeft}
@@ -2277,11 +2281,10 @@ function requestsPage(){
  const W=by('Waiting for pickup').map(r=>row(r,`${pl('In the shop','ok')} ${who(r)}${hold(r)}`,ops(r)));
  const P=RQL.filter(r=>r.status==='Picked up'||r.status==='Closed').sort((a,b)=>String(b.changed||b.created).localeCompare(String(a.changed||a.created))).slice(0,S.rqpast?999:15).map(r=>row(r,`${pl(r.status==='Picked up'?'Picked up':'Closed','g')} ${who(r)}${r.reason&&r.status==='Closed'?' · '+esc(r.reason):''}`,''));
  const pastN=RQL.filter(r=>r.status==='Picked up'||r.status==='Closed').length,openN=N.length+Q.length+D.length+W.length;
+ const T=[...(m?[['n','New',N,'Needs a quote, or a “can’t get it”.'],['q','Quoted',Q,'Quote emailed. Waiting for them to say yes.']]:[]),['d','Ordered',D,'On order. Mark it in when it arrives.'],['w','Pickup',W,'It’s in the shop. Held 10 days.'],...(m?[['past','Done',P,'Picked up and closed, newest first.',pastN]]:[])];
  return header('Requests',`${nf(openN)} open`,`<button class="btn p" data-a="newreq">${ic('plus',18,2.4)}New request</button>`)+
- (RQERR?`<p class="empty">${RQERR}</p>`:'')+
- (m?sec('n','1 · New','Needs a quote, or a “can’t get it”.',N)+sec('q','2 · Quoted','Quote emailed. Waiting for them to say yes.',Q):'')+
- sec('d',(m?'3 · ':'1 · ')+'Ordered','On order. Mark it in when it arrives.',D)+sec('w',(m?'4 · ':'2 · ')+'Waiting for pickup','It’s in the shop. Held 10 days.',W)+
- (m?sec('past','Picked up and closed','Newest first.',P)+(op('past',pastN)&&pastN>15?`<button class="lnk" style="padding:4px 4px 16px" data-a="rqpast">${S.rqpast?'Show fewer':`Show all ${nf(pastN)}`}</button>`:''):'')}
+ (RQERR?`<p class="empty">${RQERR}</p>`:'')+pgTabs('rqtab',T,(T.find(t=>t[0]!=='past'&&t[2].length)||T[0])[0])+
+ (m?(S.rqtab==='past'&&pastN>15?`<button class="lnk" style="padding:4px 4px 16px" data-a="rqpast">${S.rqpast?'Show fewer':`Show all ${nf(pastN)}`}</button>`:''):'')}
 
 /* ---- Request detail popup ---- */
 function rqDetail(r){const F=(l,v,w)=>v?`<div class="${w?'w':''}"><small>${l}</small><b>${v}</b></div>`:'';
