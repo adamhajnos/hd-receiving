@@ -1700,26 +1700,26 @@ async function lbWrite(bytes){/* small chunks with pauses; any chunk that hangs 
  const cs=P.w.size||256,ps=P.w.pause==null?25:P.w.pause;for(let i=0;i<bytes.length;i+=cs){await lbTimeout(P.w.write(bytes.slice(i,i+cs)),6000);if(ps)await lbSleep(ps)}}
 async function lbDirect(test,only){const P=lbLp();if(P.busy)return {done:0,n:0,busy:1};P.busy=true;P.err='';
  const all=test?[null]:(only||lbQ()),n=all.length;let done=0;
- const fail=m=>{P.msg='';P.err=m;P.busy=false;lbClosePort().then(()=>{if(!lbBle())P.port=null;render()});render();return {done,n,err:m}};
+ const fail=m=>{P.msg='';P.err=m;P.busy=false;lbClosePort().then(()=>{if(!lbBle())P.port=null;lbRender()});lbRender();return {done,n,err:m}};
  let port;const ble=lbBle();const res=()=>({done,n,err:P.err});
- if(ble){if(!P.dev)return fail('Tap Connect label printer first and pick the Jadens (JD-268BT).');if(!P.dev.gatt.connected)P.ch=null;P.msg='Connecting to the printer…';render();
+ if(ble){if(!P.dev)return fail('Tap Connect label printer first and pick the Jadens (JD-268BT).');if(!P.dev.gatt.connected)P.ch=null;P.msg='Connecting to the printer…';lbRender();
   try{if(!P.ch||!P.dev.gatt.connected){try{await lbBleFind(P.dev)}catch(e){await lbSleep(800);await lbBleFind(P.dev)}}}catch(e){return fail('Couldn’t reach the printer. Make sure it’s on and the Jadens app is closed, then tap Print again. Still stuck? Tap Connect label printer and pick it again.')}
   const ch=P.ch,nr=ch.properties.writeWithoutResponse&&!lbTs().slow;
   port={close:async()=>{}};P.w={size:lbTs().slow?20:(nr?100:180),pause:nr?20:0,write:b=>nr?(ch.writeValueWithoutResponse?ch.writeValueWithoutResponse(b):ch.writeValue(b)):(ch.writeValueWithResponse?ch.writeValueWithResponse(b):ch.writeValue(b)),abort:async()=>{},releaseLock(){}}}
- else{try{port=await lbPort(!only);if(!port)return fail('Connect the label printer on the Labels page once, then labels print by themselves.')}catch(e){return fail('No printer picked. Tap Connect label printer and pick the Jadens.')}
- P.msg='Connecting to the printer…';render();
+ else{try{port=await lbPort(!only);if(!port)return fail('The label printer isn’t connected. Tap Connect label printer, then Print now.')}catch(e){return fail('No printer picked. Tap Connect label printer and pick the Jadens.')}
+ P.msg='Connecting to the printer…';lbRender();
  try{if(!port.writable)await lbTimeout(port.open({baudRate:9600}),8000)}catch(e){return fail('The printer is busy or connected somewhere else. Close any other Backstage tabs, turn the printer off and on, then tap Print again.')}}
  try{if(!ble)P.w=port.writable.getWriter();
   const enc=s=>new TextEncoder().encode(s);
   /* if the last job stalled mid-label, finish that half-sent image with blank bytes first, so the printer listens again */
   if(lbSt().lpDirty){await lbWrite(new Uint8Array(58*254).fill(lbTs().inv?0:255));await lbWrite(enc('\r\nCLS\r\n'));lbSt().lpDirty=false;await lbSleep(400)}
   await lbWrite(enc(lbTsplHead()));
-  for(let k=0;k<n;k++){P.msg=test?'Sending the test label…':`Printing ${k+1} of ${n}…`;render();
+  for(let k=0;k<n;k++){P.msg=test?'Sending the test label…':`Printing ${k+1} of ${n}…`;lbRender();
    lbSt().lpDirty=true;await lbWrite(lbTsplOne(all[k],test));lbSt().lpDirty=false;
    if(!test){const q=lbQ(),i=q.findIndex(x=>x.id===all[k].id);if(i>=0){q.splice(i,1);lbSet('hd.printq',q)}}
    done++;await lbSleep(1000)}
   try{P.w.releaseLock()}catch(e){}P.w=null;await lbTimeout(port.close(),4000).catch(()=>{});
-  P.msg=test?'Test label sent.':`Printed ${done} label${done===1?'':'s'}.`;P.busy=false;if(!test)lbSt().printed=false;render();return {done,n}}
+  P.msg=test?'Test label sent.':`Printed ${done} label${done===1?'':'s'}.`;P.busy=false;if(!test)lbSt().printed=false;lbRender();return {done,n}}
  catch(e){const left=n-done;return fail(/stalled/.test(String(e&&e.message))?`The printer isn’t answering.${done?` ${done} printed;`:''} ${left} label${left===1?' is':'s are'} still in the queue. Turn the printer off and on, then tap Print. Still stuck? ${lbBle()?'Tap Connect label printer and pick it again.':'In the Mac’s Bluetooth settings, forget JD-268BT_F8FC, add it again, then tap Connect label printer and pick it.'}`:'Couldn’t reach the printer: '+String(e&&e.message||e)+'. Turn it off and on, then tap Print again.')}}
 addEventListener('pagehide',()=>{lbClosePort()});
 /* iPad: Bluefy drops the Bluetooth link when the iPad locks or the app goes to the background. Reconnect quietly to the printer already picked. */
@@ -1727,9 +1727,18 @@ document.addEventListener('visibilitychange',()=>{const P=lbLp();if(document.vis
 if(lbBle()&&navigator.bluetooth.getDevices)navigator.bluetooth.getDevices().then(D=>{const P=lbLp(),d=(D||[]).find(x=>/^JD|Jadens/i.test(x.name||''));if(d&&!P.dev){P.dev=d;P.port=d;d.addEventListener('gattserverdisconnected',()=>{P.ch=null})}}).catch(()=>{});
 /* Add records: print the labels for what was just saved, by themselves (Adam, Dec 26: "when I hit complete I want the label to print automatically").
    Only those labels, each once. If the printer isn't ready, they stay in the queue and the save is never undone. */
-function lbReady(){const P=lbLp();if(!lbCanDirect())return false;return lbBle()?!!P.dev:true}
+function lbReady(){const P=lbLp();if(!lbCanDirect())return false;return lbBle()?!!P.dev:!!P.port}
+function lbRender(){if(S.tab==='labels')render();else lbBarSync()}
+if(lbSerial())navigator.serial.getPorts().then(ps=>{const P=lbLp();if(ps.length&&!P.port){P.port=ps[ps.length-1];lbBarSync()}}).catch(()=>{});
+/* printer bar on Add records: is the printer connected, what's waiting, and why */
+function lbBar(){const P=lbLp(),q=lbQ().length,can=lbCanDirect(),ok=lbReady();
+ const line=!can?'This browser can’t print labels by itself. On the iPad, open Backstage in Bluefy.':P.busy?(P.msg||'Printing…'):ok?(lbBle()&&P.dev&&!P.dev.gatt.connected?'Label printer picked. It reconnects when labels print.':'Label printer connected. Labels print when you tap Complete.'):'Label printer not connected. Labels will wait in the print queue.';
+ const note=S.lbnote&&q?`<span style="display:block;margin-top:4px">${S.lbnote}</span>`:'';
+ return `<div id="lpbar" class="box ${(!can||ok||P.busy)&&!(S.lbnote&&q)?'lbok':'lberr'}" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:${(!can||ok||P.busy)&&!(S.lbnote&&q)?'var(--okbg)':'#FBE9E7'};color:#111"><span style="flex:1;min-width:200px"><b>${esc(line)}</b>${q?`<span style="display:block;margin-top:2px">${nf(q)} label${q===1?'':'s'} waiting in the print queue.</span>`:''}${note}</span>${can&&!ok&&!P.busy?'<button class="btn p" data-a="lpconnect">Connect label printer</button>':''}${can&&q&&!P.busy?'<button class="btn" data-a="lbprintnow">Print now</button>':''}</div>`}
+function lbBarSync(){const e=document.getElementById('lpbar');if(e)e.outerHTML=lbBar()}
 async function lbAutoPrint(ids){const P=lbLp(),D=P.autod||(P.autod={});ids=(ids||[]).filter(i=>i&&!D[i]);if(!ids.length)return null;
- if(!lbReady())return {done:0,n:ids.length,err:lbCanDirect()?'Connect the label printer on the Labels page once, then labels print by themselves.':''};
+ if(lbSerial()&&!P.port)try{const ps=await navigator.serial.getPorts();if(ps.length)P.port=ps[ps.length-1]}catch(e){}
+ if(!lbReady())return {done:0,n:ids.length,err:lbCanDirect()?'The label printer isn’t connected. Tap Connect label printer, then Print now.':''};
  for(let w=0;P.busy&&w<60;w++)await lbSleep(500);
  const items=lbQ().filter(x=>ids.includes(x.id));if(!items.length)return null;ids.forEach(i=>D[i]=1);
  const r=await lbDirect(false,items);return r}
@@ -1778,11 +1787,12 @@ A.lbdone=()=>{lbSet('hd.printq',[]);lbSt().printed=false;render();toast('<b>Queu
 A.lbmode=()=>{const L=lbSt();L.startMode=!L.startMode;render()};
 A.lbstart=b=>{lbSet('hd.printstart',+b.dataset.v);const L=lbSt();L.startMode=false;L.printed=false;render();toast(`Next print starts on sticker ${+b.dataset.v+1}.`)};
 A.lpslow=()=>{const t=lbTs();t.slow=t.slow?0:1;lbSet('hd.tspl',t);render()};
-A.lpconnect=async b=>{const P=lbLp();if(lbBle()){P.err='';P.info='';try{await lbBleConnect(b&&b.dataset&&b.dataset.all==='1');P.msg='Printer connected. Tap Print test label.'}catch(e){P.port=null;P.err=/cancel|chosen|selected/i.test(String(e&&e.message))?'No printer picked. Turn the printer on, tap Connect label printer, and pick JD-268BT.':'Couldn’t connect: '+String(e&&e.message||e)+'.'}render();return}try{P.port=null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});P.err='';P.msg='Printer picked. Tap Print to send labels to it.'}catch(e){P.err='No printer picked. Connect the Jadens in the Mac’s Bluetooth settings first, then try again.'}render()};
+A.lpconnect=async b=>{const P=lbLp();if(lbBle()){P.err='';P.info='';try{await lbBleConnect(b&&b.dataset&&b.dataset.all==='1');P.msg='Printer connected. Tap Print test label.'}catch(e){P.port=null;P.err=/cancel|chosen|selected/i.test(String(e&&e.message))?'No printer picked. Turn the printer on, tap Connect label printer, and pick JD-268BT.':'Couldn’t connect: '+String(e&&e.message||e)+'.'}lbRender();return}try{P.port=null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});P.err='';P.msg='Printer picked. Tap Print to send labels to it.'}catch(e){P.err='No printer picked. Connect the Jadens in the Mac’s Bluetooth settings first, then try again.'}lbRender()};
 A.lptest=async()=>{await lbDirect(true)};
 A.lpinv=()=>{const t=lbTs();t.inv=t.inv?0:1;lbSet('hd.tspl',t);render()};
 A.lpgap=b=>{const t=lbTs();t.gap=Math.max(0,Math.min(10,t.gap+(+b.dataset.d)));lbSet('hd.tspl',t);render()};
 A.lpdark=b=>{const t=lbTs();t.dark=Math.max(1,Math.min(15,t.dark+(+b.dataset.d)));lbSet('hd.tspl',t);render()};
+A.lbprintnow=async()=>{const r=await lbDirect(false);if(r&&r.done&&r.done===r.n)S.lbnote='';else if(r&&r.err)S.lbnote=esc(r.err);lbRender()};
 A.lbprint=async b=>{if(lbCanDirect()){await lbDirect(false);return}b.disabled=true;b.textContent='Making the PDF…';const ok=await lbOut(false);if(ok!==false)lbSt().printed=true;render()};
 A.lbtest=async()=>{lbSt().calOpen=true;await lbOut(true);render()};
 A.lbcal=b=>{const c=lbCal(),k=b.dataset.k;c[k]=Math.round((c[k]+(+b.dataset.d))*100)/100;if(k==='s')c.s=Math.max(60,Math.min(120,Math.round(c.s)));lbSet('hd.pcal3',c);lbSt().calOpen=true;render()};
@@ -2036,7 +2046,7 @@ const R_CONDS=['M','NM','VG+','VG','G+','G','F','P'];
 const arCode=pre=>{const k='hd.v2.codes',m=JSON.parse(localStorage.getItem(k)||'{}');m[pre]=(m[pre]||0)+1;localStorage.setItem(k,JSON.stringify(m));return pre+'-'+String(m[pre]).padStart(4,'0')};
 const opts=(L,v,ph)=>(ph?`<option value="">${ph}</option>`:'')+L.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
 function arPage(){const f=S.arf||(S.arf={type:'Used',fmt:'Vinyl',print:true,listed:{}}),t=f.type;
- return header('Add inventory','Saved to the Ops Log. New records and CDs also go into Square.','',['arcancel'])+
+ return header('Add inventory','Saved to the Ops Log. New records and CDs also go into Square.','',['arcancel'])+lbBar()+
  `<div class="chips" role="group" aria-label="What kind" style="margin-bottom:14px">${['New','CD'].map(x=>`<button class="chip" data-a="arset" data-k="type" data-v="${x}" aria-pressed="${t===x}">${x==='CD'?'CD':x}</button>`).join('')}</div>
  <div class="split"><section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px">
  <label class="f">Artist<input id="aa" value="${esc(f.artist||'')}" autocomplete="off"></label><label class="f">Album<input id="ab" value="${esc(f.album||'')}" autocomplete="off"></label>
@@ -2068,7 +2078,7 @@ A.arsave=async b=>{arKeep();const f=S.arf,t=f.type,price=parseFloat(f.price);
  try{const j=await arSend(d);if(tv&&j.code)d.code=j.code;
   const sq=j.square,qid=d.printLabel?lbAddId({code:d.code||'',artist:d.artist,title:d.album,genre:d.genre,price,notes:d.notes}):'';S.arlast=`${d.artist}, ${d.album} · ${money(price)}${d.code?' · '+d.code:''}`;
   Object.assign(f,{artist:'',album:'',price:'',notes:'',barcode:'',cond:null,listed:{}});render();scrollTo(0,0);document.getElementById('aa').focus();
-  const sqBad=sq&&sq.ok===false,pr=(qid&&!sqBad)?await lbAutoPrint([qid]):null;
+  const sqBad=sq&&sq.ok===false,pr=(qid&&!sqBad)?await lbAutoPrint([qid]):null;if(pr)S.lbnote=pr.done===pr.n?'':esc(pr.err||'The printer didn’t take it.');lbBarSync();
   toast(`<b>Added${tv?' to the Trove':''}.</b>${d.printLabel?(pr?lbAutoMsg(pr):' Label is in the print queue.'):''}${sqBad?' Square didn’t update: '+esc(String(sq.note||'').slice(0,80))+'. Tell Adam.':''}`);if(tv)loadTrove()}
  catch(e){b.disabled=false;b.textContent='Add to inventory';toast(esc(/Missing/.test(e.message)?e.message:'Couldn’t save. Check the wifi and try again.'))}};
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ap'){const b=document.getElementById('arTv');if(b)b.hidden=!(parseFloat(e.target.value)>=40)}});
@@ -2083,7 +2093,7 @@ function ubCamIn(img){return img?`<img src="${img}" alt="Your photo of the cover
 const ubTv=(f,p)=>(f.kind||'Used')==='Used'&&f.fmt!=='CD'&&p>=40,ubTvR=r=>(r.kind||'Used')==='Used'&&r.fmt!=='CD'&&r.price>=40;
 function ubPage(){const f=S.ubf||(S.ubf={form:{},bank:[],fmt:'Vinyl',cond:'',kind:'Used'}),m=f.form,nw=f.kind==='New';
  const sw=f.drop?'':`<div class="ubsw"><div class="chips" role="group" aria-label="New or used">${['New','Used'].map(x=>`<button class="chip" data-a="ubkind" data-v="${x}" aria-pressed="${(f.kind||'Used')===x}">${x}</button>`).join('')}</div></div>`;
- return header('Add records',f.drop?`Logging ${esc(f.dropName)}’s drop-off · ${nf(dpLogged()[f.drop]||0)} so far`:'Scan it or snap the cover. Tap Add. Tap Complete when you’re done.','',['ubcancel'])+sw+
+ return header('Add records',f.drop?`Logging ${esc(f.dropName)}’s drop-off · ${nf(dpLogged()[f.drop]||0)} so far`:'Scan it or snap the cover. Tap Add. Tap Complete when you’re done.','',['ubcancel'])+lbBar()+sw+
  `<section class="card ubform"><div class="ubtopr"><label class="ubcam ${m.img?'has':''}" id="ubcam">${ubCamIn(m.img)}<input type="file" accept="image/*" capture="environment" id="ubfile" style="position:absolute;width:1px;height:1px;opacity:0"></label><label class="ubscan">${ic('barcode',32,2)}<span class="ubsc"><input id="ubbc" inputmode="numeric" placeholder="Scan barcode" aria-label="Barcode" autocomplete="off"><small>${S.ubf&&S.ubf.mode==='scan'?'Scan now…':'Tap, then scan. It fills the form.'}</small></span></label></div>
  <p class="ubor"><span>or type it</span><button class="ubclr" data-a="ubclear">Clear</button></p>
  <div class="ubfs"><div class="ubrow"><input id="uba" value="${esc(m.artist||'')}" placeholder="Artist" aria-label="Artist" autocomplete="off"><input id="ubb" value="${esc(m.album||'')}" placeholder="Album" aria-label="Album" autocomplete="off"><select id="ubg" aria-label="Genre">${opts(R_GENRES,m.genre,'Genre')}</select><input id="ubp" inputmode="decimal" value="${esc(m.price||'')}" placeholder="Price $" aria-label="Price" autocomplete="off">${nw?'':`<select id="ubl" class="ubshelf" aria-label="Trove shelf" ${ubTv(f,ubPr(m))?'':'hidden'}>${opts(TROVE_SECTIONS,m.loc||(ubTv(f,ubPr(m))?'Backfill cubbie':''),'Trove shelf…')}</select>`}<button class="btn p ubadd" data-a="ubadd">Add</button></div><p class="ubrd" id="ubrd"></p></div></section>
@@ -2159,7 +2169,8 @@ A.ubdone=async b=>{const f=S.ubf;if(f.saving)return;const R=f.bank.slice().rever
  f.saving=0;if(R.some(r=>ubTvR(r)))loadTrove();render();
  const head=n===R.length?`<b>${nf(n)} added.</b>`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`;
  toast(head+(n?(lbReady()&&pq.length?' Printing labels…':' Labels are in the print queue.'):''));
- if(n&&pq.length){const pr=await lbAutoPrint(pq);if(pr)toast(head+lbAutoMsg(pr)+(pq.length<n?' Some labels wait in the queue because Square didn’t update.':''))}};
+ if(n&&pq.length){const pr=await lbAutoPrint(pq);if(pr){S.lbnote=pr.done===pr.n?'':esc(pr.err||'The printer didn’t take them.');toast(head+lbAutoMsg(pr)+(pq.length<n?' Some labels wait in the queue because Square didn’t update.':''))}}
+ else if(n&&!pq.length)S.lbnote='Square didn’t update, so these labels wait in the queue.';lbBarSync()};
 
 
 /* ---- Merch & Other: same bank pattern as Used Records, for merch, snacks and anything that isn't a record. Square: Merch -> Merch, Snack -> Food & Snacks, Other -> Merch (same as the older Add stock flow). ---- */
