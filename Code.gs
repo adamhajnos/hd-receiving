@@ -74,7 +74,8 @@ function doPost(e) {
     else if (req.action === 'dropupdate') out = { ok: true, drop: dropUpdate_(req, who) };
     else if (req.action === 'coverset') out = { ok: true, saved: coverSet_(req.entries) };
     else if (req.action === 'registerlog') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, counts: registerLog_() }; }
-    else if (req.action === 'supplystate') out = { ok: true, state: supplyState_(), last: supplyLast_() };
+    else if (req.action === 'supplystate') out = { ok: true, state: supplyState_(), last: supplyLast_(), mail: !!supplyTo_() };
+    else if (req.action === 'supplyout') out = supplyOut_(req, who);
     else if (req.action === 'pickupstate') { var pw = {}; (req.sups || []).slice(0, 40).forEach(function (n) { var w = pickupWho_(clean_(n)); pw[n] = { rule: w.rule, supplier: w.supplier }; }); out = { ok: true, last: pickupLast_(), who: pw }; }
     else if (req.action === 'pickupmail') out = pickupMail_(req, who);
     else if (req.action === 'beerstate') { var bs = null; try { boRequire_(who); bs = beerOrderState_(); } catch (e) { bs = { can: false }; } out = { ok: true, state: bs }; }
@@ -1738,9 +1739,53 @@ function supplyState_() {
     var name = clean_(d.item);
     if (!name) return;
     if (d.cancelled) delete state[name];
-    else if (d.request) state[name] = { need: d.need || [], ts: new Date(r[0]).toISOString() };
+    else if (d.request) {
+      // "We're out" stays on until the supply comes in, even if someone also requests it later
+      var was = state[name] || {}, st = { need: d.need || [], ts: new Date(r[0]).toISOString(), who: String(r[2] || '') };
+      if (d.out || was.out) st.out = true;
+      if (d.mailed || was.mailed) st.mailed = d.mailed || was.mailed;
+      if (was.out && !d.out) { st.ts = was.ts; st.who = was.who; }
+      state[name] = st;
+    }
   });
   return state;
+}
+
+/** Where supply emails go: Script Property SUPPLY_TO (the store inbox, which Bell reads), else OVERDUE_TO, else SHOP_EMAIL. */
+function supplyTo_() {
+  var props = PropertiesService.getScriptProperties();
+  return props.getProperty('SUPPLY_TO') || props.getProperty('OVERDUE_TO') || props.getProperty('SHOP_EMAIL') || '';
+}
+
+/**
+ * "We're out" on Backstage's Inventory page: emails Bell right away. req: {item}.
+ * One email per supply every 24 hours, checked here under the lock, so a double tap or two iPads send one.
+ * The Log line is written first and marked mailed after the send, so if the email fails the supply still goes in the evening email.
+ */
+function supplyOut_(req, who) {
+  var key = function (x) { return clean_(x).toLowerCase().replace(/\s+/g, ' '); };
+  var item = clean_(req.item).replace(/\s+/g, ' ').slice(0, 60);
+  if (!item) throw new Error('Which supply is out?');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var state = supplyState_(), hit = Object.keys(state).filter(function (n) { return key(n) === key(item); })[0], prev = hit ? state[hit] : null;
+    if (hit) item = hit;
+    if (prev && prev.mailed && Date.now() - new Date(prev.mailed).getTime() < 864e5) return { ok: true, already: true, mailed: true, ts: prev.mailed, who: prev.who };
+    var ss = ss_(), tz = ss.getSpreadsheetTimeZone(), now = new Date(), ts = now.toISOString(), sh = sheet_(ss, 'Log'), row = sh.getLastRow() + 1;
+    var data = { item: item, request: true, out: true };
+    sh.getRange(row, 1, 1, 6).setValues([[now, Utilities.formatDate(now, tz, 'yyyy-MM-dd'), who, 'supplies', 'Out of ' + item, JSON.stringify(data)]]);
+    var fmt = function (d) { return Utilities.formatDate(new Date(d), tz, 'EEE MMM d, h:mm a'); };
+    try {
+      var to = supplyTo_(); if (!to) throw new Error('No address');
+      MailApp.sendEmail(to, 'Out of ' + item + ' at Hunky Dory ' + myShop_(), 'Hi Bell,\n\nWe\'re out of ' + item + '.\n\n' +
+        'Sent by ' + who + ' from Backstage, ' + fmt(now) + '.\n' +
+        (prev ? (prev.out ? 'First reported out ' : 'First requested ') + fmt(prev.ts) + (prev.who ? ' by ' + prev.who : '') + '.\n' : '') +
+        '\nWhen it comes in, tap It\'s here next to it on the Inventory page in Backstage.', { name: 'HD Backstage' });
+    } catch (e) { return { ok: true, mailed: false, ts: ts, who: who }; }
+    data.mailed = ts;
+    try { sh.getRange(row, 5, 1, 2).setValues([['Out of ' + item + '. Emailed Bell.', JSON.stringify(data)]]); } catch (e) { /* the email went; at worst the evening email lists it too */ }
+    return { ok: true, mailed: true, ts: ts, who: who };
+  } finally { lock.releaseLock(); }
 }
 
 /** Last restock request time per supply (kept after it is marked restocked), so the iPad can grey out Request for 7 days. */
@@ -2463,11 +2508,11 @@ function installOverdueTrigger() {
 /**
  * End-of-day supplies email. Reads today's "supplies" lines from the Log (restock requests and low-count alerts),
  * keeps the latest state per item (a cancelled request drops off), and sends ONE email only if something is open.
+ * Supplies that already got their own "We're out" email today (supplyOut_) are not listed again as new.
  * Recipients: Script Property SUPPLY_TO (comma separated), else OVERDUE_TO, else SHOP_EMAIL.
  */
 function sendSupplyDigest() {
-  var props = PropertiesService.getScriptProperties();
-  var to = props.getProperty('SUPPLY_TO') || props.getProperty('OVERDUE_TO') || props.getProperty('SHOP_EMAIL') || '';
+  var to = supplyTo_();
   if (!to) return;
   var ss = ss_(), tz = ss.getSpreadsheetTimeZone();
   var today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
@@ -2485,14 +2530,17 @@ function sendSupplyDigest() {
     if (!name) return;
     if (order.indexOf(name) < 0) order.push(name);
     if (d.cancelled) { items[name] = null; return; }
-    items[name] = d.request
+    if (d.mailed || (items[name] && items[name].mailed)) { items[name] = { mailed: true }; return; } // Bell already got its own email today
+    items[name] = d.out ? 'we are out' : d.request
       ? 'restock requested' + (d.need && d.need.length ? ' (' + d.need.join(', ') + ')' : '')
       : (d.low ? 'running low' : 'running low (' + d.count + ' left, reorder at ' + d.reorderAt + ')');
   });
-  var lines = order.filter(function (n) { return items[n]; }).map(function (n) { return '- ' + n + ': ' + items[n]; });
+  var told = order.filter(function (n) { return items[n] && items[n].mailed; });
+  var lines = order.filter(function (n) { return items[n] && !items[n].mailed; }).map(function (n) { return '- ' + n + ': ' + items[n]; });
   if (!lines.length) return;
   var body = 'Supplies flagged at Hunky Dory Raleigh today:\n\n' + lines.join('\n') +
-    '\n\nThe full list is under Supplies in HD Backstage (To reorder tab).';
+    (told.length ? '\n\nAlready emailed to you today: ' + told.join(', ') + '.' : '') +
+    '\n\nThe full list is on the Inventory page in HD Backstage, under Office supplies.';
   MailApp.sendEmail(to, 'Hunky Dory Raleigh: supplies to reorder (' + lines.length + ')', body, { name: 'Hunky Dory Records' });
 }
 
