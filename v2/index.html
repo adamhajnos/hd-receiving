@@ -2553,7 +2553,10 @@ A.dgpick=b=>{const D=dgS(),r=(D.res||[])[+b.dataset.i];if(!r)return;ubGrab();con
 /* ---- 11. Reorder beer (Bell): one short list of beers we already buy, plus and minus, one Send that emails each rep their part. ---- */
 document.head.insertAdjacentHTML('beforeend',`<style>
 .rob{display:flex;flex-direction:column;gap:14px}
-.rog h2{font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:14px 16px 6px}
+.rog h2{margin:0}.roh{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:12px 16px;border:0;background:none;font:inherit;text-align:left;cursor:pointer;color:var(--mut)}
+.roh .t{font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.roh .c{font-size:14px;font-weight:600}.roh .pk{margin-left:auto;padding:3px 10px;border-radius:20px;background:var(--or);color:#141414;font-size:13px;font-weight:800}
+.roh .chev{width:0;height:0;border-left:7px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}.roh[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.roh:focus-visible{outline:2px solid #141414;outline-offset:-2px}
 .ror{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}.ror.on{background:var(--orbg)}
 .ror b{font-size:17px}.ror .s{display:block;font-size:14px;color:var(--mut)}.ror .h{display:block;font-size:13px;color:var(--ok);font-weight:700}
 .roq{display:flex;align-items:center;gap:8px}.roq button{width:44px;height:44px;border-radius:12px;border:1.5px solid #141414;background:#fff;font-size:22px;font-weight:700;padding:0;cursor:pointer}.roq button:disabled{opacity:.3}.roq b{min-width:22px;text-align:center;font-size:19px}
@@ -2597,6 +2600,12 @@ function roSuggest(items){const d=new Date(),wk=new Date(d.getFullYear(),d.getMo
  if(!anyHazy){const C=items.filter(i=>i.group==='hazy'&&i.sup&&i.off&&!i.onTap);
   /* a rep whose minimum this keg meets alone comes first, so one hazy keg never strands an order under a minimum */
   const fits=i=>{const m=roRep(i.sup).minimum;return !m||(i.price||0)>=m};const h=C.find(fits)||C[0];if(h)S.roq[h.id]=1}}
+/* twirl a category open or shut (Adam, Dec 26). Always on tap and Added start open; the choice is kept on this device. */
+function roFoldMap(){if(!S.rofold){try{S.rofold=JSON.parse(localStorage.getItem('hdRoFold')||'{}')||{}}catch(e){S.rofold={}}}return S.rofold}
+const roOpen=k=>{const f=roFoldMap();return k in f?!f[k]:(k==='reg'||k==='added')};
+function roHead(k,t,L){const pk=L?L.reduce((a,i)=>a+((S.roq||{})[i.id]||0),0):0,open=roOpen(k);
+ return `<h2><button class="roh" data-a="rofold" data-k="${k}" aria-expanded="${open}"><span class="chev" aria-hidden="true"></span><span class="t">${t}</span>${L?`<span class="c">${nf(L.length)}</span>`:''}${pk?`<span class="pk">${nf(pk)} picked</span>`:''}</button></h2>`}
+A.rofold=b=>{const k=b.dataset.k,f=roFoldMap();f[k]=roOpen(k);try{localStorage.setItem('hdRoFold',JSON.stringify(f))}catch(e){}render()};
 function roRow(i){const q=(S.roq||{})[i.id]||0;
  const note=i.onTap?'On tap now':i.deck?nf(i.deck)+' on deck or coming':'';const miss=!i.off&&S.bo&&(S.bo.lists||[]).some(l=>roSame(l.supplier,i.sup));
  return `<div class="ror ${q?'on':''}"><span><b>${esc(i.beer)}</b><span class="s">${[i.brew,i.size,i.price?boMoney(i.price):'',i.sup?'from '+i.sup:'no rep on file'].filter(Boolean).map(esc).join(' · ')}</span>${note?`<span class="h">${esc(note)}</span>`:''}${miss?'<span class="s">Not on this week’s list from '+esc(i.sup)+'</span>':''}</span>
@@ -2608,16 +2617,16 @@ function roPage(){const ready=S.raw&&(S.bo||S.boerr);
  if(!boCan())return h+'<p class="empty card">Only Bell and managers order beer.</p>';
  if(!ready)return h+'<section class="card"><p class="empty">Loading the beers we buy…</p></section>';
  const items=roItems();roSuggest(items);
- const grp=(g,t)=>{const L=items.filter(i=>i.group===g);return L.length?`<section class="card rog"><h2>${t}</h2>${L.map(roRow).join('')}</section>`:''};
+ const grp=(g,t)=>{const L=items.filter(i=>i.group===g);return L.length?`<section class="card rog">${roHead(g,t,L)}${roOpen(g)?L.map(roRow).join(''):''}</section>`:''};
  const past=items.filter(i=>i.group==='past'),more=S.romore?past:past.filter(i=>(S.roq||{})[i.id]).concat(past.filter(i=>!(S.roq||{})[i.id]).slice(0,6));
  const Q=String(S.rofind||'').trim().toLowerCase();
  const found=Q.length<2?[]:((S.bo&&S.bo.lists)||[]).flatMap(l=>l.kegs.map(k=>({l,k}))).filter(x=>(x.k.beer+' '+x.k.brewery+' '+x.k.style).toLowerCase().includes(Q)).slice(0,12);
  const O=roOrders(items);
  return h+`<div class="rob">${grp('reg','Always on tap')}${grp('hazy','Hazy IPA')}${grp('added','Added')}
- <section class="card rog"><h2>Bought before</h2>${more.map(roRow).join('')||'<p class="empty">No past kegs yet.</p>'}${past.length>more.length?`<div class="ror"><button class="lnk" data-a="romore">Show all ${nf(past.length)}</button></div>`:''}</section>
- <section class="card rog"><h2>Add another beer</h2><div style="padding:0 16px 12px"><input class="rofind" id="rofind" placeholder="Search this week’s rep lists (${nf(((S.bo&&S.bo.lists)||[]).reduce((a,l)=>a+l.kegs.length,0))} kegs)" value="${esc(S.rofind||'')}" autocomplete="off"></div>
+ <section class="card rog">${roHead('past','Bought before',past)}${roOpen('past')?(more.map(roRow).join('')||'<p class="empty">No past kegs yet.</p>')+(past.length>more.length?`<div class="ror"><button class="lnk" data-a="romore">Show all ${nf(past.length)}</button></div>`:''):''}</section>
+ <section class="card rog">${roHead('find','Add another beer')}${roOpen('find')?`<div style="padding:0 16px 12px"><input class="rofind" id="rofind" placeholder="Search this week’s rep lists (${nf(((S.bo&&S.bo.lists)||[]).reduce((a,l)=>a+l.kegs.length,0))} kegs)" value="${esc(S.rofind||'')}" autocomplete="off"></div>
  ${found.map(x=>`<div class="ror"><span><b>${esc(x.k.beer)}</b><span class="s">${[x.k.brewery,x.k.style,x.k.size,x.k.price?boMoney(x.k.price):'','from '+x.l.supplier].filter(Boolean).map(esc).join(' · ')}</span></span><button class="btn" data-a="roadd" data-s="${esc(x.l.supplier)}" data-i="${x.k.i}">Add</button></div>`).join('')}
- ${Q.length>=2&&!found.length?'<p class="empty" style="padding:0 16px 14px">Nothing on this week’s lists matches.</p>':''}</section>
+ ${Q.length>=2&&!found.length?'<p class="empty" style="padding:0 16px 14px">Nothing on this week’s lists matches.</p>':''}`:''}</section>
  ${O.length?`<div class="rosum"><div class="ls">${O.map(o=>`<span><b>${esc(o.name)}</b> <small>${nf(o.n)} keg${o.n===1?'':'s'}${o.tot?' · '+boMoney(o.tot):''}${o.sent?' · sent already':''}</small>${o.low?` <span class="w">under ${boMoney(o.minimum)} minimum</span>`:''}</span>`).join('')}</div>
   <button class="btn p" data-a="roreview">Send ${nf(O.length)} order${O.length===1?'':'s'}</button></div>`:'<p class="why" style="text-align:center">Tap + on a beer to start an order. Nothing is emailed until you tap Send.</p>'}</div>`}
 A.roqty=b=>{S.roq=S.roq||{};const id=b.dataset.id;S.roq[id]=Math.max(0,Math.min(4,(S.roq[id]||0)+(+b.dataset.v)));if(!S.roq[id])delete S.roq[id];render()};
