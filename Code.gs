@@ -363,10 +363,11 @@ function coverFind_(req) {
   (req.crops || []).slice(0, 2).forEach(function (c) { c = String(c || '').replace(/^data:image\/\w+;base64,/, ''); if (c && c.length < 1500000) look.push({ text: 'Close-up of a sticker or handwriting from the same photo:' }, { inline_data: { mime_type: 'image/jpeg', data: c } }); });
   var ask = 'This photo was taken in a record shop. It shows the front cover of a record (vinyl, CD or tape), often in a plastic bag. The cover probably has no artist or title printed on it, so work out which record it is from the artwork. ' +
     'First, read any shop price sticker or handwriting: shops write a short title or artist there next to the price. Read messy handwriting letter by letter and prefer readings that are real words, titles or artists. ' +
+    'The handwriting often runs over the printed date (like 1226), so separate the two. Two or three capital letters near the date or the price are usually the ARTIST INITIALS (like CY or MP): use them to choose between candidates, and list records by artists with those initials whose cover shows this picture. ST can also mean soundtrack. ' +
     'Then think of which album covers show this artwork: the subject, style, colours, era and who made the picture. ' +
     'Give up to 8 real, released records it could be, most likely first. Include ones you are unsure of; the covers are compared afterwards. Never invent a record. ' +
     'Reply with ONLY this JSON and nothing after it: {"sticker":[string],"candidates":[{"artist":string,"album":string}],"searches":[string]}. ' +
-    'sticker = up to 3 likely readings of the title or artist words on the sticker, best first, without prices, dates, codes, initials, or the vinyl colour; [] if there is no name. Use "Various" as the artist of a compilation. ' +
+    'sticker = up to 3 likely readings of the title or artist words on the sticker, best first, without prices, dates, codes, initials, condition (like MINT) or the vinyl colour; [] if there is no name. Use "Various" as the artist of a compilation. ' +
     'searches = up to 3 short record-database searches (artist or title words only, no descriptions) worth trying.';
   var a = coverGem_([{ text: ask }].concat(look), !!req.sharp);
   ms.look = Date.now() - t0;
