@@ -159,7 +159,11 @@
     if (a === 'troveedit' || a === 'trovemove' || a === 'trovedel') {
       var it = d.trove.filter(function (y) { return y.code === req.code; })[0]; if (!it) return { ok: true, edited: 0 };
       if (a === 'troveedit') { it.artist = req.artist; it.title = req.title; it.price = req.price; it.genre = req.genre; }
-      if (a === 'trovemove') it.location = req.location;
+      if (a === 'trovemove') { // same order rules as moveTrove_ in Code.gs
+        d.trove.splice(d.trove.indexOf(it), 1); it.location = req.location; var to = req.ref ? d.trove.findIndex(function (y) { return y.code === req.ref; }) : -1;
+        if (to >= 0) { if (req.after) to++; } else { d.trove.forEach(function (y, n) { if (y.location === req.location) to = n + 1; }); if (to < 0) to = d.trove.length; }
+        d.trove.splice(to, 0, it);
+      }
       if (a === 'trovedel') d.trove = d.trove.filter(function (y) { return y !== it; });
       save(); return { ok: true, edited: 1, moved: 1, removed: 1, square: 'training' };
     }

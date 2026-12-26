@@ -279,6 +279,17 @@ body.gate-on nav.rail a,body.gate-on nav.rail button,body.gate-on nav.tabs butto
 .dtb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.dtb .btn{min-height:56px;padding:0 20px;font-size:18px}.dtall{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px;color:var(--ok);border-top:1px solid var(--line)}.dtall b{font-size:20px;color:var(--ink)}
 .dtdn{border-top:1px solid var(--line);padding:6px 18px}.dtd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;color:var(--mut);font-size:16px}.dtch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.dtbd{color:var(--mut);font-size:15px;margin:0 0 10px}
 .invadd{padding:4px 0 14px}.invt svg{color:var(--or)}.nav svg{color:var(--or)}.tvnote{background:var(--orbg);border-radius:12px;padding:10px 14px;margin-bottom:10px}.tvnote b{display:block}.invtl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:18px}.invtv{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px}.invtv b{font-size:20px;display:block}.invtv span{color:var(--mut);font-size:16px}.iad{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}.iad b{display:block;font-size:18px}.iad span{color:var(--mut);font-size:15px}.iad strong{font-size:18px}.invt{min-height:120px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:10px 6px;text-align:center;line-height:1.15}.invt b{font-size:17px}
+/* Trove: press, hold and drag */
+.trdr{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.trdr .cov{pointer-events:none;-webkit-user-drag:none}.trdr.trhold{background:var(--orbg);transition:background .25s .15s}.trtip{margin:-4px 0 14px}
+.trdrag,.trdrag *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}.trdrag .tcpl .tclo{position:static}.trsrc{opacity:.3}.tclo.trhl{background:var(--or)}.tclo.trhl span{color:var(--ink)}
+.trghost,.trline,.trshelf{position:fixed;top:0;left:0}.trghost,.trline{pointer-events:none}
+.trline{height:6px;border-radius:3px;background:var(--or);z-index:41;display:none;box-shadow:0 0 0 2px #fff}
+.trghost{z-index:60;width:min(380px,calc(100vw - 16px));border-radius:14px;overflow:hidden;background:#fff;border:2px solid var(--ink);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.trg1{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;height:76px}.trghost .cov{width:76px;height:76px;border-radius:0;font-size:22px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-weight:800}.trghost .tct b{font-size:18px}.trg1>:only-child{grid-column:1/-1;padding:0 14px}
+.trg2{padding:7px 12px;background:var(--ink);color:#F6F6F5;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trghost.go .trg2{background:var(--or);color:var(--ink)}
+.trshelf{bottom:0;width:220px;z-index:55;background:#141414;color:#F6F6F5;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;display:flex;flex-direction:column;gap:3px}.trshelf p{font-size:13px;font-weight:700;color:#B5B5B1;padding:0 8px 2px}
+.trshelf div{flex:1 1 0;max-height:58px;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border-radius:9px;background:#2A2A2A;overflow:hidden}.trshelf b{font-size:15px;line-height:1.1}.trshelf span{color:#B5B5B1;font-size:14px}.trshelf .cur{box-shadow:inset 0 0 0 2px #5a5a5a}.trshelf .on{background:var(--or);color:var(--ink)}.trshelf .on span{color:var(--ink)}
+@media(max-width:900px){.trshelf{width:168px}.trshelf b{font-size:14px}}
 .trs{width:100%!important;margin:0 0 14px}.trr .tcp{font-size:18px}.tcpl .tclo{--tcst:0px}.trr{grid-template-columns:8px 92px minmax(0,1fr) auto!important}
 .ubform{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px}.ubcam{position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;border-radius:12px;background:var(--or);color:#fff;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.12);-webkit-tap-highlight-color:transparent}.ubcam:active{filter:brightness(.94)}.ubct{display:flex;flex-direction:column;gap:2px;align-items:flex-start}.ubct b{font-size:22px;font-weight:800;letter-spacing:-.01em}.ubct small{font-size:14px;opacity:.9;font-weight:500}.ubcam.has{justify-content:flex-start;padding:0 16px 0 0;min-height:64px;background:#fff;color:var(--or)}.ubtopr .ubcam.has{padding:0 18px 0 0}.ubcam.has img{width:64px;height:64px;object-fit:cover;flex:none}.ubcam.has .ubct b{font-size:18px}.ubcam.has .ubct small{color:var(--mut);opacity:1}
 .ubor{display:flex;align-items:center;gap:10px;margin:0;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.ubor:before{content:"";width:0}.ubor:after{content:"";flex:1;order:1;height:1px;background:var(--line)}.ubor span{order:0}.ubor .ubclr{order:2;border:0;background:none;color:var(--mut);font:600 12px inherit;text-decoration:underline;letter-spacing:0;text-transform:none;padding:4px 2px;cursor:pointer}
@@ -2494,10 +2505,10 @@ if(!NAV.some(n=>n[0]==='trove'))NAV.splice(NAV.findIndex(n=>n[0]==='records')+1,
 function trovePage(){const L=tcList(),q=(S.trq||'').toLowerCase().trim(),V=q?L.filter(i=>(i.artist+' '+i.title+' '+(i.where||'')+' '+(i.genre||'')+' '+i.code).toLowerCase().includes(q)):L;
  const right=`<button class="btn p" data-a="tcgo" data-sa="1">${ic('find',18)}Scan the Trove</button>`;
  let last=null,cnt={};V.forEach(i=>{const w=i.where||'No location';cnt[w]=(cnt[w]||0)+1});
- const rows=V.map(i=>{const w=i.where||'No location',hd=w!==last?`<div class="tclo"><b>${esc(w)}</b><span>${nf(cnt[w])} record${cnt[w]===1?'':'s'}</span></div>`:'';last=w;
-  return hd+`<div class="tcr trr" role="button" tabindex="0" data-a="item" data-id="${esc(i.id)}"><span></span>${i.cover?`<img class="cov img" alt="" loading="lazy" src="${esc(i.cover)}" onerror="this.style.visibility='hidden'">`:`<span class="cov" aria-hidden="true" style="background:#E9D9B8">${esc(i.artist.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}<span class="tct"><b>${esc(i.title)}</b><i>${esc(i.artist)}${i.genre?' · '+esc(i.genre):''}</i></span><em><strong class="tcp">${i.price!=null?money(i.price):''}</strong>${i.listed&&/^(no|n)$/i.test(String(i.listed))?'<small>not listed</small>':''}</em></div>`}).join('');
+ const rows=V.map(i=>{const w=i.where||'No location',hd=w!==last?`<div class="tclo" data-w="${esc(i.where||'')}"><b>${esc(w)}</b><span>${nf(cnt[w])} record${cnt[w]===1?'':'s'}</span></div>`:'';last=w;
+  return hd+`<div class="tcr trr${trCan(i)?' trdr':''}" role="button" tabindex="0" data-a="item" data-id="${esc(i.id)}"><span></span>${i.cover?`<img class="cov img" alt="" loading="lazy" src="${esc(i.cover)}" onerror="this.style.visibility='hidden'">`:`<span class="cov" aria-hidden="true" style="background:#E9D9B8">${esc(i.artist.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}<span class="tct"><b>${esc(i.title)}</b><i>${esc(i.artist)}${i.genre?' · '+esc(i.genre):''}</i></span><em><strong class="tcp">${i.price!=null?money(i.price):''}</strong>${i.listed&&/^(no|n)$/i.test(String(i.listed))?'<small>not listed</small>':''}</em></div>`}).join('');
  return header('Trove',`${nf(L.length)} collectible records${q?` · ${nf(V.length)} match`:''}`,right)+
- `<label class="f trs"><span class="search">${ic('find',22)}<input id="trq" value="${esc(S.trq||'')}" placeholder="Artist, album, shelf or barcode" autocomplete="off"></span></label>
+ `<label class="f trs"><span class="search">${ic('find',22)}<input id="trq" value="${esc(S.trq||'')}" placeholder="Artist, album, shelf or barcode" autocomplete="off"></span></label>${mgr()&&V.length?`<p class="why trtip">Press and hold a record, then drag it to its new spot.${q?' While searching, it goes to the end of the shelf you drop it on.':''}</p>`:''}
  <section class="card tcl tcpl">${L.length?(rows||'<p class="empty">Nothing matches.</p>'):`<p class="empty">${S.troveLive?'No Trove records.':'Loading the Trove…'}</p>`}</section>`}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='trq'){S.trq=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('trq');if(i){i.focus();i.setSelectionRange(p,p)}}});
 /* standalone scan: own progress, never touches the checklist */
@@ -2505,6 +2516,97 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='trq'){S.trq=e.
 {const _g=A.tcgo;A.tcgo=b=>{S.tcsa=!!(b&&b.dataset&&b.dataset.sa==='1');return _g(b)}}
 {const _b=A.tcback;A.tcback=()=>{if(S.tcsa){S.tab='trove';render();scrollTo(0,0);return}return _b()}}
 {const _f=A.tcfin;A.tcfin=b=>{if(S.tcsa){const st=tcGet(),miss=tcList().filter(i=>!st.f?.[i.code]);if(miss.length&&!b.dataset.sure){modal(`<h2>${nf(miss.length)} not checked</h2><p>Finish anyway?</p><div class="x"><button class="btn" data-a="close">Keep scanning</button><button class="btn p" data-a="tcfin" data-sure="1">Finish</button></div>`);return}close();localStorage.removeItem(tcKey());S.tcmsg=null;S.tcsa=false;S.tab='trove';render();scrollTo(0,0);toast(miss.length?nf(miss.length)+' not checked.':'<b>Every record checked.</b>');return}return _f(b)}}
+/* ---- 13b. Trove: press, hold and drag a record to a new spot (managers, same as Move). Dec 26.
+   Moves show at once and save one at a time, in order, with trovemove (code, location, ref, after): the Trove tab's row order is the shelf order.
+   TM.base is the list before the first unconfirmed move, TM.log the moves on top of it: a failed save goes back to exactly that.
+   A Trove refresh waits for moves being saved; one that overlaps a move may or may not include it, so it's thrown away and fetched again. ---- */
+const TM={log:[],base:[],view:null,run:null,n:0,loads:[],stale:0};let TD=null,TH=null,TQUIET=0,TRU=null,TLASTT=0;
+const trCan=t=>!!(t&&t.live&&t.code&&mgr());
+/* one move on a list: same rules as moveTrove_ in Code.gs */
+function trPut(L,o){const i=L.findIndex(t=>t.code===o.code);if(i<0)return;const t=L.splice(i,1)[0];t.where=o.loc;let to=o.ref?L.findIndex(x=>x.code===o.ref):-1;
+ if(to>=0){if(o.after)to++}else{L.forEach((x,k)=>{if(x.where===o.loc)to=k+1});if(to<0)to=i}L.splice(to,0,t)}
+function trBase(){TM.base=(S.trove||[]).map(t=>({t,w:t.where}))}
+function trView(){const L=TM.base.map(b=>{b.t.where=b.w;return b.t});TM.log.forEach(o=>trPut(L,o));S.trove=TM.view=L}
+function trSync(){if(!TM.view||S.trove===TM.view)return;if(TM.log.some(o=>!o.done)||TM.loads.some(l=>l.n!==TM.n)){S.trove=TM.view;TM.stale=1}else{TM.view=null;TM.log=[]}}
+{const _r=render;render=function(){if(TD){TD.again=1;return}trHoldEnd();trSync();return _r.apply(this,arguments)}}
+{const _l=loadTrove;loadTrove=async function(){while(TM.run)await TM.run;const l={n:TM.n};TM.loads.push(l);let r;try{r=await _l.apply(this,arguments);trSync()}finally{TM.loads=TM.loads.filter(x=>x!==l)}
+ if(TM.stale&&!TM.run){TM.stale=0;return loadTrove()}return r}}
+/* the toast's Undo button can carry its own undo */
+{const _t=toast;toast=function(m,undo){_t(m);TRU=undo||null;if(undo){const t=document.getElementById('toast');t.querySelector('button').hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),9000)}}}
+{const _u=A.undo;A.undo=b=>{if(!TRU)return _u(b);const f=TRU;TRU=null;document.getElementById('toast').classList.remove('on');f()}}
+const trName=t=>esc(t.title||t.artist||t.code);
+/* to = {loc, ref, after}; no ref means the end of that shelf */
+function trMove(code,to,undo){trSync();const L=S.trove||[],i=L.findIndex(t=>t.code===code),t=L[i];if(!t||!to||!to.loc)return false;
+ const nx=L[i+1],pv=L[i-1],from=t.where,back=from?{loc:from,ref:nx?nx.code:pv?pv.code:'',after:!nx}:null;let {loc,ref='',after=false}=to;
+ if(!ref&&!L.some(x=>x!==t&&x.where===loc)){/* empty shelf: put it between the shelves around it, so it doesn't split another shelf */
+  const k=TROVE_SECTIONS.indexOf(loc);let hit=null;for(let a=k-1;a>=0&&!hit;a--)hit=L.filter(x=>x!==t&&x.where===TROVE_SECTIONS[a]).pop();if(hit){ref=hit.code;after=true}
+  else for(let a=k+1;k>=0&&a<TROVE_SECTIONS.length&&!ref;a++){const h=L.find(x=>x!==t&&x.where===TROVE_SECTIONS[a]);if(h)ref=h.code}}
+ const o={code,loc,ref,after,name:trName(t)};if(!TM.log.length)trBase();const was=L.map(x=>x.code).join();TM.log.push(o);TM.n++;trView();
+ if(from===loc&&was===S.trove.map(x=>x.code).join()){TM.log.pop();trView();return false}
+ trDraw(code);if(!TM.run)TM.run=trRun();if(undo)toast(`<b>${o.name}</b> is back where it was.`);else toast(`<b>${o.name}</b> moved ${from===loc?'within':'to'} ${esc(loc)}.`,back?()=>trMove(code,back,1):null);return true}
+/* redraw without the list jumping, and flash the moved record */
+function trDraw(code){if(S.tab!=='trove'){render();return}const rows=()=>[...document.querySelectorAll('.tcpl .trr')],a=rows().find(r=>r.dataset.id!==code&&r.getBoundingClientRect().top>=0),y=a?a.getBoundingClientRect().top:0;render();
+ const N=rows(),b=a&&N.find(r=>r.dataset.id===a.dataset.id);if(b)scrollBy(0,b.getBoundingClientRect().top-y);const m=code&&N.find(r=>r.dataset.id===code);if(m)m.classList.add('fl')}
+async function trRun(){let o;await 0;
+ try{while(o=TM.log.find(x=>!x.done)){try{const j=await Promise.race([api('trovemove',{code:o.code,location:o.loc,ref:o.ref,after:o.after}),new Promise((_,no)=>setTimeout(()=>no(new Error('No answer')),45e3))]);if(j.moved===0)throw new Error('gone');o.done=1;TM.n++}
+  catch(e){trSync();const bad=TM.log.filter(x=>!x.done);TM.log=TM.log.filter(x=>x.done);TM.n++;trView();if(S.tab==='trove')trDraw('');else save();
+   toast(/^gone$/.test(e.message)?`<b>${bad[0].name}</b> isn’t in the Trove list any more.`:`<b>Couldn’t save ${bad.length>1?nf(bad.length)+' moves':'that move'}.</b> ${bad.length>1?'Those records are':bad[0].name+' is'} back where ${bad.length>1?'they were':'it was'}. ${/PIN/i.test(e.message)?'Sign in again.':'Check the wifi and try again.'}`);
+   TM.stale=1}}}finally{TM.run=null}if(TM.stale&&S.tab==='trove'&&(document.activeElement||{}).id!=='trq'){TM.stale=0;loadTrove()}}
+A.trmovesave=b=>{const t=trBy(b.dataset.id),loc=rqVal('tml');if(!t||!loc)return;close();trMove(t.code,{loc})};
+
+/* --- the drag itself. Touch events on the iPad (the browser takes pointer events back when it scrolls), mouse events on a computer. --- */
+const trRowAt=e=>S.tab==='trove'&&e.target&&e.target.closest?e.target.closest('.trdr'):null;
+function trHoldEnd(){if(!TH)return;clearTimeout(TH.tm);TH.row.classList.remove('trhold');TH=null}
+function trHold(row,x,y,touch){trHoldEnd();TH={row,x,y,touch,tm:setTimeout(trPick,450)};row.classList.add('trhold')}
+function trPick(){const h=TH;trHoldEnd();if(!h||TD||!h.row.isConnected||S.tab!=='trove')return;const t=(S.trove||[]).find(x=>x.id===h.row.dataset.id),box=h.row.closest('.tcpl');if(!trCan(t)||!box)return;
+ if(document.activeElement&&document.activeElement.id==='trq')document.activeElement.blur();try{getSelection().removeAllRanges()}catch(e){}
+ const d=TD={t,row:h.row,box,x:h.x,y:h.y,x0:h.x,y0:h.y,touch:h.touch,seen:Date.now(),only:!!(S.trq||'').trim(),to:null,at:0};
+ document.body.classList.add('trdrag');h.row.classList.add('trsrc');
+ const el=(c,html)=>{const e=document.createElement('div');e.className=c;e.setAttribute('aria-hidden','true');e.innerHTML=html;document.body.appendChild(e);return e};
+ const cnt={};(S.trove||[]).forEach(x=>{if(x.where)cnt[x.where]=(cnt[x.where]||0)+1});const SH2=TROVE_SECTIONS.concat(Object.keys(cnt).filter(w=>!TROVE_SECTIONS.includes(w)));
+ d.shelf=el('trshelf',`<p>Drop on a shelf</p>${SH2.map(w=>`<div data-s="${esc(w)}" class="${w===t.where?'cur':''}"><b>${esc(w.replace(/^Trove bin: /,''))}</b><span>${nf(cnt[w]||0)}</span></div>`).join('')}`);
+ const cov=h.row.querySelector('.cov'),tx=h.row.querySelector('.tct');d.ghost=el('trghost',`<div class="trg1">${cov?cov.outerHTML:''}${tx?tx.outerHTML:''}</div><div class="trg2"></div>`);d.line=el('trline','');
+ trMeasure();const r=d.shelf.getBoundingClientRect();d.out=!(d.x<=r.right);trFrame(performance.now())}
+/* where every shelf heading and row sits on the page, measured once: nothing moves while dragging */
+function trMeasure(){const d=TD,r=d.box.getBoundingClientRect();d.l=r.left;d.w=r.width;let w='';const by={};(S.trove||[]).forEach(t=>{by[t.id]=t});
+ d.items=[...d.box.children].map(e=>{const q=e.getBoundingClientRect(),hd=e.classList.contains('tclo');if(hd)w=e.dataset.w||'';const t=hd?null:by[e.dataset.id];return {e,hd,w:hd?w:t?t.where:'',t,a:q.top+scrollY,b:q.bottom+scrollY}});d.h=document.documentElement.scrollHeight}
+function trAim(){const d=TD;let to=null,ln=null,hl='',msg='Let go to leave it here';const sr=d.shelf.getBoundingClientRect(),inS=d.x<=sr.right&&d.y>=sr.top-20&&d.y<=sr.bottom+20;if(!inS)d.out=true;
+ if(!d.mv&&Math.hypot(d.x-d.x0,d.y-d.y0)>12)d.mv=1;d.inS=inS&&d.out;let on='';
+ if(d.mv&&d.inS){const c=[...d.shelf.querySelectorAll('[data-s]')].find(e=>{const q=e.getBoundingClientRect();return d.y>=q.top&&d.y<q.bottom});if(c){on=c.dataset.s;if(!(d.only&&on===d.t.where)){to={loc:on};msg='End of '+on}}}
+ else if(d.mv){const Y=d.y+scrollY,I=d.items;let k=I.findIndex(i=>Y<i.b);if(k<0)k=I.length-1;const i=I[k];
+  if(i&&i.w){if(d.only){if(i.w!==d.t.where){to={loc:i.w};hl=i.w;msg='End of '+i.w}}
+   else if(i.hd){const n=I[k+1];if(n&&n.t){to={loc:i.w,ref:n.t.code,after:false};ln=i.b;msg='First in '+i.w}}
+   else if(i.t&&i.t!==d.t){const af=Y>(i.a+i.b)/2;to={loc:i.w,ref:i.t.code,after:af};ln=af?i.b:i.a;msg=i.w+' · '+(af?'after ':'before ')+(i.t.title||i.t.artist)}
+   if(to&&to.ref){const s=I.findIndex(x=>x.t===d.t),p=I[s-1],n=I[s+1];if(to.loc===d.t.where&&((n&&n.t&&n.t.code===to.ref&&!to.after)||(p&&p.t&&p.t.code===to.ref&&to.after)||(p&&p.hd&&to.ref===d.t.code))){to=null;ln=null;msg='Let go to leave it here'}}}}
+ /* resting on a shelf name opens that shelf in the list, to drop on an exact spot */
+ if(on!==d.on){d.on=on;d.onAt=Date.now();d.shelf.querySelectorAll('[data-s]').forEach(e=>e.classList.toggle('on',e.dataset.s===on))}
+ else if(on&&!d.only&&Date.now()-d.onAt>700&&d.jump!==on){d.jump=on;const f=d.items.find(i=>i.hd&&i.w===on);if(f)scrollTo(0,Math.max(0,f.a-90))}
+ if(!on)d.jump='';d.to=to;
+ if(ln!=null){d.line.style.display='block';d.line.style.left=d.l+'px';d.line.style.width=d.w+'px';d.line.style.transform=`translateY(${Math.round(ln-scrollY-3)}px)`}else d.line.style.display='none';
+ if(hl!==d.hl){d.hl=hl;d.items.forEach(i=>{if(i.hd)i.e.classList.toggle('trhl',!!hl&&i.w===hl)})}
+ const g=d.ghost.lastChild;if(g.textContent!==msg)g.textContent=msg;d.ghost.classList.toggle('go',!!to);
+ const gw=d.ghost.offsetWidth||360,gh=d.ghost.offsetHeight||130,gx=d.inS?sr.right+14:Math.max(8,Math.min(innerWidth-gw-8,d.x-50)),gy=d.inS?d.y-gh/2:d.y-gh-(d.touch?26:10);
+ d.ghost.style.transform=`translate(${Math.round(gx)}px,${Math.round(Math.max(6,Math.min(innerHeight-gh-6,gy)))}px)`}
+function trFrame(now){const d=TD;if(!d)return;const dt=Math.min(50,now-(d.at||now));d.at=now;
+ if(Date.now()-d.seen>6e4){trEnd(false);return}
+ if(d.mv&&!d.inS){const E=110,H=innerHeight,p=d.y<E?-(E-Math.max(0,d.y))/E:d.y>H-E?(Math.min(H,d.y)-(H-E))/E:0;if(p){d.sc=(d.sc||0)+p*Math.abs(p)*1.8*dt;const s=Math.trunc(d.sc);if(s){d.sc-=s;scrollBy(0,s)}}else d.sc=0}
+ trAim();d.raf=requestAnimationFrame(trFrame)}
+function trEnd(ok){const d=TD;if(!d)return;if(ok)trAim();cancelAnimationFrame(d.raf);TD=null;TQUIET=Date.now()+350;
+ [d.ghost,d.shelf,d.line].forEach(e=>e.remove());document.body.classList.remove('trdrag');d.row.classList.remove('trsrc');d.items.forEach(i=>i.e.classList.remove('trhl'));
+ if(!(ok&&d.to&&trMove(d.t.code,d.to))&&d.again)trDraw('')}
+const trGo=(x,y)=>{TD.x=x;TD.y=y;TD.seen=Date.now()};
+document.addEventListener('touchstart',e=>{TLASTT=Date.now();if(e.touches.length>1){trHoldEnd();trEnd(false);return}const r=trRowAt(e);if(r)trHold(r,e.touches[0].clientX,e.touches[0].clientY,true)},{passive:true});
+document.addEventListener('touchmove',e=>{const p=e.touches[0];if(TD){if(e.cancelable)e.preventDefault();trGo(p.clientX,p.clientY)}else if(TH&&Math.hypot(p.clientX-TH.x,p.clientY-TH.y)>9)trHoldEnd()},{passive:false});
+document.addEventListener('touchend',e=>{TLASTT=Date.now();trHoldEnd();if(TD){if(e.cancelable)e.preventDefault();trEnd(true)}},{passive:false});
+document.addEventListener('touchcancel',()=>{TLASTT=Date.now();trHoldEnd();trEnd(false)});
+document.addEventListener('mousedown',e=>{if(e.button||Date.now()-TLASTT<800)return;const r=trRowAt(e);if(r)trHold(r,e.clientX,e.clientY,false)});
+document.addEventListener('mousemove',e=>{if(TD&&!TD.touch){if(!e.buttons){trEnd(false);return}trGo(e.clientX,e.clientY)}else if(TH&&!TH.touch&&Math.hypot(e.clientX-TH.x,e.clientY-TH.y)>6){trPick();if(TD)trGo(e.clientX,e.clientY)}});
+document.addEventListener('mouseup',()=>{if(TH&&!TH.touch)trHoldEnd();if(TD&&!TD.touch)trEnd(true)});
+document.addEventListener('click',e=>{if(Date.now()<TQUIET){TQUIET=0;e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('dragstart',e=>{if(trRowAt(e))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(TD||(trRowAt(e)&&Date.now()-TLASTT<2000))e.preventDefault()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TD){e.stopPropagation();trEnd(false)}},true);
+addEventListener('blur',()=>{trHoldEnd();trEnd(false)});document.addEventListener('visibilitychange',()=>{if(document.hidden){trHoldEnd();trEnd(false)}});
 /* ---- Expected: what's coming on the recent Alliance invoices, grouped by invoice. Scanning a record ticks its line off. ---- */
 S.ex=S.ex||null;
 const upcKey=u=>String(u||'').replace(/\D/g,'').replace(/^0+/,'');
