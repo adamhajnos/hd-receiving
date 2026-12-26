@@ -2938,7 +2938,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
     return i?r:r.replace('<div class="tr"','<div class="tr nxt"')}).join('')}</section><p style="color:var(--mut);font-size:14px">#1 fills a flavor gap or has waited longest. The rest wait oldest first.</p>${onOrderHTML()}`;
   body=`<div class="bartop"><button class="btn p" data-a="recv">${ic('keg',20,2)}Receive keg</button></div>`+body+(S.kegsLive?`<h2 class="bsec">Expected · ${nf((S.kexp||[]).length)}</h2>`+expBody():'')}
  if(want==='bord'){
-  if(can&&(!S.roat||Date.now()-S.roat>60000)&&!S.roing){S.roing=1;loadRo().finally(()=>{S.roing=0;if(S.tab==='bar'&&S.btab==='bord')render()})}
+  if(can&&(!S.roat||Date.now()-S.roat>60000)&&!S.roing){S.roing=1;S.bo=null;loadRo().finally(()=>{S.roing=0;if(S.tab==='bar'&&S.btab==='bord')render()})}
   const ro=can?roPage():'',rb=ro?ro.slice(ro.indexOf('</header>')+9):'';
   body=(can?(S.bo&&S.bo.test?'<p class="why" style="margin:0 0 12px">TEST MODE: order emails go only to the test inbox.</p>':'')+rb:'')+
    `<section class="card rqcard"><span><b style="font-size:17px">Want a beer we don't have?</b><small style="display:block;color:var(--mut)">Sends a request to the managers.</small></span>${reqBtn}</section>`}
