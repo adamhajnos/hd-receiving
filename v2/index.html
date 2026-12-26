@@ -2068,19 +2068,19 @@ A.arcancel=()=>{S.arf=null;S.tab=mgr()?'records':'today';render()};
 A.arset=b=>{arKeep();const f=S.arf;f[b.dataset.k]=(b.dataset.k==='cond'&&f.cond===b.dataset.v)?null:b.dataset.v;render()};
 A.arlist=b=>{arKeep();S.arf.listed[b.dataset.v]=!S.arf.listed[b.dataset.v];render()};
 async function arSend(d){const j=await api('log',{task:'record',summary:'Added '+d.type+': '+d.artist+' - '+d.album+' ($'+d.price+')',data:d});return j}
-A.arsave=async b=>{arKeep();const f=S.arf,t=f.type,price=parseFloat(f.price);
+A.arsave=async b=>{arKeep();const f=S.arf,t=f.type,price=parseFloat(f.price);if(f.saving&&Date.now()-f.saving<60000)return;
  if(!f.artist||!f.album){redf([!f.artist?'aa':'',!f.album?'ab':''].filter(Boolean),'Add the artist and album.');return}if(!f.genre){redf(['ag'],'Pick a genre.');return}if(!(price>0)){redf(['ap'],'Add the price, like 24.99');return}const tv=(t==='Trove')||(t==='Used'&&price>=40);if(tv&&!f.loc){redf(['al'],'$40 and up goes in the Trove. Pick the shelf location.');return}
  const d={type:tv?'Trove':t,artist:tcase(f.artist),album:tcase(f.album),genre:f.genre,format:t==='CD'?'CD':f.fmt,price,notes:f.notes,printLabel:tv?true:!!f.print};
  if((t==='Used'||t==='CD')&&!tv){d.condition=f.cond||'';d.code=arCode(t==='CD'?'CD':'UD')}
  if(t==='New'){d.condition='';d.code=arCode('NW');if(f.barcode)d.barcode=f.barcode}
  if(tv){d.location=f.loc;if(t==='Used'&&f.cond)d.notes=(d.notes?d.notes+' · ':'')+f.cond;d.status=/Backfill/.test(f.loc)?'Backfill':'Active';d.listed=Object.keys(f.listed).filter(k=>f.listed[k]).join(', ')}
- b.disabled=true;b.textContent='Saving…';
- try{const j=await arSend(d);if(tv&&j.code)d.code=j.code;
+ b.disabled=true;b.textContent='Saving…';f.saving=Date.now();
+ try{const j=await arSend(d);f.saving=0;if(tv&&j.code)d.code=j.code;
   const sq=j.square,qid=d.printLabel?lbAddId({code:d.code||'',artist:d.artist,title:d.album,genre:d.genre,price,notes:d.notes}):'';S.arlast=`${d.artist}, ${d.album} · ${money(price)}${d.code?' · '+d.code:''}`;
   Object.assign(f,{artist:'',album:'',price:'',notes:'',barcode:'',cond:null,listed:{}});render();scrollTo(0,0);document.getElementById('aa').focus();
   const sqBad=sq&&sq.ok===false,pr=(qid&&!sqBad)?await lbAutoPrint([qid]):null;if(pr)S.lbnote=pr.done===pr.n?'':esc(pr.err||'The printer didn’t take it.');lbBarSync();
   toast(`<b>Added${tv?' to the Trove':''}.</b>${d.printLabel?(pr?lbAutoMsg(pr):' Label is in the print queue.'):''}${sqBad?' Square didn’t update: '+esc(String(sq.note||'').slice(0,80))+'. Tell Adam.':''}`);if(tv)loadTrove()}
- catch(e){b.disabled=false;b.textContent='Add to inventory';toast(esc(/Missing/.test(e.message)?e.message:'Couldn’t save. Check the wifi and try again.'))}};
+ catch(e){f.saving=0;b.disabled=false;b.textContent='Add to inventory';toast(esc(/Missing/.test(e.message)?e.message:'Couldn’t save. Check the wifi and try again.'))}};
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ap'){const b=document.getElementById('arTv');if(b)b.hidden=!(parseFloat(e.target.value)>=40)}});
 /* bulk add used: ONE form on top (type it, or take a photo and it fills in), Add moves it into the bank below, Complete sends the whole bank to Square + the print queue.
    Photos live in memory only. The photo is read on the server (Apps Script + Gemini). */
@@ -2099,8 +2099,8 @@ function ubPage(){const f=S.ubf||(S.ubf={form:{},bank:[],fmt:'Vinyl',cond:'',kin
  <div class="ubfs"><div class="ubrow"><input id="uba" value="${esc(m.artist||'')}" placeholder="Artist" aria-label="Artist" autocomplete="off"><input id="ubb" value="${esc(m.album||'')}" placeholder="Album" aria-label="Album" autocomplete="off"><select id="ubg" aria-label="Genre">${opts(R_GENRES,m.genre,'Genre')}</select><input id="ubp" inputmode="decimal" value="${esc(m.price||'')}" placeholder="Price $" aria-label="Price" autocomplete="off">${nw?'':`<select id="ubl" class="ubshelf" aria-label="Trove shelf" ${ubTv(f,ubPr(m))?'':'hidden'}>${opts(TROVE_SECTIONS,m.loc||(ubTv(f,ubPr(m))?'Backfill cubbie':''),'Trove shelf…')}</select>`}<button class="btn p ubadd" data-a="ubadd">Add</button></div><p class="ubrd" id="ubrd"></p></div></section>
  ${nw&&!f.drop?`<div id="exwrap">${exSection()}</div>`:''}
  <section class="card ubbank" id="ubbank">${ubBank()}</section>
- <div class="ubfoot"><div><b id="ubcnt">${nf(f.bank.length)} ready</b><span>Sends them to Square and the print queue</span></div><button class="btn p big" data-a="ubdone" id="ubdone" ${f.bank.length?'':'disabled'}>Complete</button></div>`}
-function ubSync(){const e=id=>document.getElementById(id);if(S.tab!=='ub'||!S.ubf||!e('ubbank'))return;e('ubbank').innerHTML=ubBank();if(e('exwrap'))e('exwrap').innerHTML=exSection();const n=S.ubf.bank.length;e('ubcnt').textContent=`${nf(n)} ready`;e('ubdone').disabled=!n}
+ <div class="ubfoot"><div><b id="ubcnt">${nf(f.bank.length)} ready</b><span>Sends them to Square and the print queue</span></div><button class="btn p big" data-a="ubdone" id="ubdone" ${f.bank.length&&!(f.saving&&Date.now()-f.saving<120000)?'':'disabled'}>${f.saving&&Date.now()-f.saving<120000?'Adding…':'Complete'}</button></div>`}
+function ubSync(){const e=id=>document.getElementById(id);if(S.tab!=='ub'||!S.ubf||!e('ubbank'))return;e('ubbank').innerHTML=ubBank();if(e('exwrap'))e('exwrap').innerHTML=exSection();const n=S.ubf.bank.length;e('ubcnt').textContent=`${nf(n)} ready`;e('ubdone').disabled=!n||!!(S.ubf.saving&&Date.now()-S.ubf.saving<120000)}
 function ubGrab(){const f=S.ubf,m=f.form,v=id=>{const x=document.getElementById(id);return x?x.value:''};m.artist=v('uba');m.album=v('ubb');m.genre=v('ubg');m.price=v('ubp');m.loc=v('ubl')||m.loc}
 function ubShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const m=1000,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.72))}catch(e){rej(e)}};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Couldn’t open that photo.'))};im.src=u})}
 const ubSay=t=>{const n=document.getElementById('ubrd');if(!n)return;t=t||'';n.textContent=t;n.setAttribute('role','status');n.className='ubrd'+(/^(Looking|Reading|Still)/.test(t)?' busy':/^(Couldn|Too many|Barcode .* not found|Not on an invoice, and)/.test(t)?' err':'')};
@@ -2161,12 +2161,19 @@ A.ubsv=b=>{const r=S.ubf.bank.find(x=>x.id===b.dataset.id),v=id=>rqVal(id),p=par
  if(!v('uea')||!v('ueb')||!v('ueg')||!(p>0)){toast('Artist, album, genre and price are needed.');return}const tvn=ubTvR(Object.assign({},r,{price:p}));if(tvn&&!v('uel')){toast('$40 and up goes in the Trove. Pick the shelf.');return}
  Object.assign(r,{artist:tcase(v('uea')),album:tcase(v('ueb')),genre:v('ueg'),price:p,loc:tvn?v('uel'):''});close();ubSync()};
 A.ubrm=b=>{S.ubf.bank=S.ubf.bank.filter(r=>r.id!==b.dataset.id);close();ubSync()};
-A.ubdone=async b=>{const f=S.ubf;if(f.saving)return;const R=f.bank.slice().reverse();if(!R.length)return;f.saving=1;b.disabled=true;let n=0;const pq=[];
- for(const r of R){b.textContent=`Adding ${n+1} of ${R.length}…`;const k=r.kind||'Used',cd=r.fmt==='CD',tv=ubTvR(r),d={type:tv?'Trove':cd?'CD':k,artist:r.artist,album:r.album,genre:r.genre,format:cd?'CD':'Vinyl',price:r.price,notes:'',condition:'',printLabel:true,code:tv?'':arCode(cd?'CD':k==='New'?'NW':'UD')};
+/* duplicate guard (Dec 26: one Complete saved two records twice): one run at a time even after a redraw, and ask before adding a record that matches one added in the last 15 minutes or one whose save didn't answer */
+const ubKey=r=>[r.artist,r.album,Number(r.price)].map(x=>String(x==null?'':x).trim().toLowerCase()).join('|');
+function ubRecent(){const now=Date.now();return S.arRecent=(S.arRecent||[]).filter(x=>now-x.at<15*60000)}
+A.ubdoneok=()=>{close();if(S.ubf)S.ubf.dupok=1;const b=document.getElementById('ubdone');if(b)A.ubdone(b)};
+A.ubdone=async b=>{const f=S.ubf,now=Date.now();if(f.saving&&now-f.saving<120000)return;const R=f.bank.slice().reverse();if(!R.length)return;
+ const rec=ubRecent(),dup=R.filter(r=>r.tried||rec.some(x=>x.k===ubKey(r)));
+ if(dup.length&&!f.dupok){modal(`<h2>Already added?</h2><p>${dup.length===1?'This record matches one':'These records match ones'} added in the last few minutes, or the last try didn’t get an answer. Check the Log tab before adding ${dup.length===1?'it':'them'} again.</p><ul style="margin:10px 0 14px 18px">${dup.map(r=>`<li><b>${esc(r.artist)}</b>, ${esc(r.album)} · ${money(r.price)}</li>`).join('')}</ul><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="ubdoneok">Add anyway</button></div>`);return}
+ f.dupok=0;f.saving=now;try{save()}catch(e){}b.disabled=true;let n=0;const pq=[];
+ for(const r of R){if(!f.bank.includes(r)||r.saving)continue;r.saving=1;b=document.getElementById('ubdone')||b;b.textContent=`Adding ${n+1} of ${R.length}…`;const k=r.kind||'Used',cd=r.fmt==='CD',tv=ubTvR(r),d={type:tv?'Trove':cd?'CD':k,artist:r.artist,album:r.album,genre:r.genre,format:cd?'CD':'Vinyl',price:r.price,notes:'',condition:'',printLabel:true,code:tv?'':arCode(cd?'CD':k==='New'?'NW':'UD')};
   if(k==='New'&&r.upc)d.barcode=r.upc;if(r.list)d.msrp=r.list;
   if(tv){d.location=r.loc;d.status=/Backfill/.test(r.loc)?'Backfill':'Active';d.listed=''}
-  try{const j=await arSend(d);if(tv&&j.code)d.code=j.code;const id=lbAddId({code:d.code,artist:d.artist,title:d.album,genre:d.genre,price:r.price,notes:''});if(!(j.square&&j.square.ok===false))pq.push(id);f.bank=f.bank.filter(x=>x!==r);n++}catch(e){break}}
- f.saving=0;if(R.some(r=>ubTvR(r)))loadTrove();render();
+  r.tried=Date.now();try{const j=await arSend(d);if(tv&&j.code)d.code=j.code;const id=lbAddId({code:d.code,artist:d.artist,title:d.album,genre:d.genre,price:r.price,notes:''});if(!(j.square&&j.square.ok===false))pq.push(id);f.bank=f.bank.filter(x=>x!==r);ubRecent().push({k:ubKey(r),at:Date.now()});n++}catch(e){r.saving=0;break}}
+ f.saving=0;try{save()}catch(e){}if(R.some(r=>ubTvR(r)))loadTrove();render();
  const head=n===R.length?`<b>${nf(n)} added.</b>`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`;
  toast(head+(n?(lbReady()&&pq.length?' Printing labels…':' Labels are in the print queue.'):''));
  if(n&&pq.length){const pr=await lbAutoPrint(pq);if(pr){S.lbnote=pr.done===pr.n?'':esc(pr.err||'The printer didn’t take them.');toast(head+lbAutoMsg(pr)+(pq.length<n?' Some labels wait in the queue because Square didn’t update.':''))}}
