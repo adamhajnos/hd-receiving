@@ -2775,9 +2775,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 function cvHTML(D){return `<div class="dgl" style="max-height:none"><div class="dgh">${D.pic==='same'?(D.res.length>1?'Found by picture · tap the right one':'Found by picture · tap it if it matches'):D.pic==='word'?`From the sticker “${esc(D.word)}” · tap the right one`:'Not a sure match · compare the covers'}</div><div class="cvg">${D.res.map((r,i)=>`<button data-a="dgpick" data-i="${i}">${r.thumb?`<img alt="" src="${esc(r.thumb)}">`:''}<b>${esc(r.album)}</b><i>${esc(r.artist)}${r.year?' · '+esc(r.year):''}</i></button>`).join('')}</div></div>`}
 async function cvFind(file,m,live,hint){ubSay('Searching by the picture…');const fm={CD:'CD',Tape:'Cassette',Vinyl:'Vinyl'}[S.ubf.fmt||'Vinyl']||'';let j;
- try{const img=await ubShrink(file,1500);j=await Promise.race([api('coverfind',{image:img,format:fm,hint}),new Promise((_,x)=>setTimeout(()=>x(new Error('slow')),75000))])}catch(e){console.warn('cover search',e.message);return false}
+ try{const img=await ubShrink(file,1500);j=await Promise.race([api('coverfind',Object.assign({image:img,format:fm,hint},window.CVT||{})),new Promise((_,x)=>setTimeout(()=>x(new Error('slow')),75000))])}catch(e){console.warn('cover search',e.message);return false}
  if(!live())return true;ubGrab();if(m.artist||m.album){ubSay('');return true}
- console.log('cover search',JSON.stringify({ms:j.ms,sticker:j.sticker,note:j.note,names:j.names,tried:j.tried,got:(j.matches||[]).map(x=>x.same+' '+x.title),others:(j.others||[]).map(x=>x.title)}));
+ window.CVL=j;console.log('cover search',JSON.stringify({ms:j.ms,sticker:j.sticker,note:j.note,names:j.names,tried:j.tried,got:(j.matches||[]).map(x=>x.same+' '+x.title),others:(j.others||[]).map(x=>x.title)}));
  let res=dgParse(j.matches),pic='same';if(!res.length){res=dgParse(j.others).slice(0,6);pic='maybe'}
  if(!res.length&&j.sticker){try{res=(await dgFind(j.sticker,fm)).results.slice(0,8)}catch(e){}pic='word';if(!live())return true}
  if(!res.length)return false;const D=dgS();clearTimeout(dgTm);D.n++;Object.assign(D,{busy:false,err:'',pick:null,q:'',res,pic,word:j.sticker||''});dgDraw();
