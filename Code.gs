@@ -61,10 +61,10 @@ function doPost(e) {
     else if (req.action === 'reqlist') out = { ok: true, requests: reqList_(req) };
     else if (req.action === 'requpdate') out = { ok: true, updated: reqUpdate_(req, who) };
     else if (req.action === 'trove') { try { troveSoldSync_(false); } catch (e) { /* list still loads; sold check retries next time */ } out = { ok: true, items: troveItems_(), covers: coversMap_() }; }
-    else if (req.action === 'kegsave') out = { ok: true, saved: kegSave_(req.list, who) };
+    else if (req.action === 'kegsave') out = { ok: true, saved: kegSave_(req.list, who, false, req.base) };
     else if (req.action === 'kegsquare') { try { out = kegSquare_(req); } catch (e) { out = { ok: false, note: String(e.message || e).slice(0, 200) }; }
       if (out && out.ok) { try { out.discounts = syncBeerDiscounts_(); } catch (e2) { out.discounts = { ok: false, note: String(e2.message || e2).slice(0, 200) }; } } }
-    else if (req.action === 'kegload') out = { ok: true, list: kegLoad_() };
+    else if (req.action === 'kegload') { var kl = kegLoad_(); out = { ok: true, list: kl, rev: kegRev_(kl) }; }
     else if (req.action === 'droplist') out = { ok: true, drops: dropList_() };
     else if (req.action === 'staffmailinfo') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, info: staffMailInfo_() }; }
     else if (req.action === 'staffmail') { if (AUTH_ROLE_ !== 'manager') throw new Error('Managers only'); out = { ok: true, sent: staffMail_(req, who) }; }
@@ -95,6 +95,7 @@ function doPost(e) {
     else if (req.action === 'scaninvoice') out = { ok: true, result: scanInvoice_(req) };
     else if (req.action === 'coverread') out = { ok: true, result: scanCover_(req) };
     else if (req.action === 'barcodelookup') out = { ok: true, result: lookupBarcode_(req) };
+    else if (req.action === 'discogsearch') out = discogSearch_(req);
     else if (req.action === 'beerinfo') out = { ok: true, info: beerInfo_(req) };
     else if (req.action === 'trovedel') out = { ok: true, removed: deleteTrove_(req, who) };
     else if (req.action === 'troveedit') out = editTrove_(req, who);
@@ -138,7 +139,8 @@ function sqKegName_(brewery, beer) { return (String(brewery || '').trim() + ' - 
 
 /** 12oz pours in a fresh keg (about 5% off the paper figure for foam and line loss). 1/6 bbl = 50, 1/4 = 80, 1/2 = 150. */
 var KEG_POURS = { '1/6': 50, '1/4': 80, '1/2': 150 };
-function kegPours_(size) { return KEG_POURS[String(size || '').replace(/\s*bbl.*/i, '').trim()] || 0; }
+// Every keg is a 1/6 unless noted (Adam, Dec 12 2026), so a keg with no size counts as a 1/6. A size we don't know returns 0: the caller then turns stock tracking off.
+function kegPours_(size) { var z = kSizeKey_(size); if (/^(20|19\.5|19)l$/.test(z)) z = '1/6'; else if (/^(30|29)l$/.test(z)) z = '1/4'; else if (/^(50|58|58\.7)l$/.test(z) || /^half/.test(z)) z = '1/2'; return z ? (KEG_POURS[z] || 0) : KEG_POURS['1/6']; }
 
 function kegSquare_(req) {
   if (!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN')) return { ok: false, note: 'Square is not connected yet.' };
@@ -183,7 +185,7 @@ function kegSquare_(req) {
       if (ov && ov.sold_out && (setStock || cur > 0)) { ov.sold_out = false; changed = true; note.push('Sold-out flag cleared'); }
       if (changed) sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-kegre-' + mine.id + '-' + tap + '-' + cents + '-' + (req.at || ''), object: mine });
       if (setStock) { sqSetCount_(varId, pours, req.at); note.push('Stock set to ' + pours); }
-      else if (!req.pu && pours === 0) note.push('Keg size unknown: set stock by hand');
+      else if (!req.pu && pours === 0 && cur <= 0) { sqNoTrack_(itemId); note.push('Keg size unknown: stock count turned off so it can be sold'); }
       note.push('Reused existing item');
     } else {
       var td = template ? template.item_data : null, tv = td && td.variations && td.variations[0] ? td.variations[0].item_variation_data : null;
@@ -197,7 +199,8 @@ function kegSquare_(req) {
       varId = co.item_data && co.item_data.variations && co.item_data.variations[0] ? co.item_data.variations[0].id : null;
       created = true; note.push('Created new item');
       var p2 = kegPours_(req.size);
-      if (varId && p2 > 0) { sqSetCount_(varId, p2, req.at); note.push('Stock set to ' + p2); } else note.push('Keg size unknown: set stock by hand');
+      if (varId && p2 > 0) { sqSetCount_(varId, p2, req.at); note.push('Stock set to ' + p2); }
+      else if (itemId) { sqNoTrack_(itemId); note.push('Keg size unknown: stock count turned off so it can be sold'); }
     }
     var arch = [];
     old.forEach(function (o) {
@@ -208,6 +211,13 @@ function kegSquare_(req) {
     });
     return { ok: true, id: itemId, name: name, tap: tap, created: created, archived: arch, note: note.join('. ') };
   } finally { lock.releaseLock(); }
+}
+/** No known keg size means no starting count: turn off stock tracking (and the sold-out flag) so Square doesn't show the beer as sold out. */
+function sqNoTrack_(itemId) {
+  var it = sq_('get', '/v2/catalog/object/' + itemId).object, d = it.item_data.variations[0].item_variation_data;
+  d.track_inventory = false;
+  d.location_overrides = (d.location_overrides || []).map(function (x) { if (x.location_id === SQ.loc) { x.track_inventory = false; delete x.sold_out; } return x; });
+  sq_('post', '/v2/catalog/object', { idempotency_key: 'hd-kegnotrack-' + itemId + '-' + (it.version || ''), object: it });
 }
 /** Current IN_STOCK count for a variation at the shop (0 if none). */
 function sqCount_(varId) {
@@ -220,13 +230,16 @@ function sqSetCount_(varId, qty, at) {
     changes: [{ type: 'PHYSICAL_COUNT', physical_count: { catalog_object_id: varId, state: 'IN_STOCK', location_id: SQ.loc, quantity: String(qty), occurred_at: new Date().toISOString() } }] });
 }
 
-function kegSave_(list, who, raw) {
+/** Fingerprint of the keg list. A screen sends back the one it loaded (base); if the list has changed since, the save is refused and the screen redoes its change on the new list. */
+function kegRev_(list) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(list), Utilities.Charset.UTF_8)); }
+function kegSave_(list, who, raw, base) {
   if (!Array.isArray(list) || list.length > 400) throw new Error('Bad keg list');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     // An iPad saves its whole list. Kegs the script added from order emails (they have an oid) that this iPad has not
     // pulled yet are kept, so a save from an older copy never drops them. Screens never delete a keg with an oid; they change its status.
     var prev = kegLoad_(), seen = {};
+    if (base && base !== kegRev_(prev)) throw new Error('The keg list changed on another screen');
     list.forEach(function (k) { if (k && k.oid) seen[k.oid] = 1; });
     var keep = prev.filter(function (k) { return k.oid && !seen[k.oid]; });
     return kegWrite_(list.concat(keep), prev, raw);
@@ -367,6 +380,43 @@ function lookupBarcode_(req) {
   if (out.album) cache.put('bc' + code, JSON.stringify(out), 21600);
   return out;
 }
+/**
+ * Text search for Add records: {q, format} -> {results:[raw Discogs rows, trimmed], loose}. Uses DISCOGS_TOKEN (Script Property), never sent to the page.
+ * Albums (masters) first, then single pressings. Nothing found: tries again leaving one word out (loose: true). Capped at 1500 searches a day.
+ */
+function discogSearch_(req) {
+  var token = PropertiesService.getScriptProperties().getProperty('DISCOGS_TOKEN');
+  if (!token) throw new Error('Discogs is not set up on the server');
+  if (req.ping) return { ok: true };
+  var q = clean_(req.q).slice(0, 120).replace(/\s+/g, ' ').trim(), fmt = /^(Vinyl|CD|Cassette)$/.test(req.format) ? req.format : '';
+  if (q.length < 3) throw new Error('Type at least 3 letters');
+  var cache = CacheService.getScriptCache(), ck = 'dg' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, fmt + '|' + q.toLowerCase(), Utilities.Charset.UTF_8));
+  var hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var day = 'dgsearch' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd'), n = Number(cache.get(day) || 0);
+  if (n >= 1500) throw new Error('Too many searches today');
+  cache.put(day, String(n + 1), 86400);
+  var get = function (list) {
+    var out = [], ok = 0;
+    UrlFetchApp.fetchAll(list.map(function (p) {
+      return { url: 'https://api.discogs.com/database/search?' + p + (fmt ? '&format=' + fmt : ''), muteHttpExceptions: true,
+        headers: { 'User-Agent': 'HunkyDoryBackstage/1.0 (shop inventory)', 'Authorization': 'Discogs token=' + token } };
+    })).forEach(function (r) { if (r.getResponseCode() === 200) { ok++; out = out.concat(JSON.parse(r.getContentText()).results || []); } });
+    if (!ok) throw new Error('Discogs did not answer');
+    return out;
+  };
+  var e = encodeURIComponent, w = q.split(' '), loose = false;
+  var rows = get(['type=master&per_page=30&q=' + e(q), 'type=release&per_page=50&q=' + e(q)]);
+  if (!rows.length && w.length > 2 && w.length < 7) {
+    rows = get(w.map(function (_, i) { return 'type=release&per_page=15&q=' + e(w.filter(function (x, j) { return j !== i; }).join(' ')); })); loose = true;
+  }
+  var out = { ok: true, loose: loose, results: rows.slice(0, 80).map(function (x) {
+    return { type: x.type, id: x.id, title: x.title, year: x.year || '', label: (x.label || []).slice(0, 1), genre: x.genre || [], style: x.style || [], thumb: x.thumb || '' };
+  }) };
+  var s = JSON.stringify(out); if (s.length < 90000) cache.put(ck, s, 21600);
+  return out;
+}
+
 /** Maps Discogs styles/genres onto the app's genre list. Returns '' when nothing fits. */
 function mapGenre_(tags, genres) {
   var rules = [[/punk|metal|hardcore|grunge/i, 'Hard Rock/Punk'], [/hip hop|rap|trap/i, 'Hip Hop'], [/reggae|dub|ska/i, 'Reggae'], [/soul|funk|r&b|disco|rhythm/i, 'Soul/R&B'],
@@ -1124,7 +1174,7 @@ function logEntry_(req, who) {
   var task = clean_(req.task), summary = clean_(req.summary);
   var d = req.data || {};
   if (['opening', 'closing', 'cash', 'dropoff', 'request', 'note', 'issue', 'record', 'receive',
-       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv', 'beerreq', 'noteclear', 'pickupmail', 'beerorder', 'beerorderdone'].indexOf(task) < 0) throw new Error('Unknown task');
+       'reqstatus', 'dropstatus', 'feature', 'supplies', 'keg', 'kegrecv', 'stockrecv', 'beerreq', 'noteclear', 'pickupmail', 'beerorder', 'beerorderdone', 'expscan'].indexOf(task) < 0) throw new Error('Unknown task');
   if (!who) throw new Error('Missing name');
 
   var lock = LockService.getScriptLock();
