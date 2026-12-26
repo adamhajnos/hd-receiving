@@ -887,7 +887,7 @@ function bkDraw(){const B=S.bk,c=B.cur;let h='';
  if(B.step==='setup')h=`<div class="fstop"><button class="btn" data-a="close">‹ Back</button><span class="fsn">Bulk add · used records</span></div><h2 class="fst">Set up this stack</h2><p class="why">Set once for the whole stack. You can change any single record as you go.</p>
   <p style="font-weight:700;margin-top:8px">Where do they go?</p><div class="chips">${BKW.map(w=>`<button class="chip" data-a="bkw" data-v="${w}" aria-pressed="${B.where===w}">${w}</button>`).join('')}</div>
   <p style="font-weight:700;margin-top:12px">Prices</p><div class="chips"><button class="chip" data-a="bkp" data-v="sug" aria-pressed="${B.pm==='sug'}">Suggest a price from Discogs + grade</button><button class="chip" data-a="bkp" data-v="type" aria-pressed="${B.pm==='type'}">I'll type each one</button></div>
-  <p class="why" style="margin-top:12px">Under $20 goes to the bins, untracked. Labels are saved up and printed at the end on Avery sheets.</p>
+  <p class="why" style="margin-top:12px">Under $20 goes to the bins, untracked. Labels are saved up and printed at the end.</p>
   <div class="bigb"><button class="btn p" data-a="bkgo">Start: open the camera</button></div>`;
  if(B.step==='snap')h=`<div class="fstop"><button class="btn" data-a="bkback">‹ Back</button><span class="fsn">Record ${nf(B.ids.length+B.bins+1)}</span></div>
   <label class="dark" style="cursor:pointer;min-height:220px;justify-content:center;align-items:center;margin-top:4px">${ic('cam',44,2)}<span style="font-size:26px;font-weight:800">Snap the cover</span><span style="color:#D9D9D6">Front cover, flat, good light</span><input type="file" accept="image/*" capture="environment" id="bkph" style="position:absolute;width:1px;height:1px;opacity:0"></label>
@@ -903,7 +903,7 @@ function bkDraw(){const B=S.bk,c=B.cur;let h='';
   <p class="why" id="bkhint">${c.ref?`Discogs usually ${money(c.ref[0])}–${money(c.ref[1])}.${B.pm==='sug'&&c.cond?' Price suggested from the grade.':''}`:''}</p>
   <div class="bigb"><button class="btn p" id="bkadd" data-a="bkadd" ${ok?'':'disabled'}>${bin?'Under $20: goes in the bins · next':ok?`Add at ${money(p)} · next record`:'Pick the grades and a price'}</button><div style="display:flex;gap:8px"><button class="btn" style="flex:1" data-a="bkbin">Bins (under $20)</button><button class="btn" style="flex:1" data-a="bkskip">Skip this one</button></div></div>`}
  if(B.step==='done'){const L=B.ids.map(id=>S.trove.find(t=>t.id===id)).filter(Boolean),tot=L.reduce((a,t)=>a+(t.price||0),0);
-  h=`<p class="fsn">Batch done</p><h2 class="fst">${nf(L.length)} added · ${B.bins} to bins</h2><p class="why">${nf(L.length)} in Square under Records › Used Records, ${money(tot)} total. ${Math.ceil(L.length/30)||0} label sheet${Math.ceil(L.length/30)===1?'':'s'} (Avery 5160, 30 per sheet).</p>
+  h=`<p class="fsn">Batch done</p><h2 class="fst">${nf(L.length)} added · ${B.bins} to bins</h2><p class="why">${nf(L.length)} in Square under Records › Used Records, ${money(tot)} total. ${nf(L.length)} label${L.length===1?'':'s'} to print.</p>
   <div class="bigb">${B.printed?`<p class="mt ok" style="font-size:19px">✓ ${nf(L.length)} labels printed</p>`:L.length?`<button class="btn p" data-a="bkprint">Print ${nf(L.length)} labels</button>`:''}<button class="btn" data-a="close">All done</button></div>`}
  SH.innerHTML=`<div class="fs">${['snap','grade'].includes(B.step)?tally:''}${h}</div>`;const ph=document.getElementById('bkph');if(ph)ph.addEventListener('change',()=>{const f=ph.files&&ph.files[0];A.bksim({img:f?URL.createObjectURL(f):null})})}
 function bkRes(){const c=S.bk.cur,r=faFind(c.fq);return c.fq&&c.fq.trim()?(r.map((x,i)=>`<button class="btn bb" style="text-align:left" data-a="bkpick" data-i="${i}"><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></button>`).join('')||'<p class="why">Nothing found. Check the spelling.</p>'):''}
@@ -1344,7 +1344,7 @@ const A={
  unhold:b=>{snap();const t=S.trove.find(x=>x.id===b.dataset.id);t.st='floor';t.holdFor='';close();render();toast('<b>Back on the floor.</b>')},
  relabel:b=>{if(!isMgr()){close();toast('<b>Label printed.</b> Test copy: nothing printed.');return}addLabel(b.dataset.id);close();render();toast(`<b>Label added</b> to the sheet (${S.labels.length}).`)},
  sqretry:b=>{snap();const t=S.trove.find(x=>x.id===b.dataset.id);t.code=nextCode();t.sq='synced';t.sqe='';addLabel(t.id);close();render();toast(`<b>Fixed.</b> New label code ${t.code}. Reprint the label.`)},
- labels:()=>{const L=(S.labels||[]).map(id=>S.trove.find(t=>t.id===id)).filter(Boolean);modal(`<h2>Print labels · ${nf(L.length)}</h2><p style="color:var(--mut)">Labels are 2¼" × 1¼". Print on Avery 94227 sheets (1¼" × 2⅜", 18 per sheet) for now; thermal later.</p><div class="sheet30">${L.map(labelHTML).join('')}${'<div class="lab e"></div>'.repeat(Math.max(0,(L.length>9?18:9)-L.length))}</div><div class="x"><button class="btn" data-a="close">Not now</button><button class="btn p" data-a="printl">Print sheet</button></div>`,true)},
+ labels:()=>{const L=(S.labels||[]).map(id=>S.trove.find(t=>t.id===id)).filter(Boolean);modal(`<h2>Print labels · ${nf(L.length)}</h2><p style="color:var(--mut)">Labels are 2¼" × 1¼".</p><div class="sheet30">${L.map(labelHTML).join('')}${'<div class="lab e"></div>'.repeat(Math.max(0,(L.length>9?18:9)-L.length))}</div><div class="x"><button class="btn" data-a="close">Not now</button><button class="btn p" data-a="printl">Print sheet</button></div>`,true)},
  printl:()=>{snap();const n=S.labels.length;S.labels=[];close();render();toast(`<b>${n} labels sent to the printer.</b> Test copy: nothing printed.`)},
  sleeved:b=>{snap();const d=S.drops.find(x=>x.id===b.dataset.id);d.prep=false;let n=0;for(const t of S.trove)if(t.drop===d.id&&t.st==='prep'){t.st='floor';t.where='Used $20+ wall';t.code=nextCode();t.sq='synced';addLabel(t.id);n++}doneLog(`${first(C(d.cid).name)}'s records cleaned and sleeved`);render();toast(`<b>Done.</b> ${n} record${n===1?'':'s'} in Square, ${n} label${n===1?'':'s'} ready to print. The rest go in the bins.`)},
  cedit:b=>{const c=C(b.dataset.id);modal(`<h2>Edit ${esc(c.name)}</h2><p style="color:var(--mut)">Changes save to their Square profile. Backstage keeps no separate list.</p><label class="f">Name<input id="en" value="${esc(c.name)}"></label><div class="g2"><label class="f">Phone<input id="ep" type="tel" value="${esc(c.phone)}"></label><label class="f">Email<input id="ee" type="email" value="${esc(c.email)}"></label></div><p id="mer" style="color:var(--late);font-weight:700"></p><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="csave" data-id="${c.id}">Save to Square</button></div>`)},
@@ -1905,8 +1905,12 @@ async function loadCust(force){if(CUST_BUSY||(!force&&CUST_AT&&Date.now()-CUST_A
 
 /* ---------- Office supplies, on Inventory (Adam, Dec 26). Office Supplies button: log what came in. Card under the buttons: Request more (evening email) or We're out (emails Bell now).
    Old server: no `mail` in supplystate, so We're out stays off; requests and arrivals already work there ("supplies" lines in the Log). ---------- */
-var SUPL={General:['Clear tape','Blue tape','Sticky notes','Black markers','Pens','Chalk markers','Paper clips'],Register:['Checks','Cash','Change','Money sleeves','Drop-off sheets','Gift cards','Business cards'],Player:['Needle','Gel'],Bathroom:['Toilet paper','Dispenser paper towels','Room spray','Dispenser soap'],Bar:['Cups','Clean rags','Paper towels','Wipes','Acid solution','Soap'],Cleaning:['Multi-purpose cleaner','Duster sleeves','Swiffer pads','Trash bags','Record cleaner ingredients'],Records:['Bags','Outer sleeves','Inner sleeves','XL sleeves','Genre tabs','Price gun labels','Thermal label rolls'],Shipping:['Packing tape','Printer paper','Padding material','Printer ink']};
+var SUPL={General:['Clear tape','Blue tape','Sticky notes','Black markers','Pens','Chalk markers','Paper clips'],Register:['Checks','Cash','Change','Money sleeves','Drop-off sheets','Gift cards','Business cards'],Player:['Needle','Gel'],Bathroom:['Toilet paper','Dispenser paper towels','Room spray','Dispenser soap'],Bar:['Cups','Clean rags','Paper towels','Wipes','Acid solution','Soap'],Cleaning:['Multi-purpose cleaner','Duster sleeves','Swiffer pads','Trash bags','Record cleaner ingredients'],Records:['Bags','Outer sleeves','Inner sleeves','XL sleeves','Genre tabs','Price gun labels','MUNBYN 2.25 x 1.25 thermal labels'],Shipping:['Packing tape','Printer paper','Padding material','Printer ink']};
 S.supOpen=S.supOpen||{};S.supLast=S.supLast||{};
+/* a supply's older name, and other words that find it. Requests saved under an old name show, and clear, under the new one */
+const SUPOLD={'thermal label rolls':'MUNBYN 2.25 x 1.25 thermal labels'},SUPWORDS={'munbyn 2.25 x 1.25 thermal labels':'thermal label rolls 2.25x1.25 printer labels'};
+/* not used any more: never suggested, even though the Log still has an old request */
+const SUPGONE=/\bavery\b/i;
 let SUPMAIL=false,SUPBUSY=false,SUPALLOPEN={need:false,got:false};
 document.head.insertAdjacentHTML('beforeend',`<style>
 .spx{padding:0 18px 16px}.spx label.f{max-width:none}.sphits{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sphits:empty{display:none}
@@ -1923,18 +1927,21 @@ const supF=()=>S.supf||(S.supf={need:'',got:'',qty:''});
 const supFind=(o,n)=>{const k=Object.keys(o||{}).find(x=>supKey(x)===supKey(n));return k==null?null:o[k]};
 /* the list, plus anything typed before that isn't on it */
 const supAll=()=>{const L=[];Object.keys(SUPL).forEach(c=>SUPL[c].forEach(n=>L.push([n,c])));const seen=new Set(L.map(x=>supKey(x[0])));
- [S.supOpen,S.supLast].forEach(o=>Object.keys(o||{}).forEach(n=>{if(!seen.has(supKey(n))){seen.add(supKey(n));L.push([n,'Other'])}}));return L};
+ [S.supOpen,S.supLast].forEach(o=>Object.keys(o||{}).forEach(n=>{if(!seen.has(supKey(n))&&!SUPGONE.test(n)){seen.add(supKey(n));L.push([n,'Other'])}}));return L};
 /* typed text -> the name on the list if it is there, so "cups" and "Cups" are one supply */
-const supName=v=>{const t=String(v||'').trim().replace(/\s+/g,' ').replace(/^[=+\-@]+\s*/,'').slice(0,60);if(!t)return '';const h=supAll().find(x=>supKey(x[0])===supKey(t));return h?h[0]:t[0].toUpperCase()+t.slice(1)};
+const supName=v=>{const t=String(v||'').trim().replace(/\s+/g,' ').replace(/^[=+\-@]+\s*/,'').slice(0,60);if(!t)return '';if(SUPOLD[supKey(t)])return SUPOLD[supKey(t)];const h=supAll().find(x=>supKey(x[0])===supKey(t));return h?h[0]:t[0].toUpperCase()+t.slice(1)};
 var sDate=ts=>new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const supWhen=ts=>{const d=new Date(ts);return (d.toDateString()===new Date().toDateString()?'today':d.toLocaleDateString('en-US',{month:'short',day:'numeric'}))+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 /* {out, mailed, who, ts, asked: requested in the last 7 days, fresh: Bell was emailed in the last 24 hours} or null when nothing is open */
 function supSt(n){const o=supFind(S.supOpen,n);if(!o)return null;const l=supFind(S.supLast,n)||{},ts=o.ts||l.ts,mailed=o.mailed||'';
  return {out:!!o.out,mailed,who:o.who||l.who||'',ts,asked:!!ts&&Date.now()-new Date(ts)<7*864e5,fresh:!!mailed&&Date.now()-new Date(mailed)<864e5}}
 const supSay=x=>x.out?`We’re out · ${x.mailed?'emailed to Bell '+supWhen(x.mailed):'goes in tonight’s email'}${x.who?' by '+esc(x.who):''}`:`Requested${x.ts?' '+supWhen(x.ts):''}${x.who?' by '+esc(x.who):''}`;
-async function loadSup(){try{const j=await api('supplystate');S.supOpen=j.state||{};S.supLast=j.last||{};SUPMAIL=!!j.mail;if(['records','sup'].includes(S.tab)&&!/^sup/.test((document.activeElement||{}).id||''))render()}catch(e){}}
+/* old names -> new; `was` remembers the name in the Log so It's here can clear it there too */
+function supRenamed(o){const r={};Object.keys(o||{}).forEach(n=>{const k=SUPOLD[supKey(n)]||n,a=k===n?o[n]:Object.assign({},o[n],{was:n}),b=r[k];if(!b){r[k]=a;return}
+ const [x,y]=new Date(a.ts)>new Date(b.ts)?[a,b]:[b,a];r[k]=Object.assign({},y.out&&!x.out?y:x,{was:a.was||b.was})});return r}
+async function loadSup(){try{const j=await api('supplystate');S.supOpen=supRenamed(j.state);S.supLast=supRenamed(j.last);SUPMAIL=!!j.mail;if(['records','sup'].includes(S.tab)&&!/^sup/.test((document.activeElement||{}).id||''))render()}catch(e){}}
 function supHits(k){const f=supF(),q=supKey(f[k]);if(!q||f['p_'+k]===f[k])return '';
- const H=supAll().filter(([n,c])=>supKey(n)!==q&&(supKey(n).includes(q)||supKey(c).startsWith(q))).sort((a,b)=>supKey(b[0]).startsWith(q)-supKey(a[0]).startsWith(q)).slice(0,8);
+ const H=supAll().filter(([n,c])=>supKey(n)!==q&&((supKey(n)+' | '+(SUPWORDS[supKey(n)]||'')).includes(q)||supKey(c).startsWith(q))).sort((a,b)=>supKey(b[0]).startsWith(q)-supKey(a[0]).startsWith(q)).slice(0,8);
  return H.map(([n])=>supHit(k,n)).join('')}
 const supHit=(k,n)=>`<button class="sphit" data-a="suppick" data-k="${k}" data-v="${esc(n)}">${esc(n)}</button>`;
 function supPicker(k){const cats={};if(SUPALLOPEN[k])supAll().forEach(([n,c])=>(cats[c]=cats[c]||[]).push(n));
@@ -1967,7 +1974,7 @@ async function supDo(fn){if(SUPBUSY)return;SUPBUSY=true;try{await fn()}catch(e){
 const supSet=(o,n,v)=>{const k=Object.keys(o).find(x=>supKey(x)===supKey(n));if(v)o[k==null?n:k]=v;else if(k!=null)delete o[k]};
 A.supreq=()=>{const n=supName(supF().need);if(!n)return;return supDo(async()=>{await api('log',{who:S.person,task:'supplies',summary:'Restock requested: '+n+'. Included in the evening supplies email.',data:{item:n,request:true}});
  const ts=new Date().toISOString();supSet(S.supOpen,n,{ts,who:S.person||''});supSet(S.supLast,n,{ts,who:S.person||''});supF().need='';render();toast(`<b>${esc(n)}</b> requested. It goes in tonight’s email.`)})};
-async function supArrive(n,q){await api('log',{who:S.person,task:'supplies',summary:'Supplies in: '+(q?q+' × ':'')+n,data:{item:n,cancelled:true,got:q||''}});supSet(S.supOpen,n,null);S.done=[{t:(S.person?S.person+': ':'')+'Supplies in: '+(q?q+' × ':'')+n,at:hrs(new Date().toISOString())}].concat(S.done||[])}
+async function supArrive(n,q){const o=supFind(S.supOpen,n);if(o&&o.was)await api('log',{who:S.person,task:'supplies',summary:'Restocked: '+o.was,data:{item:o.was,cancelled:true}});await api('log',{who:S.person,task:'supplies',summary:'Supplies in: '+(q?q+' × ':'')+n,data:{item:n,cancelled:true,got:q||''}});supSet(S.supOpen,n,null);S.done=[{t:(S.person?S.person+': ':'')+'Supplies in: '+(q?q+' × ':'')+n,at:hrs(new Date().toISOString())}].concat(S.done||[])}
 A.supdone=b=>{const n=b.dataset.v;return supDo(async()=>{await supArrive(n,0);render();toast(`<b>${esc(n)}</b> is in. It’s off the list.`)})};
 A.supin=()=>{const f=supF(),n=supName(f.got),q=Math.min(99999,parseInt(f.qty,10)||0);if(!n)return;return supDo(async()=>{const was=!!supSt(n);await supArrive(n,q);f.got='';f.qty='';render();const e=document.getElementById('supgot');e&&e.focus();toast(`<b>${q?nf(q)+' × ':''}${esc(n)}</b> added.${was?' It’s off Asked for.':''}`)})};
 A.supout=b=>{const n=supName((b&&b.dataset.v)||supF().need);if(!n||!SUPMAIL)return;
