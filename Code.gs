@@ -2202,7 +2202,8 @@ function sqPrice_(req) {
   return { ok: true, found: true, price: cents == null ? null : cents / 100, name: it ? it.item_data.name : '', archived: !!(it && it.item_data.is_archived) };
 }
 
-/** Print labels search (v2): read-only text search of Square items sold at Raleigh. Returns name, price and barcode (UPC, else SKU) per variation. */
+/** Print labels and Find search (v2): read-only text search of Square items sold at Raleigh. Returns name, price and barcode (UPC, else SKU) per variation.
+ *  With stock:1 (Find) each one also says how many Raleigh has: see searchStock_. */
 function labelSearch_(req) {
   var q = String(req.q || '').trim().slice(0, 60);
   if (q.length < 2) return { ok: true, items: [] };
@@ -2213,10 +2214,42 @@ function labelSearch_(req) {
     var d = it.item_data || {}, vs = d.variations || [];
     vs.forEach(function (v) {
       var vd = v.item_variation_data || {}, cents = vd.price_money && vd.price_money.amount;
-      out.push({ id: v.id, name: d.name || '', variation: vs.length > 1 ? (vd.name || '') : '', price: cents == null ? null : cents / 100, upc: vd.upc || '', sku: vd.sku || '' });
+      var o = { id: v.id, name: d.name || '', variation: vs.length > 1 ? (vd.name || '') : '', price: cents == null ? null : cents / 100, upc: vd.upc || '', sku: vd.sku || '' };
+      if (req.stock) {
+        var ov = (vd.location_overrides || []).filter(function (x) { return x.location_id === SQ.loc; })[0] || {};
+        o.tracked = typeof ov.track_inventory === 'boolean' ? ov.track_inventory : !!vd.track_inventory; // the store's own setting wins
+        o.soldOut = !!ov.sold_out;
+      }
+      out.push(o);
     });
   });
-  return { ok: true, items: out.slice(0, 30) };
+  out = out.slice(0, 30);
+  if (req.stock) searchStock_(out);
+  return { ok: true, items: out };
+}
+/** Adds stock to search results: 'in' with qty, 'out', 'untracked' (Square doesn't count it: any number it holds is left over and is never shown),
+ *  'nocount' (tracked, but nobody ever entered a count) or 'error' (Square didn't answer). Read only. Never stops the search. */
+function searchStock_(list) {
+  var ids = list.filter(function (o) { return o.tracked; }).map(function (o) { return o.id; }), qty = {}, bad = false;
+  if (ids.length) try {
+    var cur = null;
+    do {
+      var body = { catalog_object_ids: ids, location_ids: [SQ.loc], states: ['IN_STOCK'] };
+      if (cur) body.cursor = cur;
+      var c = sq_('post', '/v2/inventory/counts/batch-retrieve', body);
+      (c.counts || []).forEach(function (k) { if (k.state === 'IN_STOCK' && k.location_id === SQ.loc) qty[k.catalog_object_id] = Number(k.quantity); });
+      cur = c.cursor;
+    } while (cur);
+  } catch (e) { bad = true; }
+  list.forEach(function (o) {
+    var n = qty[o.id];
+    if (!o.tracked) o.stock = o.soldOut ? 'out' : 'untracked';
+    else if (bad) o.stock = 'error';
+    else if (n > 0) { o.stock = 'in'; o.qty = n; }
+    else if (n <= 0 || o.soldOut) o.stock = 'out';
+    else o.stock = 'nocount';
+    delete o.tracked; delete o.soldOut;
+  });
 }
 
 /** Runs every 10 minutes. Reads new Alliance e-invoice emails (spam included) and loads them. Each email is labelled once loaded. */
