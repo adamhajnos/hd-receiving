@@ -1701,22 +1701,34 @@ async function lbBleFind(dev){const P=lbLp();const g=await lbTimeout(dev.gatt.co
    if((pr.write||pr.writeWithoutResponse)&&(!pick||(LB_BLE_CH.includes(c.uuid)&&!LB_BLE_CH.includes(pick.uuid))))pick=c}}
  P.info=`Found ${dev.name||'a device'}. Services: ${svcs.map(x=>lbShort(x.uuid)).join(', ')||'none'}. Parts: ${seen.join(', ')||'none'}. Using: ${pick?lbShort(pick.service.uuid)+'/'+lbShort(pick.uuid)+(pick.properties.writeWithoutResponse?' (fast)':' (with reply)'):'nothing writable'}.`;
  if(!pick)throw new Error('no writable part');P.ch=pick;return pick}
-async function lbBleConnect(all){const P=lbLp();P.dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:LB_BLE_SVC}:{filters:[{namePrefix:'JD-268BT'},{namePrefix:'JD-'},{namePrefix:'Jadens'}],optionalServices:LB_BLE_SVC});
- P.dev.addEventListener('gattserverdisconnected',()=>{P.ch=null});await lbBleFind(P.dev);P.port=P.dev;try{localStorage.setItem('hd.blename',P.dev.name||'')}catch(e){}}
+/* the picker must open inside the tap itself, so nothing is awaited before requestDevice */
+function lbBleAsk(all){return navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:LB_BLE_SVC}:{filters:[{namePrefix:'JD-268BT'},{namePrefix:'JD-'},{namePrefix:'Jadens'}],optionalServices:LB_BLE_SVC})}
+function lbBleWatch(d){if(d.__hdw)return;d.__hdw=1;d.addEventListener('gattserverdisconnected',()=>{const P=lbLp();if(P.dev===d){P.ch=null;if(!P.busy)lbRender()}})}
+async function lbBleConnect(all,asked){const P=lbLp();const d=await (asked||lbBleAsk(all));P.dev=null;P.port=null;P.ch=null;P.recon=false;
+ lbBleWatch(d);await lbBleFind(d);P.dev=d;P.port=d;try{localStorage.setItem('hd.blename',d.name||'')}catch(e){}}
+/* connected means the Bluetooth link is up and the part to write to is found, nothing less */
+function lbLive(){const P=lbLp();return !!(P.dev&&P.ch&&P.dev.gatt&&P.dev.gatt.connected)}
+/* after a reload or the iPad waking: reconnect quietly to the printer picked before, a few tries; if it won't answer, forget it so Connect shows */
+async function lbReconnect(d,why){const P=lbLp();if(P.recon||P.busy)return lbLive();d=d||P.dev;if(!d)return false;P.recon=true;P.err='';P.msg='Reconnecting to the label printer…';lbRender();lbBleWatch(d);
+ let ok=false;for(let k=0;k<3&&!ok;k++){if(k)await lbSleep(3000);
+  try{if(k&&d.watchAdvertisements&&!d.gatt.connected){const ac=new AbortController();await lbTimeout(new Promise((y,n)=>{d.addEventListener('advertisementreceived',y,{once:true});d.watchAdvertisements({signal:ac.signal}).catch(n)}),4000).catch(()=>{});try{ac.abort()}catch(e){}}
+   await lbBleFind(d);ok=true}catch(e){}}
+ P.recon=false;if(ok){P.dev=d;P.port=d;P.msg='Printer connected.'}else{if(P.dev===d){P.dev=null;P.port=null;P.ch=null}try{d.gatt.disconnect()}catch(e){}P.msg='';P.err=''}
+ lbRender();return ok}
 function lbLp(){const L=lbSt();return L.lp||(L.lp={port:null,busy:false,msg:'',err:''})}
 async function lbPort(ask){const P=lbLp();if(P.port)return P.port;const ports=await navigator.serial.getPorts();if(ports.length){P.port=ports[ports.length-1];return P.port}
  if(!ask)return null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});return P.port}
 function lbSleep(ms){return new Promise(z=>setTimeout(z,ms))}
 function lbTimeout(p,ms){let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error('stalled')),ms)})]).finally(()=>clearTimeout(t))}
-async function lbClosePort(){const P=lbLp();if(lbBle()){P.w=null;if(P.err&&P.dev&&P.dev.gatt.connected)try{P.dev.gatt.disconnect()}catch(e){}P.ch=null;return}try{if(P.w){try{await P.w.abort()}catch(e){}try{P.w.releaseLock()}catch(e){}P.w=null}}catch(e){}try{if(P.port&&P.port.writable!==null)await P.port.close()}catch(e){}}
+async function lbClosePort(drop){const P=lbLp();if(lbBle()){P.w=null;if((drop||P.err)&&P.dev&&P.dev.gatt.connected)try{P.dev.gatt.disconnect()}catch(e){}P.ch=null;return}try{if(P.w){try{await P.w.abort()}catch(e){}try{P.w.releaseLock()}catch(e){}P.w=null}}catch(e){}try{if(P.port&&P.port.writable!==null)await P.port.close()}catch(e){}}
 async function lbWrite(bytes){/* small chunks with pauses; any chunk that hangs for 6 s stops the job */const P=lbLp();
  const cs=P.w.size||256,ps=P.w.pause==null?25:P.w.pause;for(let i=0;i<bytes.length;i+=cs){await lbTimeout(P.w.write(bytes.slice(i,i+cs)),6000);if(ps)await lbSleep(ps)}}
 async function lbDirect(test,only){const P=lbLp();if(P.busy)return {done:0,n:0,busy:1};P.busy=true;P.err='';
  const all=test?[null]:(only||lbQ()),n=all.length;let done=0;
  const fail=m=>{P.msg='';P.err=m;P.busy=false;lbClosePort().then(()=>{if(!lbBle())P.port=null;lbRender()});lbRender();return {done,n,err:m}};
  let port;const ble=lbBle();const res=()=>({done,n,err:P.err});
- if(ble){if(!P.dev)return fail('Tap Connect label printer first and pick the Jadens (JD-268BT).');if(!P.dev.gatt.connected)P.ch=null;P.msg='Connecting to the printer…';lbRender();
-  try{if(!P.ch||!P.dev.gatt.connected){try{await lbBleFind(P.dev)}catch(e){await lbSleep(800);await lbBleFind(P.dev)}}}catch(e){return fail('Couldn’t reach the printer. Make sure it’s on and the Jadens app is closed, then tap Print again. Still stuck? Tap Connect label printer and pick it again.')}
+ if(ble){if(!P.dev)return fail('Tap Connect label printer and pick the Jadens (JD-268BT).');if(!lbLive()){P.ch=null;P.msg='Connecting to the printer…';lbRender();
+  try{try{await lbBleFind(P.dev)}catch(e){await lbSleep(800);await lbBleFind(P.dev)}}catch(e){try{P.dev.gatt.disconnect()}catch(x){}P.dev=null;P.port=null;P.ch=null;return fail('Couldn’t reach the printer. Make sure it’s on, then tap Connect label printer and pick JD-268BT. The labels are still in the queue.')}}
   const ch=P.ch,nr=ch.properties.writeWithoutResponse&&!lbTs().slow;
   port={close:async()=>{}};P.w={size:lbTs().slow?20:(nr?100:180),pause:nr?20:0,write:b=>nr?(ch.writeValueWithoutResponse?ch.writeValueWithoutResponse(b):ch.writeValue(b)):(ch.writeValueWithResponse?ch.writeValueWithResponse(b):ch.writeValue(b)),abort:async()=>{},releaseLock(){}}}
  else{try{port=await lbPort(!only);if(!port)return fail('The label printer isn’t connected. Tap Connect label printer, then Print now.')}catch(e){return fail('No printer picked. Tap Connect label printer and pick the Jadens.')}
@@ -1734,31 +1746,33 @@ async function lbDirect(test,only){const P=lbLp();if(P.busy)return {done:0,n:0,b
   try{P.w.releaseLock()}catch(e){}P.w=null;await lbTimeout(port.close(),4000).catch(()=>{});
   P.msg=test?'Test label sent.':`Printed ${done} label${done===1?'':'s'}.`;P.busy=false;if(!test)lbSt().printed=false;lbRender();return {done,n}}
  catch(e){const left=n-done;return fail(/stalled/.test(String(e&&e.message))?`The printer isn’t answering.${done?` ${done} printed;`:''} ${left} label${left===1?' is':'s are'} still in the queue. Turn the printer off and on, then tap Print. Still stuck? ${lbBle()?'Tap Connect label printer and pick it again.':'In the Mac’s Bluetooth settings, forget JD-268BT_F8FC, add it again, then tap Connect label printer and pick it.'}`:'Couldn’t reach the printer: '+String(e&&e.message||e)+'. Turn it off and on, then tap Print again.')}}
-addEventListener('pagehide',()=>{lbClosePort()});
+addEventListener('pagehide',()=>{lbClosePort(true)});
+addEventListener('pageshow',e=>{if(e.persisted&&lbBle()&&lbLp().dev)lbReconnect()});
 /* iPad: Bluefy drops the Bluetooth link when the iPad locks or the app goes to the background. Reconnect quietly to the printer already picked. */
-document.addEventListener('visibilitychange',()=>{const P=lbLp();if(document.visibilityState!=='visible'||!lbBle()||!P.dev||P.busy||P.dev.gatt.connected)return;lbBleFind(P.dev).then(()=>{if(P.err){P.err='';P.msg='Printer reconnected.';if(S.tab==='labels')render()}}).catch(()=>{})});
-if(lbBle()&&navigator.bluetooth.getDevices)navigator.bluetooth.getDevices().then(D=>{const P=lbLp(),d=(D||[]).find(x=>/^JD|Jadens/i.test(x.name||''));if(d&&!P.dev){P.dev=d;P.port=d;d.addEventListener('gattserverdisconnected',()=>{P.ch=null})}}).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{const P=lbLp();if(document.visibilityState!=='visible'||!lbBle()||!P.dev||P.busy||lbLive())return;lbReconnect()});
+if(lbBle()&&navigator.bluetooth.getDevices)navigator.bluetooth.getDevices().then(D=>{const P=lbLp(),d=(D||[]).find(x=>/^JD|Jadens/i.test(x.name||''));if(d&&!P.dev)lbReconnect(d)}).catch(()=>{});
 /* Add records: print the labels for what was just saved, by themselves (Adam, Dec 26: "when I hit complete I want the label to print automatically").
    Only those labels, each once. If the printer isn't ready, they stay in the queue and the save is never undone. */
-function lbReady(){const P=lbLp();if(!lbCanDirect())return false;return lbBle()?!!P.dev:!!P.port}
+function lbReady(){const P=lbLp();if(!lbCanDirect())return false;return lbBle()?lbLive():!!P.port}
 function lbRender(){if(S.tab==='labels')render();else lbBarSync()}
 if(lbSerial())navigator.serial.getPorts().then(ps=>{const P=lbLp();if(ps.length&&!P.port){P.port=ps[ps.length-1];lbBarSync()}}).catch(()=>{});
 /* printer bar on Add records: is the printer connected, what's waiting, and why */
 function lbBar(){const P=lbLp(),q=lbQ().length,can=lbCanDirect(),ok=lbReady();
- const line=!can?'This browser can’t print labels by itself. On the iPad, open Backstage in Bluefy.':P.busy?(P.msg||'Printing…'):ok?(lbBle()&&P.dev&&!P.dev.gatt.connected?'Label printer picked. It reconnects when labels print.':'Label printer connected. Labels print when you tap Complete.'):'Label printer not connected. Labels will wait in the print queue.';
+ const rc=lbBle()&&P.recon,line=!can?'This browser can’t print labels by itself. On the iPad, open Backstage in Bluefy.':P.busy?(P.msg||'Printing…'):rc?'Reconnecting to the label printer…':ok?'Label printer connected. Labels print when you tap Complete.':'Label printer not connected. Labels wait in the print queue.';
  const note=S.lbnote&&q?`<span style="display:block;margin-top:4px">${S.lbnote}</span>`:'';
- return `<div id="lpbar" class="box ${(!can||ok||P.busy)&&!(S.lbnote&&q)?'lbok':'lberr'}" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:${(!can||ok||P.busy)&&!(S.lbnote&&q)?'var(--okbg)':'#FBE9E7'};color:#111"><span style="flex:1;min-width:200px"><b>${esc(line)}</b>${q?`<span style="display:block;margin-top:2px">${nf(q)} label${q===1?'':'s'} waiting in the print queue.</span>`:''}${note}</span>${can&&!ok&&!P.busy?'<button class="btn p" data-a="lpconnect">Connect label printer</button>':''}${can&&q&&!P.busy?'<button class="btn" data-a="lbprintnow">Print now</button>':''}</div>`}
+ const good=(!can||ok||P.busy||rc)&&!(S.lbnote&&q&&!rc);
+ return `<div id="lpbar" class="box ${good?'lbok':'lberr'}" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:${good?'var(--okbg)':'#FBE9E7'};color:#111"><span style="flex:1;min-width:200px"><b>${esc(line)}</b>${q?`<span style="display:block;margin-top:2px">${nf(q)} label${q===1?'':'s'} waiting in the print queue.</span>`:''}${rc?'':note}</span>${can&&!ok&&!P.busy&&!rc?`<button class="btn p" data-a="${q&&lbBle()?'lbprintnow':'lpconnect'}">${q&&lbBle()?'Connect printer and print':'Connect label printer'}</button>`:''}${can&&q&&!P.busy&&!rc&&(ok||!lbBle())?'<button class="btn" data-a="lbprintnow">Print now</button>':''}</div>`}
 function lbBarSync(){const e=document.getElementById('lpbar');if(e)e.outerHTML=lbBar()}
 async function lbAutoPrint(ids){const P=lbLp(),D=P.autod||(P.autod={});ids=(ids||[]).filter(i=>i&&!D[i]);if(!ids.length)return null;
  if(lbSerial()&&!P.port)try{const ps=await navigator.serial.getPorts();if(ps.length)P.port=ps[ps.length-1]}catch(e){}
- if(!lbReady())return {done:0,n:ids.length,err:lbCanDirect()?'The label printer isn’t connected. Tap Connect label printer, then Print now.':''};
+ if(!lbReady())return {done:0,n:ids.length,err:lbCanDirect()?(lbBle()?'The label printer isn’t connected. Tap Connect printer and print.':'The label printer isn’t connected. Tap Connect label printer, then Print now.'):''};
  for(let w=0;P.busy&&w<60;w++)await lbSleep(500);
  const items=lbQ().filter(x=>ids.includes(x.id));if(!items.length)return null;ids.forEach(i=>D[i]=1);
  const r=await lbDirect(false,items);return r}
 function lbAutoMsg(r){if(!r)return '';if(r.done&&r.done===r.n)return ` <b>${r.n===1?'Label printed.':nf(r.n)+' labels printed.'}</b>`;const left=r.n-(r.done||0);return ` ${r.done?nf(r.done)+' printed. ':''}${nf(left)} label${left===1?' is':'s are'} in the print queue.${r.err?' '+esc(String(r.err).replace(/ Still stuck\?.*$/,'')):''}`}
 function lbDirectHTML(){if(!lbCanDirect())return '';const P=lbLp(),t=lbTs();
- return `<div class="box ${P.err?'lberr':'lbok'}"><b>Label printer (Bluetooth)</b><span>${esc(P.err||P.msg||(P.port?'Printer picked. Print sends straight to it.':lbBle()?'Tap Connect label printer and pick JD-268BT (no need to pair it in Settings). Then Print test label.':'Tap Connect once and pick the Jadens. After that, Print just prints.'))}</span>${P.info?`<span style="font-size:13px;opacity:.8">${esc(P.info)}</span>`:''}
- <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="lpconnect">${P.port?'Change printer':'Connect label printer'}</button><button class="btn" data-a="lptest">Print test label</button>${lbBle()?'<button class="lnk" data-a="lpconnect" data-all="1">Printer not listed?</button>':''}</div>
+ return `<div class="box ${P.err?'lberr':'lbok'}"><b>Label printer (Bluetooth)</b><span>${esc(lbBle()?(P.err||(P.recon?'Reconnecting to the label printer…':P.busy?P.msg:lbLive()?(P.msg||'Printer connected. Print sends straight to it.'):'Printer not connected. Tap Connect label printer and pick JD-268BT (no need to pair it in Settings), or just tap Print.')):(P.err||P.msg||(P.port?'Printer picked. Print sends straight to it.':'Tap Connect once and pick the Jadens. After that, Print just prints.')))}</span>${P.info?`<span style="font-size:13px;opacity:.8">${esc(P.info)}</span>`:''}
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="lpconnect">${(lbBle()?lbLive():P.port)?'Change printer':'Connect label printer'}</button><button class="btn" data-a="lptest">Print test label</button>${lbBle()?'<button class="lnk" data-a="lpconnect" data-all="1">Printer not listed?</button>':''}</div>
  <details><summary>If labels come out wrong</summary>
  <div class="lbcalr"><span>Solid black or blank labels?</span><button class="btn ${t.inv?'p':''}" data-a="lpinv">Swap black and white: ${t.inv?'On':'Off'}</button></div>
  <div class="lbcalr"><span>Labels drift or skip? Gap</span><button class="btn" data-a="lpgap" data-d="-1">−</button><b>${t.gap} mm</b><button class="btn" data-a="lpgap" data-d="1">+</button></div>
@@ -1802,13 +1816,18 @@ A.lbdone=()=>{lbSet('hd.printq',[]);lbSt().printed=false;render();toast('<b>Queu
 A.lbmode=()=>{const L=lbSt();L.startMode=!L.startMode;render()};
 A.lbstart=b=>{lbSet('hd.printstart',+b.dataset.v);const L=lbSt();L.startMode=false;L.printed=false;render();toast(`Next print starts on sticker ${+b.dataset.v+1}.`)};
 A.lpslow=()=>{const t=lbTs();t.slow=t.slow?0:1;lbSet('hd.tspl',t);render()};
-A.lpconnect=async b=>{const P=lbLp();if(lbBle()){P.err='';P.info='';try{await lbBleConnect(b&&b.dataset&&b.dataset.all==='1');P.msg='Printer connected. Tap Print test label.'}catch(e){P.port=null;P.err=/cancel|chosen|selected/i.test(String(e&&e.message))?'No printer picked. Turn the printer on, tap Connect label printer, and pick JD-268BT.':'Couldn’t connect: '+String(e&&e.message||e)+'.'}lbRender();return}try{P.port=null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});P.err='';P.msg='Printer picked. Tap Print to send labels to it.'}catch(e){P.err='No printer picked. Connect the Jadens in the Mac’s Bluetooth settings first, then try again.'}lbRender()};
-A.lptest=async()=>{await lbDirect(true)};
+A.lpconnect=async b=>{const P=lbLp();if(lbBle()){const asked=lbBleAsk(b&&b.dataset&&b.dataset.all==='1');P.err='';P.info='';try{await lbBleConnect(0,asked);P.msg='Printer connected. Tap Print test label.'}catch(e){P.port=null;P.err=/cancel|chosen|selected/i.test(String(e&&e.message))?'No printer picked. Turn the printer on, tap Connect label printer, and pick JD-268BT.':'Couldn’t connect: '+String(e&&e.message||e)+'.'}lbRender();return}try{P.port=null;P.port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:['00001101-0000-1000-8000-00805f9b34fb']});P.err='';P.msg='Printer picked. Tap Print to send labels to it.'}catch(e){P.err='No printer picked. Connect the Jadens in the Mac’s Bluetooth settings first, then try again.'}lbRender()};
+/* iPad: when the link isn't live, the same tap opens the printer list, then prints */
+async function lbTapPrint(test){const P=lbLp();if(lbBle()&&P.recon){for(let w=0;P.recon&&w<40;w++)await lbSleep(500);if(!lbLive()){P.err='The printer didn’t reconnect. Tap Print again and pick JD-268BT.';lbRender();return {done:0,n:0,err:P.err}}}
+ else if(lbBle()&&!lbLive()&&!P.busy){const asked=lbBleAsk(0);P.err='';P.info='';
+  try{await lbBleConnect(0,asked)}catch(e){P.err=/cancel|chosen|selected/i.test(String(e&&e.message))?'No printer picked. Turn the printer on, then tap Print and pick JD-268BT.':'Couldn’t connect: '+String(e&&e.message||e)+'.';lbRender();return {done:0,n:0,err:P.err}}}
+ return lbDirect(test)}
+A.lptest=async()=>{await lbTapPrint(true)};
 A.lpinv=()=>{const t=lbTs();t.inv=t.inv?0:1;lbSet('hd.tspl',t);render()};
 A.lpgap=b=>{const t=lbTs();t.gap=Math.max(0,Math.min(10,t.gap+(+b.dataset.d)));lbSet('hd.tspl',t);render()};
 A.lpdark=b=>{const t=lbTs();t.dark=Math.max(1,Math.min(15,t.dark+(+b.dataset.d)));lbSet('hd.tspl',t);render()};
-A.lbprintnow=async()=>{const r=await lbDirect(false);if(r&&r.done&&r.done===r.n)S.lbnote='';else if(r&&r.err)S.lbnote=esc(r.err);lbRender()};
-A.lbprint=async b=>{if(lbCanDirect()){await lbDirect(false);return}b.disabled=true;b.textContent='Making the PDF…';const ok=await lbOut(false);if(ok!==false)lbSt().printed=true;render()};
+A.lbprintnow=async()=>{const r=await lbTapPrint(false);if(r&&r.done&&r.done===r.n)S.lbnote='';else if(r&&r.err)S.lbnote=esc(r.err);lbRender()};
+A.lbprint=async b=>{if(lbCanDirect()){await lbTapPrint(false);return}b.disabled=true;b.textContent='Making the PDF…';const ok=await lbOut(false);if(ok!==false)lbSt().printed=true;render()};
 A.lbtest=async()=>{lbSt().calOpen=true;await lbOut(true);render()};
 A.lbcal=b=>{const c=lbCal(),k=b.dataset.k;c[k]=Math.round((c[k]+(+b.dataset.d))*100)/100;if(k==='s')c.s=Math.max(60,Math.min(120,Math.round(c.s)));lbSet('hd.pcal3',c);lbSt().calOpen=true;render()};
 A.lbrot=()=>{const c=lbCal();c.r=c.r?0:1;lbSet('hd.pcal3',c);lbSt().calOpen=true;render()};
