@@ -2130,7 +2130,20 @@ dropCard=()=>'';
 const R_GENRES=['Indie/Pop','Rock','Hard Rock/Punk','Hip Hop','Electronic','Soul/R&B','Jazz','Classical','Country/Folk','Soundtrack','Holiday','World','Reggae','Spoken Word/Comedy','Misc'];
 const TROVE_SECTIONS=['Bar wall','Bar cubbies','Wall trove','Trove bin: Freshest','Trove bin: Rock','Trove bin: Indie Pop','Trove bin: Hard Rock/Punk/Metal','Trove bin: HipHop','Trove bin: Electronic','Trove bin: Soul/R&B/Funk/Disco','Trove bin: Jazz','Trove bin: Country/Folk','Trove bin: World/Latin/Reggae','Trove bin: Misc','Backfill cubbie'];
 const R_CONDS=['M','NM','VG+','VG','G+','G','F','P'];
-const arCode=pre=>{const k='hd.v2.codes',m=JSON.parse(localStorage.getItem(k)||'{}');m[pre]=(m[pre]||0)+1;localStorage.setItem(k,JSON.stringify(m));return pre+'-'+String(m[pre]).padStart(4,'0')};
+/* Barcode for an added item: 7 random letters and digits (Adam, Dec 26: two albums came up on one scan because every browser counted from 0001).
+   No 0 O 1 I L, no vowels (no words), starts with a letter, 4 digits at most so it never passes for a UPC. 7 characters keeps the bars as wide as before (3 printer dots). */
+const arCode=()=>{const A='23456789BCDFGHJKMNPQRSTVWXYZ';let s;do{s='';while(s.length<7)for(const x of crypto.getRandomValues(new Uint8Array(16)))if(x<252&&s.length<7)s+=A[x%28]}while(/^\d/.test(s)||s.replace(/\D/g,'').length>4);return s};
+/* When Square already has the same album at the same price, a new copy only adds 1 to that item, which keeps its own barcode. The label has to carry that one, not the new code.
+   Newer server: square.code says which. Until then, look the item up. '' = couldn't tell, so the label goes out without a barcode instead of one that won't scan. Never throws. */
+const SQCODE={};
+async function arReal(d,sq){if(!sq||sq.ok===false||!d.code)return d.code;if(typeof sq.code==='string')return sq.code;
+ const k=[d.type,d.artist,d.album,d.price].join('|').toLowerCase();if(!/^Added \d+ to /.test(sq.note||'')){SQCODE[k]=d.code;return d.code}if(SQCODE[k])return SQCODE[k];
+ const cl=v=>{v=String(v||'').trim();return /^[=+\-@]/.test(v)?"'"+v:v},misc=['Merch','Snack','Other'].includes(d.type),name=misc?cl(d.artist):cl(d.artist)+': '+cl(d.album),c=Math.round(Number(d.price)*100);
+ for(let i=0;i<2;i++)try{const j=await lbTimeout(api('labelsearch',{q:name.replace(/:/g,' ').replace(/\s+/g,' ')}),12000);
+  const H=(j.items||[]).filter(x=>x.name===name&&x.price!=null&&Math.round(x.price*100)===c&&!/^TT-/i.test(x.sku||'')&&(d.type!=='Used'||!x.variation||/^Used/.test(x.variation))),u=d.barcode&&H.find(x=>x.upc===d.barcode);
+  const C=[...new Set((u?[u]:H).map(x=>x.upc||x.sku||''))];return C.length===1?(SQCODE[k]=C[0]):''}catch(e){}
+ return ''}
+const arNoBc=n=>n?` ${n===1?'One label has':nf(n)+' labels have'} no barcode: Square already had the item and its barcode couldn’t be matched. Ring it up by name.`:'';
 const opts=(L,v,ph)=>(ph?`<option value="">${ph}</option>`:'')+L.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
 function arPage(){const f=S.arf||(S.arf={type:'Used',fmt:'Vinyl',print:true,listed:{}}),t=f.type;
  return header('Add inventory','Saved to the Ops Log. New records and CDs also go into Square.','',['arcancel'])+lbBar()+
@@ -2158,15 +2171,15 @@ async function arSend(d){const j=await api('log',{task:'record',summary:'Added '
 A.arsave=async b=>{arKeep();const f=S.arf,t=f.type,price=parseFloat(f.price);if(f.saving&&Date.now()-f.saving<60000)return;
  if(!f.artist||!f.album){redf([!f.artist?'aa':'',!f.album?'ab':''].filter(Boolean),'Add the artist and album.');return}if(!f.genre){redf(['ag'],'Pick a genre.');return}if(!(price>0)){redf(['ap'],'Add the price, like 24.99');return}const tv=(t==='Trove')||(t==='Used'&&price>=40);if(tv&&!f.loc){redf(['al'],'$40 and up goes in the Trove. Pick the shelf location.');return}
  const d={type:tv?'Trove':t,artist:tcase(f.artist),album:tcase(f.album),genre:f.genre,format:t==='CD'?'CD':f.fmt,price,notes:f.notes,printLabel:tv?true:!!f.print};
- if((t==='Used'||t==='CD')&&!tv){d.condition=f.cond||'';d.code=arCode(t==='CD'?'CD':'UD')}
- if(t==='New'){d.condition='';d.code=arCode('NW');if(f.barcode)d.barcode=f.barcode}
+ if((t==='Used'||t==='CD')&&!tv){d.condition=f.cond||'';d.code=arCode()}
+ if(t==='New'){d.condition='';d.code=arCode();if(f.barcode)d.barcode=f.barcode}
  if(tv){d.location=f.loc;if(t==='Used'&&f.cond)d.notes=(d.notes?d.notes+' · ':'')+f.cond;d.status=/Backfill/.test(f.loc)?'Backfill':'Active';d.listed=Object.keys(f.listed).filter(k=>f.listed[k]).join(', ')}
  b.disabled=true;b.textContent='Saving…';f.saving=Date.now();
- try{const j=await arSend(d);f.saving=0;if(tv&&j.code)d.code=j.code;
+ try{const j=await arSend(d);if(!tv&&d.printLabel)d.code=await arReal(d,j.square);f.saving=0;if(tv&&j.code)d.code=j.code;
   const sq=j.square,qid=d.printLabel?lbAddId({code:d.code||'',artist:d.artist,title:d.album,genre:d.genre,price,notes:d.notes}):'';S.arlast=`${d.artist}, ${d.album} · ${money(price)}${d.code?' · '+d.code:''}`;
   Object.assign(f,{artist:'',album:'',price:'',notes:'',barcode:'',cond:null,listed:{}});render();scrollTo(0,0);document.getElementById('aa').focus();
   const sqBad=sq&&sq.ok===false,pr=(qid&&!sqBad)?await lbAutoPrint([qid]):null;if(pr)S.lbnote=pr.done===pr.n?'':esc(pr.err||'The printer didn’t take it.');lbBarSync();
-  toast(`<b>Added${tv?' to the Trove':''}.</b>${d.printLabel?(pr?lbAutoMsg(pr):' Label is in the print queue.'):''}${sqBad?' Square didn’t update: '+esc(String(sq.note||'').slice(0,80))+'. Tell Adam.':''}`);if(tv)loadTrove()}
+  toast(`<b>Added${tv?' to the Trove':''}.</b>${d.printLabel?(pr?lbAutoMsg(pr):' Label is in the print queue.'):''}${d.printLabel&&!d.code?arNoBc(1):''}${sqBad?' Square didn’t update: '+esc(String(sq.note||'').slice(0,80))+'. Tell Adam.':''}`);if(tv)loadTrove()}
  catch(e){f.saving=0;b.disabled=false;b.textContent='Add to inventory';toast(esc(/Missing/.test(e.message)?e.message:'Couldn’t save. Check the wifi and try again.'))}};
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ap'){const b=document.getElementById('arTv');if(b)b.hidden=!(parseFloat(e.target.value)>=40)}});
 /* bulk add used: ONE form on top (type it, or take a photo and it fills in), Add moves it into the bank below, Complete sends the whole bank to Square + the print queue.
@@ -2255,13 +2268,13 @@ A.ubdoneok=()=>{close();if(S.ubf)S.ubf.dupok=1;const b=document.getElementById('
 A.ubdone=async b=>{const f=S.ubf,now=Date.now();if(f.saving&&now-f.saving<120000)return;const R=f.bank.slice().reverse();if(!R.length)return;
  const rec=ubRecent(),dup=R.filter(r=>r.tried||rec.some(x=>x.k===ubKey(r)));
  if(dup.length&&!f.dupok){modal(`<h2>Already added?</h2><p>${dup.length===1?'This record matches one':'These records match ones'} added in the last few minutes, or the last try didn’t get an answer. Check the Log tab before adding ${dup.length===1?'it':'them'} again.</p><ul style="margin:10px 0 14px 18px">${dup.map(r=>`<li><b>${esc(r.artist)}</b>, ${esc(r.album)} · ${money(r.price)}</li>`).join('')}</ul><div class="x"><button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="ubdoneok">Add anyway</button></div>`);return}
- f.dupok=0;f.saving=now;try{save()}catch(e){}b.disabled=true;let n=0;const pq=[];
- for(const r of R){if(!f.bank.includes(r)||r.saving)continue;r.saving=1;b=document.getElementById('ubdone')||b;b.textContent=`Adding ${n+1} of ${R.length}…`;const k=r.kind||'Used',cd=r.fmt==='CD',tv=ubTvR(r),d={type:tv?'Trove':cd?'CD':k,artist:r.artist,album:r.album,genre:r.genre,format:cd?'CD':'Vinyl',price:r.price,notes:'',condition:'',printLabel:true,code:tv?'':arCode(cd?'CD':k==='New'?'NW':'UD')};
+ f.dupok=0;f.saving=now;try{save()}catch(e){}b.disabled=true;let n=0,nb=0;const pq=[];
+ for(const r of R){if(!f.bank.includes(r)||r.saving)continue;r.saving=1;b=document.getElementById('ubdone')||b;b.textContent=`Adding ${n+1} of ${R.length}…`;const k=r.kind||'Used',cd=r.fmt==='CD',tv=ubTvR(r),d={type:tv?'Trove':cd?'CD':k,artist:r.artist,album:r.album,genre:r.genre,format:cd?'CD':'Vinyl',price:r.price,notes:'',condition:'',printLabel:true,code:tv?'':arCode()};
   if(k==='New'&&r.upc)d.barcode=r.upc;if(r.list)d.msrp=r.list;
   if(tv){d.location=r.loc;d.status=/Backfill/.test(r.loc)?'Backfill':'Active';d.listed=''}
-  r.tried=Date.now();try{const j=await arSend(d);if(tv&&j.code){d.code=j.code;COVH[d.code]={thumb:r.thumb||'',artist:r.artist,album:r.album}}const id=lbAddId({code:d.code,artist:d.artist,title:d.album,genre:d.genre,price:r.price,notes:''});if(!(j.square&&j.square.ok===false))pq.push(id);f.bank=f.bank.filter(x=>x!==r);ubRecent().push({k:ubKey(r),at:Date.now()});n++}catch(e){r.saving=0;break}}
+  r.tried=Date.now();try{const j=await arSend(d);if(tv&&j.code){d.code=j.code;COVH[d.code]={thumb:r.thumb||'',artist:r.artist,album:r.album}}if(!tv){d.code=await arReal(d,j.square);if(!d.code)nb++}const id=lbAddId({code:d.code,artist:d.artist,title:d.album,genre:d.genre,price:r.price,notes:''});if(!(j.square&&j.square.ok===false))pq.push(id);f.bank=f.bank.filter(x=>x!==r);ubRecent().push({k:ubKey(r),at:Date.now()});n++}catch(e){r.saving=0;break}}
  f.saving=0;try{save()}catch(e){}if(R.some(r=>ubTvR(r)))loadTrove();render();
- const head=n===R.length?`<b>${nf(n)} added.</b>`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`;
+ const head=(n===R.length?`<b>${nf(n)} added.</b>`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`)+arNoBc(nb);
  toast(head+(n?(lbReady()&&pq.length?' Printing labels…':' Labels are in the print queue.'):''));
  if(n&&pq.length){const pr=await lbAutoPrint(pq);if(pr){S.lbnote=pr.done===pr.n?'':esc(pr.err||'The printer didn’t take them.');toast(head+lbAutoMsg(pr)+(pq.length<n?' Some labels wait in the queue because Square didn’t update.':''))}}
  else if(n&&!pq.length)S.lbnote='Square didn’t update, so these labels wait in the queue.';lbBarSync()};
@@ -2290,10 +2303,10 @@ A.umadd=()=>{const f=S.umf,v=id=>(document.getElementById(id)||{}).value||'',nam
 A.umrm=b=>{const r=S.umf.bank.find(x=>x.id===b.dataset.id);if(!r||!confirm(`Remove ${r.name}?`))return;S.umf.bank=S.umf.bank.filter(x=>x!==r);umSync()};
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!S.umf||S.tab!=='um'||!e.target)return;if(e.target.id==='umu'){e.preventDefault();const n=document.getElementById('umn');n&&n.focus();return}if(['umn','ump','umq'].includes(e.target.id)){e.preventDefault();A.umadd()}});
 document.addEventListener('input',e=>{if(S.tab==='um'&&e.target.classList&&e.target.classList.contains('bad'))e.target.classList.remove('bad')});
-A.umdone=async b=>{const f=S.umf,R=f.bank.slice().reverse();if(!R.length)return;b.disabled=true;let n=0;
- for(const r of R){b.textContent=`Adding ${n+1} of ${R.length}…`;const d={type:r.cat,artist:r.name,album:(UMC.find(c=>c[0]===r.cat)||[0,r.cat])[1],genre:'',format:'',price:r.price,qty:r.qty,barcode:r.upc,notes:'',condition:'',printLabel:true,code:arCode('MS')};
-  try{await arSend(d);lbAdd({code:d.code,artist:d.artist,title:d.album,genre:'',price:r.price,notes:''});f.bank=f.bank.filter(x=>x!==r);n++}catch(e){break}}
- render();toast(n===R.length?`<b>${nf(n)} added.</b> Labels are in the print queue.`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`)};
+A.umdone=async b=>{const f=S.umf,R=f.bank.slice().reverse();if(!R.length)return;b.disabled=true;let n=0,nb=0;
+ for(const r of R){b.textContent=`Adding ${n+1} of ${R.length}…`;const d={type:r.cat,artist:r.name,album:(UMC.find(c=>c[0]===r.cat)||[0,r.cat])[1],genre:'',format:'',price:r.price,qty:r.qty,barcode:r.upc,notes:'',condition:'',printLabel:true,code:arCode()};
+  try{const j=await arSend(d);d.code=await arReal(d,j.square);if(!d.code)nb++;lbAdd({code:d.code,artist:d.artist,title:d.album,genre:'',price:r.price,notes:''});f.bank=f.bank.filter(x=>x!==r);n++}catch(e){break}}
+ render();toast((n===R.length?`<b>${nf(n)} added.</b> Labels are in the print queue.`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`)+arNoBc(nb))};
 
 
 /* ---- Receive kegs: photo of the invoice is the main way in (same server action as v1: scaninvoice, Gemini, 40 a day). By hand stays as the quiet option. ---- */
