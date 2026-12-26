@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Drag check (practice data)</title><style>body{margin:0}iframe{width:100vw;height:100vh;border:0;display:block}</style><iframe id="f" src="./?training&in"></iframe>
+<script>
+/* Practice data only: plays finger touches on the Trove list. ?s=row | shelf | scroll, &drop=1 lets go */
+const q=new URLSearchParams(location.search),z=ms=>new Promise(r=>setTimeout(r,ms)),f=document.getElementById('f');
+f.onload=async()=>{const w=f.contentWindow,D=w.document;await z(1500);D.querySelector('[data-a=go][data-v=trove]').click();await z(600);
+ const rows=()=>[...D.querySelectorAll('.trr')],mid=e=>{const r=e.getBoundingClientRect();return r.top+r.height/2},r=rows()[0];
+ const T=(t,x,y)=>{const p=new w.Touch({identifier:1,target:r,clientX:x,clientY:y});r.dispatchEvent(new w.TouchEvent(t,{bubbles:true,cancelable:true,touches:t==='touchend'?[]:[p],changedTouches:[p]}))};
+ let x=560,y=mid(r);T('touchstart',x,y);await z(600);const s=q.get('s')||'row';
+ if(s==='row')y=mid(rows()[2])-30;if(s==='shelf'){const c=D.querySelector('.trshelf [data-s="Trove bin: Jazz"]');x=110;y=mid(c)}if(s==='scroll')y=innerHeight-20;
+ T('touchmove',x,y);if(q.get('drop')){await z(s==='scroll'?2500:300);T('touchend',x,y)}}
+</script>
