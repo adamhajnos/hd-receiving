@@ -1344,7 +1344,7 @@ function authenticate_(pin) {
   throw new Error('Wrong PIN');
 }
 
-/** The running Trove list: one row per record in the "Trove" tab. Rows without a Code get the next TT-0001 style code. */
+/** The running Trove list: one row per record in the "Trove" tab. Rows without a Code get a new random one (trNewCodes_). */
 function troveItems_() {
   var sh = sheet_(ss_(), 'Trove');
   if (sh.getLastRow() < 2) return [];
@@ -1353,25 +1353,61 @@ function troveItems_() {
   try {
     sh.getRange(1, 6, 1, 4).setValues([['Code', 'Genre', 'Status', 'Listed']]).setFontWeight('bold');
     var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues();
-    var max = 0;
-    rows.forEach(function (r) { var n = parseInt(String(r[5]).replace(/\D/g, ''), 10); if (n > max) max = n; });
-    var dirty = false;
-    rows.forEach(function (r) { if ((r[0] || r[1]) && !r[5]) { max++; r[5] = trCode_(max); dirty = true; } });
-    if (dirty) sh.getRange(2, 6, rows.length, 1).setValues(rows.map(function (r) { return [r[5]]; }));
+    var blank = rows.filter(function (r) { return (r[0] || r[1]) && !r[5]; });
+    if (blank.length) { var fresh = trNewCodes_(ss_(), blank.length); blank.forEach(function (r, i) { r[5] = fresh[i]; }); }
+    if (blank.length) sh.getRange(2, 6, rows.length, 1).setValues(rows.map(function (r) { return [r[5]]; }));
     return rows.filter(function (r) { return r[0] || r[1]; })
       .map(function (r) { return { code: String(r[5]), artist: String(r[0]), title: String(r[1]), location: String(r[2]), price: r[3], cover: r[4] === 'none' ? '' : String(r[4]), genre: String(r[6] || ''), status: String(r[7] || ''), listed: String(r[8] || '') }; });
   } finally {
     lock.releaseLock();
   }
 }
-function trCode_(n) { return 'TT-' + ('0000' + n).slice(-4); }
+/** n random letters and digits. No 0 O 1 I L, no vowels. Starts with a letter when lead is true. */
+function randCode_(n, lead) {
+  var A = '23456789BCDFGHJKMNPQRSTVWXYZ', s = '';
+  while (s.length < n) {
+    var h = Utilities.getUuid().replace(/-/g, '');
+    for (var i = 0; i < 32 && s.length < n; i += 2) {
+      if (i === 12 || i === 16) continue; // these two bytes of a UUID are partly fixed
+      var b = parseInt(h.substr(i, 2), 16), c = A.charAt(b % 28);
+      if (b < 252 && !(lead && !s && /\d/.test(c))) s += c;
+    }
+  }
+  return s;
+}
+/** Which of these SKUs Square already has (archived items included): {sku: true}. */
+function sqSkusTaken_(skus) {
+  var hit = {};
+  for (var i = 0; i < skus.length; i += 50) {
+    var res = sq_('post', '/v2/catalog/search', { object_types: ['ITEM_VARIATION'], query: { set_query: { attribute_name: 'sku', attribute_values: skus.slice(i, i + 50) } } });
+    (res.objects || []).forEach(function (o) { if (!o.is_deleted) hit[o.item_variation_data.sku] = true; });
+  }
+  return hit;
+}
+/** n new Trove codes: TT- and 4 random letters and digits (Adam, Dec 26). Never one the Trove, its deleted list, the sync tab or Square has or had. Codes already on records stay. Call inside the lock. */
+function trNewCodes_(ss, n) {
+  var taken = {}, out = [], live = !!PropertiesService.getScriptProperties().getProperty('SQUARE_TOKEN');
+  [['Trove', 6], ['Trove Deleted', 8], ['TroveSync', 1]].forEach(function (t) {
+    var sh = ss.getSheetByName(t[0]);
+    if (sh && sh.getLastRow() > 1) sh.getRange(2, t[1], sh.getLastRow() - 1, 1).getValues().forEach(function (r) { taken[String(r[0]).trim().toUpperCase()] = true; });
+  });
+  while (out.length < n) {
+    var batch = [];
+    while (out.length + batch.length < n) {
+      var c = 'TT-' + randCode_(4, true); // a letter first, so it never looks like an old TT-0001 number
+      if (!taken[c]) { taken[c] = true; batch.push(c); }
+    }
+    var hit = {};
+    if (live) try { hit = sqSkusTaken_(batch); } catch (e) { /* Square down: the sheet checks still hold */ }
+    batch.forEach(function (c) { if (!hit[c]) out.push(c); });
+  }
+  return out;
+}
 
-/** Adds a Trove record with the next free code. Call inside the lock. Returns the code. */
+/** Adds a Trove record with a new random code. Call inside the lock. Returns the code. */
 function addTrove_(ss, d) {
   var sh = sheet_(ss, 'Trove');
-  var max = 0;
-  if (sh.getLastRow() > 1) sh.getRange(2, 6, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { var n = parseInt(String(r[0]).replace(/\D/g, ''), 10); if (n > max) max = n; });
-  var code = trCode_(max + 1);
+  var code = trNewCodes_(ss, 1)[0];
   var row = [clean_(d.artist), clean_(d.album), clean_(d.location), Number(d.price) || '', '', code, clean_(d.genre), clean_(d.status) || 'Active', clean_(d.listed)];
   // New records go at the end of their own section (the sheet's row order is the shelf order), not the bottom of the sheet.
   var last = -1, loc = clean_(d.location);
@@ -1817,7 +1853,7 @@ function money_(v) {
 /**
  * ONE-TIME: loads the Raleigh Trove list from the master "TREASURE TROVE DURM - CARY - IRON WORKS" sheet
  * (Raleigh Shop tab, unsold records only, with store locations; Nov 17 2026) into the Trove tab.
- * Replaces everything in the Trove tab, so run it once. Codes (TT-0001...) are assigned the next time the app loads the list.
+ * Replaces everything in the Trove tab, so run it once. Codes (TT- and 4 random characters) are assigned the next time the app loads the list.
  */
 function importRaleighTrove() {
   var rows = [["Hank Mobley", "Roll Call", "Bar wall", 800, "", "Active", "Discogs"], ["Lee Konitz", "Live From Harvard Square", "Bar wall", 325, "", "Active", "Discogs"], ["Harbinger", "Second Coming", "Bar wall", 400, "", "Active", "Discogs"], ["AFI", "The Blood Album", "Bar wall", 300, "", "Active", "Discogs"], ["AFI", "DecemberUnderground (7\" Box)", "Bar wall", 165, "", "Active", ""], ["Phish", "Picture of Nectar", "Bar wall", 200, "", "Active", "Discogs"], ["Helen Merrill", "S/T", "Bar wall", 300, "", "Active", "Discogs"], ["Jay Jay Johnson", "The Eminent JJJ", "Bar wall", 90, "", "Active", ""], ["Roy Haynes", "Cymbalism", "Bar wall", 350, "", "Active", "Discogs, eBay"], ["Metallica", "Jump In The Fire", "Bar wall", 200, "", "Active", ""], ["Tash Sultana", "Flow State", "Bar wall", 90, "", "Active", ""], ["Khruangbin", "The Universe Smiles Upon You", "Bar cubbies", 175, "", "Active", ""], ["Sky Ferreira", "Night Time, My Time", "Bar cubbies", 150, "", "Active", "Discogs, eBay"], ["My Bloody Valentine", "Loveless", "Bar cubbies", 225, "", "Active", ""], ["Pink Floyd", "LIVE (Boot)", "Bar cubbies", 100, "", "Active", ""], ["2 Live Crew", "Move Somethin'", "Bar cubbies", 40, "", "Active", ""], ["Desire", "Cry At The Sky", "Bar cubbies", 80, "", "Active", ""], ["Quasimodo", "The Unseen", "Bar cubbies", 50, "", "Active", ""], ["Alien", "S/T", "Bar cubbies", 40, "", "Active", ""], ["Umphrey's McGee", "Hall of Fame", "Bar cubbies", 80, "", "Active", ""], ["The Monzas", "Hey! I Know You", "Bar cubbies", 500, "", "Active", ""], ["Bruce Springsteen", "Born to Run (Promo 45)", "Bar cubbies", 40, "", "Active", ""], ["AIR", "Music for Museum", "Bar cubbies", 350, "", "Active", "Discogs"], ["Jimmy Buffett", "Down to Earth", "Bar cubbies", 350, "", "Active", "eBay"], ["*45* Black Lips/KE$HA TP", "\"They's A Person Of The World\"", "Bar cubbies", 90, "", "Active", "Discogs"], ["Hotline Miami", "ST", "Bar cubbies", 250, "", "Active", "Discogs"], ["Fetti", "Roma", "Bar cubbies", 275, "", "Active", ""], ["Alberta Cross", "Broken Side of Time", "Bar cubbies", 120, "", "Active", ""], ["Under The Skin", "Mondo ST", "Bar cubbies", 80, "", "Active", "Discogs"], ["Bobby Hutcherson", "Enjoy The View", "Bar cubbies", 60, "", "Active", ""], ["Gene Barber and Cavaliers 45", "I Need a Love", "Bar cubbies", 100, "", "Active", ""], ["AFI (45)", "December Underground 45 Box", "Wall trove", 175, "", "Active", ""], ["Byard Lancaster", "It's Not Up to Us", "Wall trove", 200, "", "Active", "eBay"], ["Chet Baker", "Let's Get Lost ST", "Wall trove", 65, "", "Active", ""], ["Small Pools", "Love Tap!", "Wall trove", 75, "", "Active", ""], ["Tinariwen", "Aman Iman", "Wall trove", 75, "", "Active", ""], ["Major Lazer", "Peace Is The Mission (Sealed)", "Wall trove", 90, "", "Active", ""], ["Sister Hazel", "20 Stages", "Wall trove", 180, "", "Active", "Discogs"], ["Red Hot + Cool", "Stolen Moments", "Wall trove", 40, "", "Active", ""], ["De La Soul", "3 Feet High And Rising", "Wall trove", 100, "", "Active", ""], ["Status Quo", "Messages from the Status Quo", "Wall trove", 50, "", "Active", ""], ["The Wedding Present", "", "Wall trove", 60, "", "Active", ""], ["Smyrna", "Harvest Song", "Wall trove", 100, "", "Active", "Discogs"], ["Curtis Mayfield", "Curtis", "Wall trove", 100, "", "Active", ""], ["MC 900", "Hell With the Lid Off", "Wall trove", 75, "", "Active", ""], ["Kiss", "Love Gun (Promo)", "Wall trove", 75, "", "Active", ""], ["Beastie Boys", "Paul's Boutique", "Trove bin: Freshest", 65, "", "Active", ""], ["De La Soul", "Say No Go", "Trove bin: Freshest", 50, "", "Active", ""], ["De La Soul", "Say No Go", "Trove bin: Freshest", 45, "", "Active", ""], ["2 Live Crew", "Is What We Are", "Trove bin: Freshest", 60, "", "Active", ""], ["2 Live Crew", "As Nasty As They Wanna Be", "Trove bin: Freshest", 80, "", "Active", ""], ["Schoolly D", "Saturday Night The Album", "Trove bin: Freshest", 60, "", "Active", ""], ["Joni Mitchell", "Lennie and Dom Songs (Boot)", "Trove bin: Freshest", 40, "", "Active", ""], ["Antidope", "Go Pogo", "Trove bin: Freshest", 45, "", "Active", ""], ["Jimmy Smith", "The Sounds of Jimmy Smith", "Trove bin: Freshest", 100, "", "Active", ""], ["Tommy Flanagan Trio", "Moodville", "Trove bin: Freshest", 40, "", "Active", ""], ["Thomas Chapin", "Spirits Rebellious", "Trove bin: Freshest", 100, "", "Active", ""], ["Drive Like Jehu", "Headhunter", "Trove bin: Freshest", 100, "", "Active", ""], ["Jerry & Mike", "Duck 1", "Trove bin: Freshest", 40, "", "Active", ""], ["The Fall", "Extricate", "Trove bin: Freshest", 65, "", "Active", ""], ["Republic", "New World Order", "Trove bin: Freshest", 130, "", "Active", ""], ["The Smiths", "Meat Is Murder", "Trove bin: Freshest", 100, "", "Active", ""], ["Joy Division", "1977-1980", "Trove bin: Freshest", 90, "", "Active", ""], ["Dead Kennedys", "Fresh Fruit for Rotting Vegetables", "Trove bin: Freshest", 50, "", "Active", ""], ["Güngör", "Ghosts Upon The Earth", "Trove bin: Freshest", 45, "", "Active", ""], ["Ben E. King", "Don't Play That Song", "Trove bin: Freshest", 45, "", "Active", ""], ["Blue Magic", "Magic #", "Trove bin: Freshest", 60, "", "Active", ""], ["Bob Dylan", "", "Trove bin: Freshest", 50, "", "Active", ""], ["Black Ivory", "Don't Turn Around", "Trove bin: Freshest", 50, "", "Active", ""], ["Big Boi", "Boomiverse", "Trove bin: Freshest", 45, "", "Active", ""], ["Young Family", "Series 5", "Trove bin: Freshest", 40, "", "Active", ""], ["Max Roach", "4 Plays", "Trove bin: Freshest", 90, "", "Active", ""], ["Ed Sheeran", "You Need Me", "Trove bin: Freshest", 60, "", "Active", ""], ["Scribble Mural Comic Journal", "A Sunny Day in Glasgow", "Trove bin: Rock", 100, "Rock", "Active", "Discogs, eBay"], ["Robert Ashley", "Perfect Lives", "Trove bin: Rock", 40, "Rock", "Active", ""], ["Billy Bragg & Wilco", "Mermaid Avenue Vol. 2", "Trove bin: Rock", 175, "Rock", "Active", ""], ["Carl & the Passions", "So Tough", "Trove bin: Rock", 50, "Rock", "Active", ""], ["Julie Driscoll", "", "Trove bin: Rock", 40, "Rock", "Active", ""], ["Embers", "Roll", "Trove bin: Rock", 40, "Rock", "Active", ""], ["Mountain", "Burgundy", "Trove bin: Rock", 70, "Rock", "Active", ""], ["Nico", "Desertshore", "Trove bin: Rock", 75, "Rock", "Active", ""], ["Nightbird", "Cosmic Connections", "Trove bin: Rock", 50, "Rock", "Active", "eBay"], ["Sam Phillips", "Martinis & Bikinis", "Trove bin: Rock", 60, "Rock", "Active", ""], ["The Pretenders", "Live @ Santa Monica Civic", "Trove bin: Rock", 60, "Rock", "Active", ""], ["Starflyer 59", "Dial M", "Trove bin: Rock", 45, "Rock", "Active", ""], ["Tiny Habits", "All For Something", "Trove bin: Rock", 50, "Rock", "Active", ""], ["Tree Fox", "Rough Trade", "Trove bin: Rock", 45, "Rock", "Active", ""], ["Miniature Tigers", "Fortress", "Trove bin: Indie Pop", 100, "Indie Pop", "Active", "Discogs"], ["OneRepublic", "Native", "Trove bin: Indie Pop", 60, "Indie Pop", "Active", ""], ["Montaigne", "Complex (Red)", "Trove bin: Indie Pop", 60, "Indie Pop", "Active", "eBay"], ["Ed Sheeran", "Songs I Wrote With Amy", "Trove bin: Indie Pop", 50, "Indie Pop", "Active", ""], ["STRFKR", "Miracle Mile", "Trove bin: Indie Pop", 40, "Indie Pop", "Active", ""], ["Cannibal Corpse", "Red Before Black", "Trove bin: Indie Pop", 40, "Indie Pop", "Active", ""], ["White Fence", "Growing Faith", "Trove bin: Indie Pop", 40, "Indie Pop", "Active", ""], ["Big Black", "Atomizer", "Trove bin: Hard Rock/Punk/Metal", 40, "Hard Rock/Punk/Metal", "Active", ""], ["Bono Boys", "", "Trove bin: Hard Rock/Punk/Metal", 60, "Hard Rock/Punk/Metal", "Active", ""], ["Dragnet", "The Fall", "Trove bin: Hard Rock/Punk/Metal", 80, "Hard Rock/Punk/Metal", "Active", ""], ["First Strike", "Only For You (Signed)", "Trove bin: Hard Rock/Punk/Metal", 100, "Hard Rock/Punk/Metal", "Active", ""], ["Living Death", "Vengeance of Hell", "Trove bin: Hard Rock/Punk/Metal", 45, "Hard Rock/Punk/Metal", "Active", ""], ["Osker", "Idle Will Kill", "Trove bin: Hard Rock/Punk/Metal", 50, "Hard Rock/Punk/Metal", "Active", ""], ["The Saints", "Eternally Yours", "Trove bin: Hard Rock/Punk/Metal", 45, "Hard Rock/Punk/Metal", "Active", ""], ["Scratch Acid", "Berserker", "Trove bin: Hard Rock/Punk/Metal", 40, "Hard Rock/Punk/Metal", "Active", ""], ["Stormwitch", "Tales of Terror", "Trove bin: Hard Rock/Punk/Metal", 55, "Hard Rock/Punk/Metal", "Active", ""], ["Thor", "Only The Strong", "Trove bin: Hard Rock/Punk/Metal", 50, "Hard Rock/Punk/Metal", "Active", ""], ["Upright Citizens", "Open Eyes Open Ears", "Trove bin: Hard Rock/Punk/Metal", 40, "Hard Rock/Punk/Metal", "Active", ""], ["XTRMST", "S/T (Signed)", "Trove bin: Hard Rock/Punk/Metal", 95, "Hard Rock/Punk/Metal", "Active", ""], ["Aesop Rock", "Float", "Trove bin: HipHop", 95, "HipHop", "Active", ""], ["Eagle-Eye Cherry", "Save Tonight", "Trove bin: Electronic", 70, "Electronic", "Active", ""], ["AlunaGeorge", "Body Music", "Trove bin: Electronic", 50, "Electronic", "Active", ""], ["The Herbaliser", "Blow Your Headphones", "Trove bin: Electronic", 60, "Electronic", "Active", ""], ["HKE", "HK", "Trove bin: Electronic", 50, "Electronic", "Active", ""], ["Lewis", "L'Amour", "Trove bin: Electronic", 44, "Electronic", "Active", ""], ["Lizzy Mercier Descloux", "Press Color", "Trove bin: Electronic", 75, "Electronic", "Active", ""], ["Mr. Twin Sister", "", "Trove bin: Electronic", 40, "Electronic", "Active", ""], ["Report: Drug Addiction", "", "Trove bin: Electronic", 40, "Electronic", "Active", ""], ["Shpongle", "Codex VI", "Trove bin: Electronic", 40, "Electronic", "Active", ""], ["Whitehouse", "Great White Death", "Trove bin: Electronic", 50, "Electronic", "Active", ""], ["Darrell Banks", "Is Here", "Trove bin: Soul/R&B/Funk/Disco", 60, "Soul/R&B/Funk/Disco", "Active", ""], ["James Brown", "Shout and Shimmy", "Trove bin: Soul/R&B/Funk/Disco", 100, "Soul/R&B/Funk/Disco", "Active", ""], ["Dwayne Dopson", "Get Down", "Trove bin: Soul/R&B/Funk/Disco", 40, "Soul/R&B/Funk/Disco", "Active", ""], ["The Impressions", "The Never Ending", "Trove bin: Soul/R&B/Funk/Disco", 80, "Soul/R&B/Funk/Disco", "Active", ""], ["Martha and the Vandals", "Come Get These Memories", "Trove bin: Soul/R&B/Funk/Disco", 50, "Soul/R&B/Funk/Disco", "Active", ""], ["Garnet Mimms", "Cry Baby", "Trove bin: Soul/R&B/Funk/Disco", 55, "Soul/R&B/Funk/Disco", "Active", ""], ["Wilson Pickett", "The Midnight Mover", "Trove bin: Soul/R&B/Funk/Disco", 50, "Soul/R&B/Funk/Disco", "Active", ""], ["The Strikers", "The Strikers", "Trove bin: Soul/R&B/Funk/Disco", 45, "Soul/R&B/Funk/Disco", "Active", ""], ["Wilson Williams", "Up the Down Stairs", "Trove bin: Soul/R&B/Funk/Disco", 75, "Soul/R&B/Funk/Disco", "Active", ""], ["Val Anthony", "What Can I Say", "Trove bin: Jazz", 50, "Jazz", "Active", ""], ["Brian Blade", "Landmarks", "Trove bin: Jazz", 65, "Jazz", "Active", ""], ["Sonny Clark", "Cool Struttin (09 Blue Note 45 Ltd)", "Trove bin: Jazz", 150, "Jazz", "Active", ""], ["Ahmad Jamal", "73", "Trove bin: Jazz", 60, "Jazz", "Active", ""], ["Shelly Manne", "At the Blackhawk", "Trove bin: Jazz", 60, "Jazz", "Active", ""], ["Jackie McLean", "Fat Jazz", "Trove bin: Jazz", 90, "Jazz", "Active", ""], ["Harry Partch", "", "Trove bin: Jazz", 100, "Jazz", "Active", ""], ["Gabor Szabo", "Dreams", "Trove bin: Jazz", 60, "Jazz", "Active", ""], ["Larry Young", "Young Blues", "Trove bin: Jazz", 225, "Jazz", "Active", ""], ["Dan & Shay", "Obsessed", "Trove bin: Country/Folk", 135, "Country/Folk", "Active", ""], ["Scotty McCreery", "Seasons Change", "Trove bin: Country/Folk", 70, "Country/Folk", "Active", ""], ["Winding River", "", "Trove bin: Country/Folk", 60, "Country/Folk", "Active", ""], ["Women of Old Time Music", "S/T", "Trove bin: Country/Folk", 40, "Country/Folk", "Active", ""], ["Satyajit Ray", "Goopy Gyne & Bagha Byne", "Trove bin: World/Latin/Reggae", 200, "World/Latin/Reggae", "Active", ""], ["Inezita Barroso", "Vamos Falar De Brasil, Novamente…", "Trove bin: World/Latin/Reggae", 40, "World/Latin/Reggae", "Active", ""], ["Johnny Reviens", "les rocl", "Trove bin: World/Latin/Reggae", 50, "World/Latin/Reggae", "Active", ""], ["Tom MacDonald", "Exposed", "Trove bin: Misc", 60, "Misc", "Active", ""], ["Tee Vee Toons", "Television's Greatest Hits of Cable TV", "Trove bin: Misc", 50, "Misc", "Active", ""], ["Tee Vee Toons", "Television's Greatest Hits of Black and White", "Trove bin: Misc", 50, "Misc", "Active", ""], ["Tee Vee Toons", "Television's Greatest Hits of Remote Control", "Trove bin: Misc", 50, "Misc", "Active", ""], ["Sly Johnson", "Complete Mythology", "Backfill cubbie", 70, "", "Backfill", ""], ["*45* The Green Slime", "Far Beyond", "Backfill cubbie", 60, "", "Backfill", ""], ["Apples in Stereo", "Fun Trick Noisemaker", "Backfill cubbie", 200, "", "Backfill", "Discogs, eBay"], ["Cliff Jordan", "Blowing In From Chicago", "Backfill cubbie", 800, "", "Backfill", "Discogs"], ["Ronald Ingraham Concert Choir", "Saturday Morning With RICC", "Backfill cubbie", 45, "", "Backfill", ""], ["George Duke", "No Rhyme, No Reason", "Backfill cubbie", 40, "", "Backfill", ""], ["Forrest Frank", "Child of God", "Backfill cubbie", 125, "", "Backfill", ""], ["Thomas Chapin", "Spirits Rebellious", "Backfill cubbie", 100, "", "Backfill", "Discogs"], ["In Trousers", "ST", "Backfill cubbie", 100, "", "Backfill", ""], ["George Duke", "No Rhyme, No Reason", "Backfill cubbie", 40, "", "Backfill", ""], ["Taj Mahal", "Present Awakening", "Backfill cubbie", 40, "", "Backfill", ""], ["Drive Like Jehu", "S/T", "Backfill cubbie", 100, "", "Backfill", ""], ["Paul Hibbets", "Childhood Dream", "Backfill cubbie", 200, "", "Backfill", ""], ["Andrew Hill", "Judgement!", "Backfill cubbie", "", "", "Backfill", ""], ["Albert Hash", "Whitetop", "Backfill cubbie", 40, "", "Backfill", ""], ["Leaf River", "Sonshine", "Backfill cubbie", 100, "", "Backfill", ""], ["Frantic", "Conception (Sealed)", "Backfill cubbie", 150, "", "Backfill", "Discogs"], ["Eli's", "S/T", "Backfill cubbie", 45, "", "Backfill", ""], ["JuJu", "A Message From Mozambique", "Backfill cubbie", 400, "", "Backfill", "Discogs, eBay"], ["45\" The Annuals", "Hungry / Once in a Lifetime", "Backfill cubbie", 250, "", "Backfill", ""], ["*45* Richie sings", "Dream Lover", "Backfill cubbie", 100, "", "Backfill", ""], ["The Overtones", "Rustic (45)", "Backfill cubbie", 40, "", "Backfill", ""], ["Soft Rock", "Soft Rock", "Backfill cubbie", 500, "", "Backfill", "eBay"], ["The Wrens", "The Meadowlands", "Backfill cubbie", 400, "", "Backfill", "Discogs"], ["The Pyramids", "Lalibela", "Backfill cubbie", 750, "", "Backfill", "Discogs, eBay"], ["Sam Gendel and Sam Wilkes", "Music for Saxophone and Bass Guitar", "Backfill cubbie", 400, "", "Backfill", "Discogs, eBay"], ["Wild Sugar", "Bring It Here", "Backfill cubbie", 40, "", "Backfill", ""], ["65daysofstatic", "No Man's Sky ST", "Backfill cubbie", 140, "", "Backfill", "eBay"], ["Richard Pryor", "I Hope I'm Funny", "Backfill cubbie", 90, "", "Backfill", ""], ["*45* Moon Kim", "I'm Dingy Dongy Over You", "Backfill cubbie", 50, "", "Backfill", ""], ["*45* Chevells", "Pretty Little Girl", "Backfill cubbie", 300, "", "Backfill", ""], ["*45* Music Machine", "The Eagle Never Hunts the Fly", "Backfill cubbie", 75, "", "Backfill", ""]];
@@ -2650,7 +2686,7 @@ function sqCreate_(r) {
 /* ---------- Used / New / CD records -> Square ----------
  * Every Used, New and CD record added in the app puts itself in Square: one item per album ("Artist: Title"), one price option (variation) per price, stock +1.
  * Used -> Used Records category, New -> New Records, CD -> "CDs" (created under Records the first time). Taxed, Raleigh only.
- * Returns {ok, note}; a Square problem never blocks the record (the Records tab row is already saved). */
+ * Returns {ok, note, code}: code is the barcode Square has for this copy (an item that was already there keeps its own), so the label prints that one. A Square problem never blocks the record (the Records tab row is already saved). */
 var SQR = { parent: 'EDTVLXKHJTMPC5NCTYV2GEVR', used: 'KAGWWNRYA2ERK3ULPNFMCV2C', neu: 'MC5G6VGYDMHIDS3QHHTIDZ76' };
 
 function sqRecCat_(type) {
@@ -2693,20 +2729,37 @@ function sqRecordAdd_(d) {
       if (o.is_deleted || (o.item_data || {}).is_archived || (o.item_data || {}).name !== name) return false;
       return ((o.item_data.categories || []).concat(o.item_data.reporting_category ? [o.item_data.reporting_category] : [])).some(function (c) { return c.id === cat; });
     })[0];
-    var vid, note;
-    if (item) {
-      var vars = item.item_data.variations || [];
-      var v = vars.filter(function (x) { var vd = x.item_variation_data; return !x.is_deleted && vd.price_money && vd.price_money.amount === cents && (type !== 'Used' || /^Used/.test(vd.name || '')); })[0];
-      if (v) { vid = v.id; note = 'Added ' + qty + ' to ' + vname + ' in Square'; }
-      else {
-        var r = sq_('post', '/v2/catalog/object', { idempotency_key: Utilities.getUuid(), object: { type: 'ITEM', id: item.id, version: item.version,
-          present_at_all_locations: item.present_at_all_locations, present_at_location_ids: item.present_at_location_ids, item_data: Object.assign({}, item.item_data, {
-            variations: vars.concat([{ type: 'ITEM_VARIATION', id: '#v', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
-              item_variation_data: { item_id: item.id, name: vname, sku: clean_(d.code), pricing_type: 'FIXED_PRICING', price_money: { amount: cents, currency: 'USD' }, track_inventory: true } }]) }) } });
-        vid = (r.id_mappings || []).filter(function (m) { return m.client_object_id === '#v'; })[0].object_id; note = 'Added the ' + vname + ' price to the existing Square item';
+    var vid, note, code = clean_(d.code), it2 = item;
+    var v = item ? (item.item_data.variations || []).filter(function (x) { var vd = x.item_variation_data; return !x.is_deleted && vd.price_money && vd.price_money.amount === cents && (type !== 'Used' || /^Used/.test(vd.name || '')); })[0] : null;
+    if (!v && upc) { // the same UPC under another spelling: at the same price it's the same record; at another price the new item goes in without the UPC, so one scan never finds two
+      var ur = sq_('post', '/v2/catalog/search', { object_types: ['ITEM_VARIATION'], include_related_objects: true, query: { exact_query: { attribute_name: 'upc', attribute_value: upc } } });
+      var live = {}; (ur.related_objects || []).forEach(function (o) { var here = (o.present_at_location_ids || []).indexOf(SQ.loc) >= 0 || (o.present_at_all_locations !== false && (o.absent_at_location_ids || []).indexOf(SQ.loc) < 0);
+        if (o.type === 'ITEM' && here && !o.is_deleted && !(o.item_data || {}).is_archived) live[o.id] = o; });
+      var same = (ur.objects || []).filter(function (o) { return !o.is_deleted && live[o.item_variation_data.item_id]; });
+      v = same.filter(function (o) { var pm = o.item_variation_data.price_money; return pm && pm.amount === cents; })[0];
+      if (v) it2 = live[v.item_variation_data.item_id];
+      if (same.length) upc = '';
+    }
+    if (!v && code && sqSkusTaken_([code])[code]) code = randCode_(7, true); // two items never share a barcode
+    if (v) {
+      vid = v.id; note = 'Added ' + qty + ' to ' + vname + ' in Square';
+      var has = v.item_variation_data.upc || v.item_variation_data.sku;
+      if (has) code = has;
+      else if (code) { // it had no barcode at all: give it this one
+        if (sqSkusTaken_([code])[code]) code = randCode_(7, true);
+        var vo = JSON.parse(JSON.stringify((it2.item_data.variations || []).filter(function (x) { return x.id === v.id; })[0] || v));
+        vo.item_variation_data.sku = code;
+        sq_('post', '/v2/catalog/object', { idempotency_key: Utilities.getUuid(), object: vo });
       }
+    } else if (item) {
+      var vars = item.item_data.variations || [];
+      var r = sq_('post', '/v2/catalog/object', { idempotency_key: Utilities.getUuid(), object: { type: 'ITEM', id: item.id, version: item.version,
+        present_at_all_locations: item.present_at_all_locations, present_at_location_ids: item.present_at_location_ids, item_data: Object.assign({}, item.item_data, {
+          variations: vars.concat([{ type: 'ITEM_VARIATION', id: '#v', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
+            item_variation_data: { item_id: item.id, name: vname, sku: code, pricing_type: 'FIXED_PRICING', price_money: { amount: cents, currency: 'USD' }, track_inventory: true } }]) }) } });
+      vid = (r.id_mappings || []).filter(function (m) { return m.client_object_id === '#v'; })[0].object_id; note = 'Added the ' + vname + ' price to the existing Square item';
     } else {
-      var vd = { item_id: '#i', name: vname, sku: clean_(d.code), pricing_type: 'FIXED_PRICING', price_money: { amount: cents, currency: 'USD' }, track_inventory: true };
+      var vd = { item_id: '#i', name: vname, sku: code, pricing_type: 'FIXED_PRICING', price_money: { amount: cents, currency: 'USD' }, track_inventory: true };
       if (upc) vd.upc = upc;
       var c = sq_('post', '/v2/catalog/object', { idempotency_key: Utilities.getUuid(), object: { type: 'ITEM', id: '#i', present_at_all_locations: false, present_at_location_ids: [SQ.loc],
         item_data: { name: name, tax_ids: [SQ.tax], categories: [{ id: cat }], reporting_category: { id: cat }, variations: [{ type: 'ITEM_VARIATION', id: '#v', present_at_all_locations: false, present_at_location_ids: [SQ.loc], item_variation_data: vd }] } } });
@@ -2714,7 +2767,7 @@ function sqRecordAdd_(d) {
     }
     sq_('post', '/v2/inventory/changes/batch-create', { idempotency_key: Utilities.getUuid(), changes: [{ type: 'ADJUSTMENT', adjustment: {
       catalog_object_id: vid, from_state: 'NONE', to_state: 'IN_STOCK', location_id: SQ.loc, quantity: qty, occurred_at: new Date().toISOString() } }] });
-    return { ok: true, note: note };
+    return { ok: true, note: note, code: code };
   } catch (e) { return { ok: false, note: String(e.message || e).slice(0, 160) }; }
   finally { lock.releaseLock(); }
 }

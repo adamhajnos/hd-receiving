@@ -208,7 +208,7 @@
       d.log.push({ ts: iso(Date.now()), who: W, task: tk, summary: req.summary || '', data: dd });
       if (tk === 'record') {
         if (!dd.artist || !dd.album || !(+dd.price > 0)) { d.log.pop(); return { ok: false, error: 'Missing record details' }; }
-        if (dd.type === 'Trove') { var mx = d.trove.reduce(function (m, i) { return Math.max(m, parseInt(String(i.code).replace(/\D/g, '')) || 0); }, 0), code = 'TT-' + ('000' + (mx + 1)).slice(-4);
+        if (dd.type === 'Trove') { var code; do { code = 'TT-' + Array.from({ length: 4 }, function () { return 'BCDFGHJKMNPQRSTVWXYZ23456789'[Math.floor(Math.random() * 28)]; }).join(''); } while (/^TT-\d/.test(code) || d.trove.some(function (i) { return i.code === code; }));
           d.trove.push({ code: code, artist: dd.artist, title: dd.album, location: dd.location, price: dd.price, cover: '', genre: dd.genre, status: dd.status, listed: dd.listed }); save(); return { ok: true, code: code, square: null }; }
         save(); return { ok: true, code: '', square: { ok: true, local: true } };
       }
