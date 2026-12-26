@@ -81,6 +81,7 @@ function doPost(e) {
     else if (req.action === 'beerboard') { boRequire_(who); out = { ok: true, board: beerBoard_(req) }; }
     else if (req.action === 'beersups') { boRequire_(who); out = { ok: true, sups: beerSups_() }; }
     else if (req.action === 'beerordermail') { boRequire_(who); out = beerOrderMail_(req, who); }
+    else if (req.action === 'beerweekly') { boRequire_(who); out = { ok: true, weekly: beerWeekly_() }; }
     else if (req.action === 'beerorderdone') { boRequire_(who); out = { ok: true, done: beerOrderDone_(req, who) }; }
     else if (req.action === 'customers') out = { ok: true, rows: squareCustomers_() };
     else if (req.action === 'today') out = { ok: true, entries: todayEntries_(), note: latestNote_() };
@@ -111,6 +112,7 @@ function doPost(e) {
 function doGet(e) {
   var feed = e && e.parameter && e.parameter.feed;
   if (e && e.parameter && e.parameter.drop) return dropReply_(e.parameter); // Accept / Decline link in the offer email
+  if (e && e.parameter && (e.parameter.bw === 'approve' || e.parameter.bw === 'skip')) return bwGetPage_(e.parameter); // Bell's weekly beer email
   if (feed === 'taps') return json_({ ok: true, shop: myShop_(), asOf: Date.now(), taps: kegPublic_() });
   return json_({ ok: true });
 }
@@ -1017,6 +1019,7 @@ function beerOrderMail_(req, who) {
   var added = [];
   if (!test) added = boApply_({ kegs: kegs.map(function (k) { return { beer: k.beer, brewery: k.brewery || s.name, size: k.size, qty: k.qty, cost: k.price, deposit: 0, note: '' }; }), cancel: [], delivery: '' },
     { name: s.name }, 'bo' + Utilities.getUuid().replace(/-/g, ''), new Date());
+  bwClose_('screen');
   logEntry_({ task: 'beerorder', summary: (test ? 'TEST order email for ' : 'Ordered from ') + s.name + ': ' + kegs.map(function (k) { return k.qty + ' x ' + k.beer; }).join(', '),
     data: { supplier: s.name, to: draft.to, kegs: kegs, test: !!test, added: added } }, who);
   return { ok: true, sent: true, draft: draft, added: added };
@@ -1025,6 +1028,168 @@ function beerOrderMail_(req, who) {
 function beerOrderDone_(req, who) {
   logEntry_({ task: 'beerorderdone', summary: req.undo ? 'Beer order reopened for this week' : req.skip ? 'Skipped the beer order this week' : 'Done ordering beer this week', data: { skip: !!req.skip, undo: !!req.undo } }, who);
   return boWeekLog_().done;
+}
+
+// ---------- Bell's weekly beer email (Adam, 12/26: "a reminder emailed to bell with a button to either approve, edit, or skip the automatic beer selections each week") ----------
+// sendBeerWeekly() runs Tuesday morning (installBeerWeeklyTrigger). It suggests kegs the same way the Reorder beer screen does, keeps each rep at its minimum where it can,
+// and emails Bell three buttons. Approve and Skip open a page with one more tap (mail scanners open links on their own); the link works for that week only and once.
+// Edit opens Reorder beer in Backstage (PIN) with the same picks loaded. Properties: BEER_WEEKLY_TO (default BELL_DIGEST_TO, then the store inbox), BACKSTAGE_APP_URL.
+var BW = { reg: [{ beer: 'Tropical Lightning', brewery: 'Wilmington' }, { beer: 'House Pilsner', brewery: 'Oaklyn Springs' }],
+  exec: 'https://script.google.com/macros/s/AKfycbzlu0sZz66b8t60AaQrIfXmo_UgzG6ZApjbYo3lHthgni2bigzNPYmaro-_uH-qaRrNTA/exec',
+  app: 'https://adamhajnos.github.io/hd-receiving/v2/', preview: 'https://adamhajnos.github.io/hd-receiving/v2-preview/' };
+function esc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function bwK_(s) { return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/\(.*?\)/g, ' ').replace(/\b(brewing|brewery|brewers|beer|company|co|inc|the|ipa)\b/g, ' ').replace(/[^a-z0-9]/g, ''); }
+function bwSame_(a, b) { a = bwK_(a); b = bwK_(b); return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0); }
+function bwHazy_(s) { return /haz|new england|neipa|juic/i.test(String(s || '')); }
+function bwWeek_() { return Utilities.formatDate(boWeekStart_(), 'America/New_York', 'yyyy-MM-dd'); }
+function bwMoney_(n) { return '$' + (Math.round(Number(n || 0) * 100) / 100).toFixed(2).replace(/\.00$/, ''); }
+/** This week's suggested kegs, grouped by rep: [{sup, to, rep, minimum, kegs:[{beer, brewery, size, price, qty, why}], tot, low}]. */
+function bwSuggest_() {
+  var kegs = kegLoad_(), lists = rlLatest_(), info = boSupInfo_(), sups = Object.keys(info).map(function (k) { return info[k]; }), picks = [];
+  try { picks = boPicks_(false); } catch (e) { picks = []; }
+  var recent = kegs.slice().reverse();
+  var supFor = function (brew, own) {
+    if (own) return own;
+    var hit = lists.filter(function (l) { return l.kegs.some(function (k) { return bwSame_(k.brewery, brew); }); })[0]; if (hit) return hit.supplier;
+    var s = sups.filter(function (x) { return bwSame_(x.name, brew); })[0]; if (s) return s.name;
+    var l = lists.filter(function (x) { return bwSame_(x.supplier, brew); })[0]; return l ? l.supplier : '';
+  };
+  var offer = function (beer, brew, size) {
+    for (var i = 0; i < lists.length; i++) for (var j = 0; j < lists[i].kegs.length; j++) { var k = lists[i].kegs[j];
+      if (bwSame_(k.beer, beer) && (!brew || !k.brewery || bwSame_(k.brewery, brew)) && kSizeKey_(k.size) === kSizeKey_(size)) return { sup: lists[i].supplier, price: Number(k.price) || 0, size: k.size, style: k.style }; }
+    return null;
+  };
+  var coming = function (beer, brew) { return kegs.some(function (k) { return (k.status === 'deck' || k.status === 'ordered') && bwSame_(k.beer, beer) && bwSame_(k.brewery, brew); }); };
+  var onTap = function (beer, brew) { return kegs.some(function (k) { return k.status === 'tap' && bwSame_(k.beer, beer) && bwSame_(k.brewery, brew); }); };
+  var minOf = function (sup) { var s = boSupFind_(info, sup), l = lists.filter(function (x) { return pkSame_(x.supplier, sup); })[0]; return (l && l.minimum) || (s && s.minimum) || 0; };
+  var item = function (beer, brew, size, cost, own, why) { var off = offer(beer, brew, size), sup = supFor(brew, own) || (off && off.sup) || '';
+    return { beer: beer, brewery: brew, size: /1\s*\/\s*[246]/.test(String(size)) ? kSizeKey_(size) + ' bbl' : String(size || '1/6 bbl'), price: (off && off.price) || Number(cost) || 0, sup: sup, off: !!off, qty: 1, why: why }; };
+  var out = [];
+  BW.reg.forEach(function (r) {
+    var k = recent.filter(function (x) { return bwSame_(x.beer, r.beer) && bwSame_(x.brewery, r.brewery); })[0];
+    var beer = k ? k.beer : r.beer, brew = k ? k.brewery : r.brewery; if (coming(beer, brew)) return;
+    var it = item(beer, brew, k ? k.size : '1/6', k ? k.cost : 0, k && k.supplier, 'Always on tap, none on deck'); if (it.sup) out.push(it);
+  });
+  var anyHazy = kegs.some(function (k) { return (k.status === 'deck' || k.status === 'ordered') && (bwHazy_(k.style) || bwHazy_(k.beer)); });
+  var C = [];
+  if (!anyHazy) {
+    picks.forEach(function (p) { var l = lists.filter(function (x) { return pkSame_(x.supplier, p.supplier); })[0], k = l && l.kegs.filter(function (x) { return beerKey_(x.beer) === beerKey_(p.beer); })[0];
+      if (k && bwHazy_(k.style)) C.push(item(k.beer, k.brewery, k.size, k.price, l.supplier, 'Hazy IPA, Backstage pick')); });
+    recent.filter(function (k) { return bwHazy_(k.style) || bwHazy_(k.beer); }).forEach(function (k) { C.push(item(k.beer, k.brewery, k.size, k.cost, k.supplier, 'Hazy IPA we have bought before')); });
+    C = C.filter(function (i) { return i.sup && i.off && !onTap(i.beer, i.brewery) && !coming(i.beer, i.brewery); });
+    // a hazy IPA that keeps its rep at the minimum (with what else goes to that rep) comes first
+    var fits = function (i) { var m = minOf(i.sup); if (!m) return true; var t = out.filter(function (o) { return pkSame_(o.sup, i.sup); }).reduce(function (a, o) { return a + o.price * o.qty; }, 0); return t + (i.price || 0) >= m; };
+    var h = C.filter(fits)[0] || C[0]; if (h) out.push(h);
+  }
+  // group by rep, then lift any rep under its minimum: a Backstage pick from that rep, a beer we bought before that is on its list, else one more of the same keg
+  var by = {}; out.forEach(function (i) { var k = pkKey_(i.sup); (by[k] = by[k] || { sup: i.sup, kegs: [] }).kegs.push(i); });
+  return Object.keys(by).map(function (k) {
+    var o = by[k], s = boSupFind_(info, o.sup) || {}, m = minOf(o.sup), tot = function () { return o.kegs.reduce(function (a, x) { return a + (x.price || 0) * x.qty; }, 0); };
+    var l = lists.filter(function (x) { return pkSame_(x.supplier, o.sup); })[0], have = function (b) { return o.kegs.some(function (x) { return bwSame_(x.beer, b.beer); }); };
+    if (m && tot() < m && l) {
+      var extra = picks.filter(function (p) { return pkSame_(p.supplier, o.sup); }).map(function (p) { return l.kegs.filter(function (x) { return beerKey_(x.beer) === beerKey_(p.beer); })[0]; }).filter(Boolean)
+        .concat(recent.map(function (r) { return l.kegs.filter(function (x) { return bwSame_(x.beer, r.beer) && kSizeKey_(x.size) === kSizeKey_(r.size); })[0]; }).filter(Boolean))
+        .filter(function (x) { return Number(x.price) > 0 && !have(x) && !onTap(x.beer, x.brewery) && !coming(x.beer, x.brewery) && !/1\s*\/\s*2/.test(String(x.size)); });
+      if (extra[0]) o.kegs.push(item(extra[0].beer, extra[0].brewery, extra[0].size, extra[0].price, o.sup, 'Added to reach the ' + bwMoney_(m) + ' minimum'));
+      else if (o.kegs.length === 1 && o.kegs[0].price && o.kegs[0].price * 2 >= m) { o.kegs[0].qty = 2; o.kegs[0].why += '; 2 kegs to reach the ' + bwMoney_(m) + ' minimum'; }
+    }
+    return { sup: s.name || o.sup, to: s.to || '', rep: s.rep || '', minimum: m, kegs: o.kegs.map(function (x) { return { beer: x.beer, brewery: x.brewery, size: x.size, price: x.price, qty: x.qty, why: x.why }; }), tot: tot(), low: !!(m && tot() < m) };
+  });
+}
+function bwGet_() { var r = {}; try { r = JSON.parse(PropertiesService.getScriptProperties().getProperty('BEER_WEEKLY') || '{}'); } catch (e) { r = {}; } return r; }
+function bwPut_(r) { PropertiesService.getScriptProperties().setProperty('BEER_WEEKLY', JSON.stringify(r)); }
+/** For the Reorder beer screen: this week's suggestions (the emailed ones while that email is still open). */
+function beerWeekly_() {
+  var r = bwGet_(), wk = bwWeek_();
+  if (r.wk === wk && r.status === 'pending') return { wk: wk, status: 'pending', token: r.token.slice(0, 8), orders: r.orders };
+  return { wk: wk, status: r.wk === wk ? r.status : '', orders: bwSuggest_() };
+}
+/** The Reorder beer screen sent orders itself: the emailed Approve and Skip links stop working. */
+function bwClose_(how) { var r = bwGet_(); if (r.wk === bwWeek_() && r.status === 'pending') { r.status = how; r.doneAt = new Date().toISOString(); bwPut_(r); } }
+/** Weekly (trigger) or by hand. opts: {to, test, app}. Sends nothing when this week's order is already done, sent or skipped. */
+function sendBeerWeekly(opts) {
+  opts = opts && typeof opts === 'object' && !opts.triggerUid ? opts : {};
+  var props = PropertiesService.getScriptProperties(), wk = bwWeek_(), r = bwGet_(), w = boWeekLog_();
+  if (!opts.test && (w.done || Object.keys(w.sent).length || (r.wk === wk && r.status !== 'pending'))) return 'This week is already ordered or skipped. No email sent.';
+  var orders = bwSuggest_(), token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  bwPut_({ wk: wk, token: token, status: 'pending', at: new Date().toISOString(), orders: orders, test: !!opts.test });
+  var to = opts.to || props.getProperty('BEER_WEEKLY_TO') || props.getProperty('BELL_DIGEST_TO') || 'hunkydoryraleigh@gmail.com';
+  var app = (opts.app || props.getProperty('BACKSTAGE_APP_URL') || BW.app) + '?go=reorder';
+  var link = function (a) { return BW.exec + '?bw=' + a + '&t=' + token; };
+  var n = orders.reduce(function (a, o) { return a + o.kegs.reduce(function (b, k) { return b + k.qty; }, 0); }, 0);
+  var btn = function (href, label, bg, fg) { return '<a href="' + href + '" style="display:inline-block;margin:0 8px 10px 0;padding:14px 22px;border-radius:12px;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:17px;text-decoration:none;border:2px solid #141414">' + label + '</a>'; };
+  var testNote = props.getProperty('BEER_ORDER_TEST_TO') ? '<p style="background:#FFF1E8;border-radius:10px;padding:10px 12px;font-size:14px">TEST MODE: approving sends the order emails to the test inbox only, never to the reps.</p>' : '';
+  var rows = orders.map(function (o) {
+    return '<tr><td colspan="3" style="padding:16px 0 6px;font-weight:800;font-size:16px">' + esc_(o.sup) + (o.rep ? ' <span style="font-weight:400;color:#6B6B66">(' + esc_(o.rep) + ')</span>' : '') + '</td></tr>' +
+      o.kegs.map(function (k) { return '<tr><td style="padding:6px 0;border-top:1px solid #E6E4DE">' + k.qty + ' x <b>' + esc_(k.beer) + '</b><br><span style="color:#6B6B66;font-size:13px">' + esc_([k.brewery, k.size, k.why].filter(String).join(' · ')) + '</span></td><td></td><td style="padding:6px 0;border-top:1px solid #E6E4DE;text-align:right;white-space:nowrap">' + (k.price ? bwMoney_(k.price * k.qty) : 'price not listed') + '</td></tr>'; }).join('') +
+      '<tr><td style="padding:4px 0;color:#6B6B66;font-size:14px">' + (o.minimum ? bwMoney_(o.minimum) + ' minimum' : 'No minimum on file') + '</td><td></td><td style="padding:4px 0;text-align:right;font-weight:800">' + bwMoney_(o.tot) + '</td></tr>' +
+      (o.low ? '<tr><td colspan="3" style="color:#B3261E;font-weight:700;font-size:14px;padding:0 0 6px">Under ' + esc_(o.sup) + '\'s ' + bwMoney_(o.minimum) + ' minimum. Tap Edit to add a keg, or the rep may not deliver.</td></tr>' : '');
+  }).join('');
+  var html = '<div style="font-family:-apple-system,Helvetica,Arial,sans-serif;color:#141414;max-width:560px">' + testNote +
+    '<p style="font-size:17px">Hi Bell, here is this week\'s beer order from Backstage' + (n ? ': ' + n + ' keg' + (n === 1 ? '' : 's') + ' from ' + orders.length + ' rep' + (orders.length === 1 ? '' : 's') + '.' : '. Nothing needs reordering this week.') + '</p>' +
+    (n ? '<table style="width:100%;border-collapse:collapse;font-size:15px">' + rows + '</table>' : '') +
+    '<p style="margin:22px 0 4px">' + (n ? btn(link('approve'), 'Approve', '#FF6A1F', '#141414') : '') + btn(app, 'Edit', '#FFFFFF', '#141414') + btn(link('skip'), 'Skip this week', '#FFFFFF', '#141414') + '</p>' +
+    '<p style="font-size:13px;color:#6B6B66">Approve shows the order once more, then one tap emails each rep. Edit opens Reorder beer in Backstage. Skip orders nothing this week. These links work this week only.</p></div>';
+  var plain = 'This week\'s beer order from Backstage:\n\n' + orders.map(function (o) { return o.sup + (o.low ? ' (UNDER the ' + bwMoney_(o.minimum) + ' minimum)' : '') + ':\n' + o.kegs.map(function (k) { return '- ' + k.qty + ' x ' + k.beer + ', ' + k.size + (k.price ? ', ' + bwMoney_(k.price * k.qty) : ''); }).join('\n'); }).join('\n\n') +
+    '\n\nApprove: ' + link('approve') + '\nEdit: ' + app + '\nSkip this week: ' + link('skip');
+  GmailApp.sendEmail(to, (opts.test ? '[TEST] ' : '') + 'Beer order for this week: approve, edit or skip', plain, { htmlBody: html, name: 'HD Backstage' });
+  logEntry_({ task: 'beerweekly', summary: (opts.test ? 'TEST weekly beer email to ' : 'Weekly beer email to ') + to + ': ' + n + ' kegs', data: { to: to, orders: orders.map(function (o) { return { sup: o.sup, n: o.kegs.length, tot: o.tot, low: o.low }; }) } }, 'Backstage');
+  return 'Sent to ' + to + ': ' + n + ' kegs from ' + orders.length + ' reps.';
+}
+/** Test: emails this week's suggestion to the store test inbox (BEER_ORDER_TEST_TO). Edit opens the preview. Nothing goes to Bell or a rep. */
+function testBeerWeekly() {
+  var to = PropertiesService.getScriptProperties().getProperty('BEER_ORDER_TEST_TO');
+  if (!to) throw new Error('Set BEER_ORDER_TEST_TO first');
+  Logger.log(sendBeerWeekly({ to: to, test: true, app: BW.preview }));
+}
+/** Run once from the editor: Bell's email every Tuesday at about 9 AM. */
+function installBeerWeeklyTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendBeerWeekly') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sendBeerWeekly').timeBased().onWeekDay(ScriptApp.WeekDay.TUESDAY).atHour(9).create();
+}
+function bwPage_(title, body, act, token, label) {
+  var btn = act ? '<button id="go" style="display:block;width:100%;padding:18px;border:0;border-radius:14px;background:' + (act === 'approve' ? '#FF6A1F' : '#141414') + ';color:' + (act === 'approve' ? '#141414' : '#fff') + ';font-weight:800;font-size:20px;cursor:pointer">' + label + '</button>' +
+    '<p id="msg" style="font-size:16px;margin:14px 0 0"></p><script>document.getElementById("go").onclick=function(){var b=this;b.disabled=true;b.textContent="Working…";' +
+    'google.script.run.withSuccessHandler(function(r){b.style.display="none";document.getElementById("msg").innerHTML=r}).withFailureHandler(function(e){b.disabled=false;b.textContent=' + JSON.stringify(label) + ';document.getElementById("msg").textContent="Didn’t go through: "+(e&&e.message||e)}).bwAct(' + JSON.stringify(token) + ',' + JSON.stringify(act) + ')}</script>' : '';
+  var h = '<div style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#F6F6F5;color:#141414;min-height:100vh;padding:6vh 16px"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 10px rgba(0,0,0,.08)">' +
+    '<div style="font-weight:800;font-size:13px;letter-spacing:.08em;color:#FF6A1F">HD BACKSTAGE · BEER ORDER</div><h1 style="font-size:24px;margin:8px 0 12px">' + title + '</h1>' + body + btn + '</div></div>';
+  return HtmlService.createHtmlOutput(h).setTitle('Beer order').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+function bwCheck_(t) {
+  var r = bwGet_();
+  if (!t || !r.token || String(t) !== r.token) return { err: ['This link doesn’t work', 'It may be from an older email. Open Reorder beer in Backstage.'] };
+  if (r.wk !== bwWeek_()) return { err: ['This link has expired', 'It was for an earlier week. Open Reorder beer in Backstage.'] };
+  if (r.status !== 'pending') return { err: ['Already taken care of', r.status === 'skipped' ? 'This week was skipped.' : 'This week\'s order went out' + (r.status === 'sent' ? ' from this email.' : ' from Backstage.')] };
+  return { r: r };
+}
+/** doGet ?bw=approve|skip&t=… : shows the order and one button; nothing happens until the button is tapped. */
+function bwGetPage_(q) {
+  var c = bwCheck_(q.t); if (c.err) return bwPage_(c.err[0], '<p style="font-size:17px">' + c.err[1] + '</p>');
+  var O = c.r.orders || [], test = !!PropertiesService.getScriptProperties().getProperty('BEER_ORDER_TEST_TO');
+  if (q.bw === 'skip') return bwPage_('Skip this week?', '<p style="font-size:17px;margin:0 0 20px">No kegs get ordered this week. You can still order from Reorder beer in Backstage later.</p>', 'skip', c.r.token, 'Skip this week');
+  var list = O.map(function (o) { return '<p style="margin:14px 0 4px;font-weight:800">' + esc_(o.sup) + ' <span style="font-weight:400;color:#6B6B66">· ' + bwMoney_(o.tot) + '</span></p>' +
+    o.kegs.map(function (k) { return '<div style="font-size:15px;padding:3px 0">' + k.qty + ' x ' + esc_(k.beer) + ' <span style="color:#6B6B66">' + esc_(k.size) + '</span></div>'; }).join('') +
+    (o.low ? '<p style="color:#B3261E;font-weight:700;font-size:14px;margin:4px 0">Under the ' + bwMoney_(o.minimum) + ' minimum.</p>' : ''); }).join('');
+  return bwPage_('Send ' + O.length + ' order' + (O.length === 1 ? '' : 's') + '?', (test ? '<p style="background:#FFF1E8;border-radius:10px;padding:10px 12px;font-size:14px">TEST MODE: these go to the test inbox only.</p>' : '') + list +
+    '<p style="font-size:15px;color:#6B6B66;margin:16px 0 20px">Each rep gets one email from the store inbox.</p>', 'approve', c.r.token, 'Send ' + O.length + ' order' + (O.length === 1 ? '' : 's'));
+}
+/** Called by the page's button. Public on purpose (google.script.run); the week's token is the key. */
+function bwAct(t, act) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var c = bwCheck_(t); if (c.err) return esc_(c.err[0] + '. ' + c.err[1]);
+    var r = c.r, who = 'Bell (weekly email)';
+    if (act === 'skip') { beerOrderDone_({ skip: true }, who); r.status = 'skipped'; r.doneAt = new Date().toISOString(); bwPut_(r); return '<b>Skipped.</b> Nothing gets ordered this week.'; }
+    if (act !== 'approve') return 'Unknown step.';
+    r.status = 'sending'; bwPut_(r);
+    var ok = [], bad = [];
+    (r.orders || []).forEach(function (o) {
+      try { var j = beerOrderMail_({ supplier: o.sup, kegs: o.kegs, send: true }, who); if (j.ok) ok.push(o.sup); else bad.push(o.sup + ': ' + j.error); }
+      catch (e) { bad.push(o.sup + ': ' + String(e.message || e)); }
+    });
+    r.status = 'sent'; r.doneAt = new Date().toISOString(); r.result = { ok: ok, bad: bad }; bwPut_(r);
+    return (ok.length ? '<b>Sent</b> to ' + esc_(ok.join(', ')) + '.' : '<b>Nothing sent.</b>') + (bad.length ? '<br>Not sent: ' + esc_(bad.join('; ')) + '. Open Reorder beer in Backstage to finish.' : '');
+  } finally { lock.releaseLock(); }
 }
 
 /** Prompt for drink (cans) or snack delivery invoices. Returns {supplier, invoice, items:[{product,brand,type,qty,unit}]}. */
