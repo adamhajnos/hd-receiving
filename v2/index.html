@@ -1492,7 +1492,27 @@ function empBody(){const E=S.kegs.filter(k=>k.st==='empty');if(!E.length)return 
 
 /* ---------- Trove: real records from the Ops Log Trove tab (view only) ---------- */
 async function loadTrove(){try{const j=await api('trove');const L=(j.items||[]).filter(t=>/^(active|backfill|)$/i.test(String(t.status||'').trim()));S.troveGone=(j.items||[]).filter(t=>t.code&&!/^(active|backfill|)$/i.test(String(t.status||'').trim())).map(t=>String(t.code).toUpperCase());
- const CV=j.covers||{};S.trove=L.map(t=>({cover:t.cover||CV[(String(t.artist||'')+'|'+String(t.title||'')).toLowerCase()]||'',id:t.code,code:t.code,kind:'Trove',artist:t.artist||'',title:t.title||'',fmt:'LP',cond:'',genre:t.genre||'',price:t.price===''||t.price==null?null:+t.price,where:t.location||'',st:'floor',trst:t.status||'Active',listed:t.listed||'',sq:'none',at:-1e6,by:'',live:1}));S.troveLive=Date.now();save();render()}catch(e){}}
+ const CV=j.covers||{};S.trove=L.map(t=>({cover:t.cover||CV[(String(t.artist||'')+'|'+String(t.title||'')).toLowerCase()]||'',id:t.code,code:t.code,kind:'Trove',artist:t.artist||'',title:t.title||'',fmt:'LP',cond:'',genre:t.genre||'',price:t.price===''||t.price==null?null:+t.price,where:t.location||'',st:'floor',trst:t.status||'Active',listed:t.listed||'',sq:'none',at:-1e6,by:'',live:1}));S.troveLive=Date.now();save();render();covScan()}catch(e){}}
+/* Trove covers (Dec 26): v2 never saved covers, so new Trove records showed initials. After the Trove loads, look up a cover for each record that has none:
+   the Discogs picture picked in Add records first, then Apple's album search, then Discogs. Only an exact artist and title match is saved (a wrong cover is worse than initials).
+   Runs in the background, never holds up Complete or labels; each record is tried once per iPad (a miss is tried again after a week). Saved to the Covers tab, so every iPad gets it. */
+const COVH={};let covBusy=false;
+const covN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim().replace(/^the /,'');
+const covT=s=>covN(String(s||'').replace(/\s+-\s+(EP|Single)\s*$/i,''));
+const covOk=(a,t,ca,ct)=>!!covN(a)&&!!covT(t)&&covN(a)===covN(ca)&&covT(t)===covT(ct);
+async function covLook(t){const h=COVH[t.code];if(h&&h.thumb&&covOk(t.artist,t.title,h.artist,h.album))return h.thumb;
+ const q=(t.artist+' '+t.title).replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
+ const r=await fetch('https://itunes.apple.com/search?media=music&entity=album&limit=10&term='+encodeURIComponent(q));if(!r.ok)throw new Error('itunes');
+ const hit=((await r.json()).results||[]).find(x=>x.artworkUrl100&&covOk(t.artist,t.title,x.artistName,x.collectionName));if(hit)return hit.artworkUrl100.replace('100x100bb','300x300bb');
+ const d=await dgFind(q,'Vinyl');const dh=(d.results||[]).find(x=>x.thumb&&covOk(t.artist,t.title,x.artist,x.album));return dh?dh.thumb:''}
+async function covScan(){if(covBusy||/[?&]training\b/.test(location.search))return;covBusy=true;
+ try{await new Promise(z=>setTimeout(z,3000));const tried=lbLS('hd.covtry',{}),now=Date.now();
+  const L=(S.trove||[]).filter(t=>!t.cover&&t.code&&t.artist&&t.title&&!(now-(tried[t.code]||0)<7*864e5)).slice(0,30);
+  for(const t of L){let u='';try{u=await covLook(t)}catch(e){continue}tried[t.code]=Date.now();try{localStorage.setItem('hd.covtry',JSON.stringify(tried))}catch(e){}
+   if(u&&/^https:\/\//.test(u)){try{await api('coverset',{entries:[{k:(t.artist+'|'+t.title).toLowerCase(),u}]});(S.trove||[]).forEach(x=>{if(x.code===t.code)x.cover=u});
+    if(['trove','tc'].includes(S.tab)&&!document.querySelector('#modal.on')&&!KBUSY)render()}catch(e){}}
+   await new Promise(z=>setTimeout(z,1200))}}
+ finally{covBusy=false}}
 A.iqset=b=>{S.iq=b.dataset.v;S.if='';render()};
 const _item=A.item;A.item=b=>{const t=S.trove.find(x=>x.id===b.dataset.id);if(!t||!t.live)return _item(b);
  modal(`${t.cover?`<img alt="Cover of ${esc(t.title)}" src="${esc(t.cover)}" style="width:180px;height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px" onerror="this.remove()">`:''}<h2>${esc(t.title||t.artist)}</h2><p style="font-size:19px">${esc(t.artist)}</p><dl class="dl"><dt>Code</dt><dd>${esc(t.code)}</dd><dt>Price</dt><dd>${t.price!=null?money(t.price):'No price'}</dd><dt>Where</dt><dd>${esc(t.where)}</dd><dt>Status</dt><dd>${esc(t.trst)}</dd>${t.genre?`<dt>Genre</dt><dd>${esc(t.genre)}</dd>`:''}${t.listed?`<dt>Listed on</dt><dd>${esc(t.listed)}</dd>`:''}</dl><p class="why">From the Trove tab, as of the last scan.</p><div class="x"><button class="btn p" data-a="close">Done</button></div>`)};
@@ -2184,7 +2204,7 @@ A.ubadd=()=>{ubGrab();const f=S.ubf,m=f.form,p=ubPr(m);
  const miss=[['uba',!m.artist.trim()],['ubb',!m.album.trim()],['ubg',!m.genre],['ubp',!(p>0)],['ubl',ubTv(f,p)&&!m.loc]].filter(x=>x[1]).map(x=>x[0]);
  document.querySelectorAll('.ubfs .bad').forEach(e=>e.classList.remove('bad'));
  if(miss.length){miss.forEach(id=>{const e=document.getElementById(id);e&&e.classList.add('bad')});const e=document.getElementById(miss[0]);e&&e.focus();toast(miss.includes('ubl')&&miss.length===1?'$40 and up goes in the Trove. Pick the shelf.':'Fill in the red fields.');return}
- f.bank.unshift({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),artist:tcase(m.artist),album:tcase(m.album),genre:m.genre,price:p,loc:ubTv(f,p)?m.loc:'',img:m.img||null,kind:f.kind||'Used',fmt:f.fmt||'Vinyl',upc:m.upc||'',list:m.list||0});
+ f.bank.unshift({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),artist:tcase(m.artist),album:tcase(m.album),genre:m.genre,price:p,loc:ubTv(f,p)?m.loc:'',img:m.img||null,thumb:m.thumb||'',kind:f.kind||'Used',fmt:f.fmt||'Vinyl',upc:m.upc||'',list:m.list||0});
  f.form={loc:m.loc};render();ubFocus()};
 A.ubkind=b=>{ubGrab();const f=S.ubf;f.kind=b.dataset.v;f.mode=f.kind==='New'?'scan':'type';render();ubFocus();if(f.kind==='New')exLoad()};
 A.ubfmt=b=>{ubGrab();const f=S.ubf;f.fmt=b.dataset.v;render();ubFocus()};
@@ -2206,7 +2226,7 @@ A.ubdone=async b=>{const f=S.ubf,now=Date.now();if(f.saving&&now-f.saving<120000
  for(const r of R){if(!f.bank.includes(r)||r.saving)continue;r.saving=1;b=document.getElementById('ubdone')||b;b.textContent=`Adding ${n+1} of ${R.length}…`;const k=r.kind||'Used',cd=r.fmt==='CD',tv=ubTvR(r),d={type:tv?'Trove':cd?'CD':k,artist:r.artist,album:r.album,genre:r.genre,format:cd?'CD':'Vinyl',price:r.price,notes:'',condition:'',printLabel:true,code:tv?'':arCode(cd?'CD':k==='New'?'NW':'UD')};
   if(k==='New'&&r.upc)d.barcode=r.upc;if(r.list)d.msrp=r.list;
   if(tv){d.location=r.loc;d.status=/Backfill/.test(r.loc)?'Backfill':'Active';d.listed=''}
-  r.tried=Date.now();try{const j=await arSend(d);if(tv&&j.code)d.code=j.code;const id=lbAddId({code:d.code,artist:d.artist,title:d.album,genre:d.genre,price:r.price,notes:''});if(!(j.square&&j.square.ok===false))pq.push(id);f.bank=f.bank.filter(x=>x!==r);ubRecent().push({k:ubKey(r),at:Date.now()});n++}catch(e){r.saving=0;break}}
+  r.tried=Date.now();try{const j=await arSend(d);if(tv&&j.code){d.code=j.code;COVH[d.code]={thumb:r.thumb||'',artist:r.artist,album:r.album}}const id=lbAddId({code:d.code,artist:d.artist,title:d.album,genre:d.genre,price:r.price,notes:''});if(!(j.square&&j.square.ok===false))pq.push(id);f.bank=f.bank.filter(x=>x!==r);ubRecent().push({k:ubKey(r),at:Date.now()});n++}catch(e){r.saving=0;break}}
  f.saving=0;try{save()}catch(e){}if(R.some(r=>ubTvR(r)))loadTrove();render();
  const head=n===R.length?`<b>${nf(n)} added.</b>`:`Added ${nf(n)} of ${nf(R.length)}. Check the wifi and tap Complete again for the rest.`;
  toast(head+(n?(lbReady()&&pq.length?' Printing labels…':' Labels are in the print queue.'):''));
@@ -2729,7 +2749,7 @@ function dgHTML(){const D=dgS();
  if(!D.res.length)return '<p class="dgn">Nothing on Discogs for that. Check the spelling, or fill it in by hand.</p>';
  return `<div class="dgl"><div class="dgh">${D.busy?'Searching Discogs…':D.loose?'From Discogs · did you mean':'From Discogs · tap the right one'}</div>${D.res.map((r,i)=>`<button class="dgr" data-a="dgpick" data-i="${i}">${r.thumb?`<img alt="" loading="lazy" src="${esc(r.thumb)}">`:`<span class="ph">${esc(r.artist[0]||'?')}</span>`}<span><b>${esc(r.album)}</b><i>${esc(r.artist)}${r.label?' · '+esc(r.label):''}</i></span><em>${esc(r.year)}</em></button>`).join('')}</div>`}
 const dgDraw=()=>{const e=document.getElementById('ubdg');if(e)e.innerHTML=dgHTML()};
-function dgSoon(ms){clearTimeout(dgTm);const D=dgS(),q=((D.m.artist||'')+' '+(D.m.album||'')).trim().replace(/\s+/g,' ');D.pick=null;D.err='';const n=++D.n;
+function dgSoon(ms){clearTimeout(dgTm);const D=dgS();if(D.m)D.m.thumb='';const q=((D.m.artist||'')+' '+(D.m.album||'')).trim().replace(/\s+/g,' ');D.pick=null;D.err='';const n=++D.n;
  if(q.length<3){D.res=null;D.busy=false;dgDraw();return}
  if(q===D.q&&D.res){D.busy=false;dgDraw();return}
  D.busy=true;dgDraw();const fm={CD:'CD',Tape:'Cassette',Vinyl:'Vinyl'}[S.ubf.fmt||'Vinyl']||'';
@@ -2740,7 +2760,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&S.ubf&&S.tab==='ub'
 /* Enter in artist or album searches, until the form is complete (then it adds, as before) */
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||!S.ubf||S.tab!=='ub'||(t.id!=='uba'&&t.id!=='ubb'))return;ubGrab();const m=S.ubf.form;if(m.artist&&m.album&&m.genre&&ubPr(m)>0)return;e.preventDefault();e.stopImmediatePropagation();dgSoon(0)},true);
 A.dgpick=b=>{const D=dgS(),r=(D.res||[])[+b.dataset.i];if(!r)return;ubGrab();const m=D.m,g=dgGenre(r);clearTimeout(dgTm);D.n++;D.busy=false;
- m.artist=r.artist;m.album=r.album;if(g)m.genre=g;D.pick=r;D.q='';
+ m.artist=r.artist;m.album=r.album;if(g)m.genre=g;m.thumb=r.thumb||'';D.pick=r;D.q='';
  [['uba',m.artist],['ubb',m.album],['ubg',m.genre||'']].forEach(([id,v])=>{const e=document.getElementById(id);if(e){e.value=v;e.classList.remove('bad')}});
  dgDraw();ubSay(m.genre?'Check it, then type the price.':'Pick the genre, then type the price.');
  if(!RQL.length)loadReqs().then(()=>asideAsk({artist:m.artist,title:m.album}));else asideAsk({artist:m.artist,title:m.album});
