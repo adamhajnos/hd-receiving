@@ -2898,6 +2898,35 @@ help=function(){const q=(S.hq||'').toLowerCase(),L=HOW.filter(h=>(mgr()||h[0]!==
 /* @@LIVE@@ */
 {const _t2=today;today=function(){const h=_t2();return h.replace('</header>','</header>'+dpBig())+dpFloat()}}
 window.__hdLive=1;
+/* ---- 13. Bar in tabs (Adam, Dec 26: "lets keep pages organized by tabs"). On tap · On deck (Receive keg, Expected) · Order (Reorder beer, Request a beer) · Empties. Preview first. ---- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.btabs{display:flex;flex-wrap:wrap;border:1px solid #CFCFCB;border-radius:12px;overflow:hidden;align-self:flex-start;margin:0 0 16px}
+.btabs button{min-height:48px;padding:0 18px;border:0;background:#fff;color:#141414;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.btabs button[aria-selected="true"]{background:#141414;color:#F6F6F5}.btabs button:focus-visible{outline:3px solid var(--or);outline-offset:-3px}
+.bartop{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.bsec{font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:22px 0 8px}
+.menusm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 0;font-size:14px;color:var(--mut)}.menusm a{color:inherit}.menusm .lnk{font-size:14px}
+.rqcard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;margin-top:14px}
+</style>`);
+{const _b=bar;bar=function(){
+ const want=S.btab==='expected'?'queue':S.btab==='order'?'bord':(S.btab||'taps');S.btab=want;
+ const nT=S.kegs.filter(k=>k.st==='tap').length,nQ=S.kegs.filter(k=>k.st==='deck').length,nE=S.kegs.filter(k=>k.st==='empty').length,can=boCan();
+ S.btab=want==='bord'?'taps':want;let h=_b();S.btab=want;
+ h=h.replace(/<section class="card boh"[\s\S]*?<\/section>/,'').replace(/<div class="baract">[\s\S]*?<\/div>/,'').replace(/<div class="menulink">[\s\S]*?<\/div>/,'').replace(/<div class="seg" role="tablist"[\s\S]*?<\/div>/,'');
+ const cut=h.indexOf('</header>')+9,head=h.slice(0,cut);let body=h.slice(cut);
+ const T=[['taps',`On tap · ${nf(nT)}`],['queue',`On deck · ${nf(nQ)}`],['bord','Order'],['empties',`Empties · ${nf(nE)}`]];
+ const row=`<div class="btabs" role="tablist" aria-label="Bar">${T.map(([k,l])=>`<button role="tab" data-a="btab" data-v="${k}" aria-selected="${want===k}">${l}</button>`).join('')}</div>`;
+ const reqBtn=`<button class="btn" data-a="beerreq">${ic('bar',20,2)}Request a beer</button>`;
+ if(want==='taps')body+=`<p class="menusm"><span>Beer menu for any browser or TV:</span><a href="${MENU_URL}" target="_blank" rel="noopener" id="menuurl">${MENU_URL.replace('https://','')}</a><button class="lnk" data-a="menucopy">Copy link</button><a class="lnk" href="${MENU_URL}" target="_blank" rel="noopener">Open</a></p>`;
+ if(want==='queue')body=`<div class="bartop"><button class="btn p" data-a="recv">${ic('keg',20,2)}Receive keg</button></div>`+body+(S.kegsLive?`<h2 class="bsec">Expected · ${nf((S.kexp||[]).length)}</h2>`+expBody():'');
+ if(want==='bord'){
+  if(can&&(!S.roat||Date.now()-S.roat>60000)&&!S.roing){S.roing=1;loadRo().finally(()=>{S.roing=0;if(S.tab==='bar'&&S.btab==='bord')render()})}
+  const ro=can?roPage():'',rb=ro?ro.slice(ro.indexOf('</header>')+9):'';
+  body=(can?(S.bo&&S.bo.test?'<p class="why" style="margin:0 0 12px">TEST MODE: order emails go only to the test inbox.</p>':'')+rb:'')+
+   `<section class="card rqcard"><span><b style="font-size:17px">Want a beer we don't have?</b><small style="display:block;color:var(--mut)">Sends a request to the managers.</small></span>${reqBtn}</section>`}
+ return head+row+body}}
+/* Order beer (Today rows, Bell's reminder, the weekly email) opens Bar on the Order tab */
+A.bogo=()=>{S.tab='bar';S.btab='bord';if(S.view==='phone')S.ptab='bar';render();scrollTo(0,0)};
+if(S.tab==='bo'||/[?&]go=reorder\b/.test(location.search)){S.tab='bar';S.btab='bord'}
 /* =================== end LIVE FEATURES =================== */
 
 const _ld=loadKegs;loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove(),loadSup(),loadReqs(),loadDrops(),loadBoState()]);loadPick();render()};
