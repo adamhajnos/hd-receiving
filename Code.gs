@@ -847,7 +847,7 @@ function rereadEmptyRepLists() {
 /** Run once from the editor: reads the last 8 days of lists now, then every hour. */
 function installRepListTrigger() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'ingestRepLists') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('ingestRepLists').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('ingestRepLists').timeBased().everyDays(1).atHour(6).create();  // once a day, about 6 AM store time (Adam, 12/26: "every hour is too often")
   ingestRepLists();
 }
 /** Each supplier's lists from the last 8 days, merged (newest wins): [{supplier, received, subject, from, kegs, minimum, orderBy, delivery, lists}]. */
