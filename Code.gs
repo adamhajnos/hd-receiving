@@ -1102,7 +1102,7 @@ function bwPut_(r) { PropertiesService.getScriptProperties().setProperty('BEER_W
 /** For the Reorder beer screen: this week's suggestions (the emailed ones while that email is still open). */
 function beerWeekly_() {
   var r = bwGet_(), wk = bwWeek_();
-  if (r.wk === wk && r.status === 'pending') return { wk: wk, status: 'pending', token: r.token.slice(0, 8), orders: r.orders };
+  if (r.wk === wk && r.status === 'pending' && !r.test) return { wk: wk, status: 'pending', token: r.token.slice(0, 8), orders: r.orders };
   return { wk: wk, status: r.wk === wk ? r.status : '', orders: bwSuggest_() };
 }
 /** The Reorder beer screen sent orders itself: the emailed Approve and Skip links stop working. */
@@ -1143,6 +1143,8 @@ function testBeerWeekly() {
   if (!to) throw new Error('Set BEER_ORDER_TEST_TO first');
   Logger.log(sendBeerWeekly({ to: to, test: true, app: BW.preview }));
 }
+/** Run from the editor: the emailed Approve and Skip links stop working (for test emails). */
+function expireBeerWeekly() { var r = bwGet_(); if (r.token) { r.status = 'expired'; r.doneAt = new Date().toISOString(); bwPut_(r); } Logger.log('Weekly email links expired.'); }
 /** Run once from the editor: Bell's email every Tuesday at about 9 AM. */
 function installBeerWeeklyTrigger() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendBeerWeekly') ScriptApp.deleteTrigger(t); });
@@ -1160,6 +1162,8 @@ function bwCheck_(t) {
   var r = bwGet_();
   if (!t || !r.token || String(t) !== r.token) return { err: ['This link doesn’t work', 'It may be from an older email. Open Reorder beer in Backstage.'] };
   if (r.wk !== bwWeek_()) return { err: ['This link has expired', 'It was for an earlier week. Open Reorder beer in Backstage.'] };
+  if (r.status === 'expired') return { err: ['This link has expired', 'It was from a test email. Open Reorder beer in Backstage.'] };
+  if (r.test && !PropertiesService.getScriptProperties().getProperty('BEER_ORDER_TEST_TO')) return { err: ['This link has expired', 'It was from a test email, and tests are over. Open Reorder beer in Backstage.'] };
   if (r.status !== 'pending') return { err: ['Already taken care of', r.status === 'skipped' ? 'This week was skipped.' : 'This week\'s order went out' + (r.status === 'sent' ? ' from this email.' : ' from Backstage.')] };
   return { r: r };
 }
