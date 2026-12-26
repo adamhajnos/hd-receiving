@@ -330,9 +330,31 @@ label.f textarea{padding:12px 14px!important;resize:vertical;line-height:1.35}
 .ubsw{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 14px}.ubsw .chips{margin:0}.ubnew .ubscan{flex:1;min-height:96px}.ubnew .ubsc input{font-size:28px}em.ubnw{background:#DDEFE3;color:#1B6B3A}.exh{font:800 22px 'Archivo Black','Public Sans',sans-serif;margin:0 0 2px}.exs{color:var(--mut);font-size:16px;margin:0 0 10px}.ubnew .exh{margin-bottom:8px}.exscan{padding:16px 18px;margin-bottom:14px}.exscan .ubscan{min-height:84px;width:100%}.exscan .ubsc input{font-size:26px}.exr.exd{opacity:.55}.exr .exq{font-size:19px;font-weight:800;color:var(--ink);white-space:nowrap}.exr .exq.ok{color:#1B6B3A}.asd{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:12px 0}.asd b{display:block;font-size:19px}.asd span{color:var(--mut);font-size:16px}
 /* live build: screens that do not save yet are hidden until they are wired to the Ops Log */
 [data-a=pickreq],[data-a=odraft],[data-a=oadd],[data-a=oaddm],[data-a=scan],[data-a=badscan],[data-a=cedit],[data-a=dpick],[data-a=pickup],[data-a=fhold],[data-a=quickhold],[data-a=reset],[data-a=view],[data-a=role],#rolesg,#sb .seg{display:none!important}
+/* loading screen (Adam's pick, Dec 26): a cartoon turntable from above drops its needle. 1.8s a turn = 33 1/3. */
+#ld{position:fixed;inset:0;z-index:9000;background:#141414;color:#F6F6F5;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:ld-x .01s 25s forwards}
+#ld.off{opacity:0;pointer-events:none;transition:opacity .18s}#ld.gone{display:none}
+#ld>div{width:min(380px,76vw);text-align:center;animation:ld-in .2s .3s backwards}#ld svg{display:block;width:100%;height:auto;overflow:visible}
+#ld p{margin:26px 0 0;font:900 21px/1.2 'Archivo Black','Arial Black',sans-serif;font-synthesis:none}
+.ld-tx{font:900 16px 'Archivo Black','Arial Black',sans-serif;font-synthesis:none;letter-spacing:.3px;fill:#141414}
+.ld-sp{transform-origin:165px 158px;animation:ld-sp 1.8s linear infinite}
+.ld-a,.ld-as{transform-origin:326px 70px;animation:ld-a 10.8s cubic-bezier(.45,0,.3,1) .3s infinite}.ld-as{animation-name:ld-as}
+.ld-l{animation:ld-l .9s steps(1) infinite}
+@keyframes ld-x{to{visibility:hidden}}@keyframes ld-in{from{opacity:0}}@keyframes ld-sp{to{transform:rotate(360deg)}}@keyframes ld-l{50%{fill:#FF6B1A}}
+@keyframes ld-a{0%{transform:rotate(0) scale(1)}3%{transform:rotate(0) scale(1.05)}11%{transform:rotate(27deg) scale(1.05)}13%{transform:rotate(23.5deg) scale(1.05)}15%{transform:rotate(26deg) scale(1.05)}17%{transform:rotate(24.5deg) scale(1.05)}19%{transform:rotate(24.5deg) scale(.985)}20.5%{transform:rotate(24.5deg) scale(1.012)}22%{transform:rotate(24.5deg) scale(1);animation-timing-function:linear}30%{transform:rotate(27.2deg)}31%{transform:rotate(26.6deg);animation-timing-function:linear}84%{transform:rotate(35deg) scale(1)}87%{transform:rotate(35deg) scale(1.05)}96%{transform:rotate(0) scale(1.05)}98%,100%{transform:rotate(0) scale(1)}}
+@keyframes ld-as{0%{transform:rotate(0)}3%{transform:translate(-9px,11px) rotate(0)}11%{transform:translate(-9px,11px) rotate(27deg)}13%{transform:translate(-9px,11px) rotate(23.5deg)}15%{transform:translate(-9px,11px) rotate(26deg)}17%{transform:translate(-9px,11px) rotate(24.5deg)}19%{transform:translate(-3px,4px) rotate(24.5deg)}22%{transform:translate(-3px,4px) rotate(24.5deg);animation-timing-function:linear}84%{transform:translate(-3px,4px) rotate(35deg)}87%{transform:translate(-9px,11px) rotate(35deg)}96%{transform:translate(-9px,11px) rotate(0)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){.ld-sp,.ld-a,.ld-as,.ld-l{animation:none}.ld-a,.ld-as{transform:rotate(26deg)}}
 </style>
 </head>
 <body>
+<!-- loading screen: covers only the wait for the shop's data on opening or signing in. Any tap closes it; it closes itself when the data lands, when loading fails, or after 8 seconds. -->
+<div id="ld" role="status" aria-label="Backstage is loading"><div><svg viewBox="0 0 400 330" aria-hidden="true"><rect x="8" y="20" width="384" height="300" rx="36" fill="#B8430A"/><rect x="8" y="8" width="384" height="300" rx="36" fill="#FF6B1A"/><circle cx="165" cy="158" r="137" fill="#F6F6F5"/><circle cx="165" cy="158" r="129" fill="#141414"/><g class="ld-sp"><g fill="none" stroke="#3B3B3B" stroke-width="2.5" stroke-linecap="round"><circle cx="165" cy="158" r="114" stroke-dasharray="300 60 250 106"/><circle cx="165" cy="158" r="90" stroke-dasharray="180 40 290 55"/><circle cx="165" cy="158" r="66" stroke-dasharray="250 60 70 35"/></g><circle cx="165" cy="158" r="50" fill="#F6F6F5"/><path id="ldlt" d="M129.500 158a35.500 35.500 0 0 1 71 0" fill="none"/><text class="ld-tx" text-anchor="middle"><textPath href="#ldlt" startOffset="50%">ONE SEC</textPath></text><path d="M124 171a43 43 0 0 0 82 0z" fill="#FF6B1A"/></g><path d="M56.4 111.9A118 118 0 0 1 117.0 50.2M62.3 118.6A110 110 0 0 1 113.4 60.9M71.8 116.5A102 102 0 0 1 125.1 64.1M76.7 125.9A94 94 0 0 1 118.0 76.6M87.1 121.7A86 86 0 0 1 132.8 78.3M93.2 127.5A78 78 0 0 1 127.2 89.8M102.6 126.2A70 70 0 0 1 136.5 94.1M265.1 220.5A118 118 0 0 1 234.4 253.5M260.3 213.0A110 110 0 0 1 226.5 249.2M250.5 213.6A102 102 0 0 1 226.4 239.5" fill="none" stroke="#F6F6F5" stroke-width="3" stroke-linecap="round"/><circle cx="165" cy="158" r="5.500" fill="#141414"/><circle cx="42" cy="274" r="15" fill="#141414"/><circle class="ld-l" cx="42" cy="274" r="6" fill="#F6F6F5"/><path d="M362 196v78" stroke="#141414" stroke-width="7" stroke-linecap="round"/><rect x="350" y="226" width="24" height="15" rx="4" fill="#F6F6F5"/><circle cx="326" cy="70" r="35" fill="#141414"/><g class="ld-as"><path d="M326 74V196q0 14-7 25l-6 10" fill="none" stroke="#141414" stroke-opacity=".28" stroke-width="13" stroke-linecap="round"/></g><g class="ld-a"><path d="M326 36V190q0 14-7 25l-5 9" fill="none" stroke="#F6F6F5" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><rect x="313" y="24" width="26" height="22" rx="6" fill="#F6F6F5"/><g transform="rotate(30 311 232)"><rect x="299" y="216" width="24" height="36" rx="6" fill="#F6F6F5"/><rect x="305" y="236" width="12" height="9" rx="2.500" fill="#141414"/></g></g><circle cx="326" cy="70" r="17" fill="#F6F6F5"/><circle cx="326" cy="70" r="7" fill="#141414"/></svg><p>Dropping the needle</p></div></div>
+<script>
+{const e=document.getElementById('ld');let t,g;
+window.ldOff=()=>{clearTimeout(t);if(e.className)return;e.className='off';g=setTimeout(()=>{e.className='off gone'},200)};
+/* wait for the shop's data, but only when what this iPad saved is over 5 minutes old; otherwise the screen is already right */
+window.ldWait=at=>{if(at&&Date.now()-at<3e5){ldOff();return}clearTimeout(g);clearTimeout(t);e.className='';t=setTimeout(ldOff,8e3)};
+e.addEventListener('click',ldOff);addEventListener('error',ev=>{if(ev.message)ldOff()})}
+</script>
 <div id="rot" role="alert"><div><svg viewBox="0 0 64 64" width="96" height="96" fill="none" stroke="#FF6A1F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="6" width="24" height="40" rx="4" transform="rotate(-90 32 26)"/><path d="M14 52c10 8 26 8 36 0M46 46l5 6-7 2"/></svg><h1>Turn your iPad sideways</h1><p>Backstage works in landscape.</p></div></div>
 <div id="sb">
   <span id="livemsg"></span>
@@ -1411,7 +1433,7 @@ function mapKeg(k,i){const st=k.status==='tap'?'tap':k.status==='deck'?'deck':k.
 function setLive(msg){const n=document.getElementById('livemsg');if(n)n.textContent=/Couldn/.test(msg)?msg:''}
 var loadKegs=async function(quiet){try{const j=await api('kegload');S.raw=j.list||[];applyRaw(S.raw);const L=S.kegs;S.sent=[];S.kegsLive=Date.now();save();render();setLive(`Real data only. Bar (${L.filter(k=>k.st==='tap').length} on tap) saves to the Ops Log and Square. Today and Trove are view only. Other screens start empty.`);if(!quiet)toast('Refreshed from the Ops Log.')}
  catch(e){if(/PIN/i.test(e.message)){signOut('Your PIN didn’t work. Try again.');return}setLive('Couldn’t reach the Ops Log (check the wifi). Tap Refresh to try again.')}}
-function signOut(err){localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;CUST_AT=0;document.getElementById('pine').textContent=err||'';document.getElementById('pin').classList.add('on');setTimeout(()=>document.getElementById('pini').focus(),50)}
+function signOut(err){ldOff();localStorage.removeItem(PINK);S.cust=[];S.custLive=0;S.sel=null;CUST_AT=0;document.getElementById('pine').textContent=err||'';document.getElementById('pin').classList.add('on');setTimeout(()=>document.getElementById('pini').focus(),50)}
 document.getElementById('pinf').addEventListener('submit',async e=>{e.preventDefault();const p=document.getElementById('pini').value.trim(),er=document.getElementById('pine');er.textContent='Checking…';
  try{const j=await api('login',{pin:p});if(j.first){er.textContent='';hdFirst(p,j.names);return}hdIn(p,j)}
  catch(x){er.textContent=hdPinErr(x.message)}});
@@ -2902,7 +2924,7 @@ async function hdSetPin(){const v=id=>document.getElementById(id).value.trim(),e
 /* the server's own sign-in messages, in plain words; anything else is the connection */
 function hdPinErr(m){m=String(m||'');return /too many/i.test(m)?'Too many tries. Wait 5 minutes, then try again.':/pick a|already uses/i.test(m)?m+(/\.$/.test(m)?'':'.'):/wrong pin|\bpin\b/i.test(m)?'That PIN didn’t work.':'Can’t reach the server. Check the wifi.'}
 function hdIn(p,j){localStorage.setItem(PINK,p);document.getElementById('pini').value='';document.getElementById('pine').textContent='';document.getElementById('pin').classList.remove('on');
- if(j.name){S.person=j.name;S.pperson=j.name}S.role=j.role==='manager'?'manager':'staff';if(!gateOn())S.tab='today';save();render();loadKegs(true)}
+ if(j.name){S.person=j.name;S.pperson=j.name}S.role=j.role==='manager'?'manager':'staff';if(!gateOn())S.tab='today';save();render();ldWait(S.kegsLive);loadKegs(true)}
 /* --- who's signed in: the name on every entry comes from the PIN, so the top bar shows that name and a way to switch --- */
 {const _r=render;render=function(){const r=_r.apply(this,arguments),b=document.getElementById('hdsb');if(b)b.innerHTML=S.person?`${ic('cust',18,2.2)}<b>${esc(S.person)}</b><span>Switch</span>`:'Sign out';return r}}
 A.hdswitch=()=>{const f=(S.ubf&&S.ubf.bank.length)||(S.umf&&S.umf.bank.length);if(f){toast(`Tap Complete first. ${nf(f)} item${f===1?' isn’t':'s aren’t'} saved yet.`);return}signOut('')};
@@ -3066,11 +3088,11 @@ A.bogo=()=>{S.tab='bar';S.btab='bord';if(S.view==='phone')S.ptab='bar';render();
 if(S.tab==='bo'||/[?&]go=reorder\b/.test(location.search)){S.tab='bar';S.btab='bord'}
 /* =================== end LIVE FEATURES =================== */
 
-const _ld=loadKegs;loadKegs=async q=>{loadCust(!q);await Promise.all([_ld(q),loadToday(),loadTrove(),loadSup(),loadReqs(),loadDrops(),loadBoState()]);loadPick();render()};
+const _ld=loadKegs;loadKegs=async q=>{loadCust(!q);const k=_ld(q),d=loadToday();Promise.all([k,d]).then(ldOff,ldOff);await Promise.all([k,d,loadTrove(),loadSup(),loadReqs(),loadDrops(),loadBoState()]);loadPick();render()};
 A.reload=()=>loadKegs(false);
 A.signout=()=>signOut('');
 const _reset=A.reset;A.reset=()=>{_reset();if(localStorage.getItem(PINK))loadKegs(true)};
-if(localStorage.getItem(PINK))loadKegs(true);else signOut('');
+if(localStorage.getItem(PINK)){ldWait(S.kegsLive);loadKegs(true)}else signOut('');
 setInterval(()=>{if(localStorage.getItem(PINK)&&!document.querySelector('#modal.on')&&!(document.activeElement&&document.activeElement.matches('input,textarea,select')))loadKegs(true)},120000);
 }
 </script>
