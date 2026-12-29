@@ -2025,7 +2025,7 @@ A.pksend=async b=>{const sup=S.pkSup;b.disabled=true;b.textContent='Sending…';
 
 /* ===================== LIVE FEATURES (wired to the Ops Log) ===================== */
 /* ---- 1. Open / close checklists (same steps and Log format as v1) + shift note ---- */
-const OC={opening:[{t:'Clock in with Square'},{t:'Turn on the lights and lamps'},{t:'Turn on the beer menu screen'},{t:'Take trash to dumpster'},{t:'Pull the beer plugs and put them in the cleaner'},{t:'Put the sign, speaker and dog outside'},{t:'Count the register',amount:1,note:1},{t:'Scan the Trove'},{t:'Turn on the open sign'}],
+const OC={opening:[{t:'Clock in'},{t:'Turn on the lights and lamps'},{t:'Turn on the beer menu screen'},{t:'Take trash to dumpster'},{t:'Pull the beer plugs and put them in the cleaner'},{t:'Put the sign, speaker and dog outside'},{t:'Count the register',amount:1,note:1},{t:'Scan the Trove'},{t:'Turn on the open sign'}],
  closing:[{t:'Turn off the open sign'},{t:'Bring in the sign, speaker and dog'},{t:'Count the register',amount:1,note:1},{t:'Cash moved to the deposit (enter 0 if none)',amount:1},{t:'Scan the Trove'},{t:'Plug the beer taps'},{t:'Spot-clean the taps'},{t:'Empty the sink waste'},{t:'Fill the water tanks'},{t:'Wipe the counter'},{t:'Sweep the floor'},{t:'Put back the record that was playing'},{t:'Turn off the turntable and receiver'},{t:'Make sure the record bins are even and pushed back to their starting positions'},{t:'Take the trash to the back door and replace with new bags'},{t:'Turn off all lights except the overhead'},{t:'Pour your shifty (do not drink until you\'re clocked out)'},{t:'Clock out with Square'}]};
 const ocKey=f=>'hd.v2.'+f+'.'+new Date().toLocaleDateString('en-CA');
 const ocGet=f=>{try{return JSON.parse(localStorage.getItem(ocKey(f))||'{}')}catch(e){return {}}};
@@ -3238,7 +3238,8 @@ help=function(){const q=(S.hq||'').toLowerCase(),L=HOW.filter(h=>(mgr()||h[0]!==
   setInterval(async()=>{try{const v=await get();if(!base)base=v;else if(v!==base)want=1}catch(e){}},20*60e3);
   setInterval(()=>{if(want&&free()){want=0;location.reload()}},60e3)}}
 /* @@LIVE@@ */
-{const _t2=today;today=function(){const h=_t2();return h.replace('</header>','</header>'+dpBig())+dpFloat()}}
+/* Adam, Dec 29: no drop-off bar on the opening screen */
+{const _t2=today;today=function(){const h=_t2();if(gateOn())return h;return h.replace('</header>','</header>'+dpBig())+dpFloat()}}
 window.__hdLive=1;
 /* ---- 13. Bar in tabs (Adam, Dec 26: "lets keep pages organized by tabs"). On tap · On deck (Receive keg, Expected) · Order (Reorder beer, Request a beer) · Empties. Preview first. ---- */
 document.head.insertAdjacentHTML('beforeend',`<style>
