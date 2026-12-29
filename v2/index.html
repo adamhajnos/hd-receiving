@@ -1,21 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- FORWARD-START -->
-<script>
-/* Dec 29, 2026 (Adam: "Switch sooner"): Backstage moved to the studio address, and this page sends every iPad there.
-   It takes waiting labels, printer settings and today's ticks along. PINs and till counts stay behind.
-   One iPad back on this page: open it with ?stay at the end. Everyone back: delete from FORWARD-START to FORWARD-END. */
-(function(){var q=location.search;if(/[?&](stay|training)\b/.test(q))return;
- var d={},day=new Date().toLocaleDateString('en-CA'),y=new Date();y.setDate(y.getDate()-1);y=y.toLocaleDateString('en-CA');
- function g(k){try{var v=JSON.parse(localStorage.getItem(k));return v===null?undefined:v}catch(e){return undefined}}
- ['hd.tspl','hd.pcal3','hd.printstart','hd.printq','hd.v2.dt.'+day,'hd.v2.dt.'+y].forEach(function(k){var v=g(k);if(v!==undefined)d[k]=v});
- ['opening','closing'].forEach(function(f){var k='hd.v2.'+f+'.'+day,v=g(k),o={},n=0;if(!v)return;Object.keys(v).forEach(function(i){var x=v[i];if(x&&x.s&&x.amount==null&&x.reason==null){o[i]={s:x.s};n++}});if(n)d[k]=o});
- var h=Object.keys(d).length?'#hd='+encodeURIComponent(JSON.stringify(d)):'';
- document.documentElement.style.visibility='hidden';
- location.replace('https://hunkydory-raleigh.wellaligned.studio/'+q+h)})();
-</script>
-<!-- FORWARD-END -->
 <script>if(/[?&]training\b/.test(location.search))document.write('<script src="training.js?v='+Date.now()+'"><\/script>')</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
