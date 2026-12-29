@@ -2,6 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- FORWARD-START -->
+<script>
+/* Dec 29, 2026 (Adam: "Move the TV too"): the tap menu moved to the studio address, and this page sends the TV there by itself.
+   It first checks that this screen can load a picture from there. If it can't, the menu below keeps running and it tries again in 10 minutes.
+   Keep one screen here: add ?stay. Everyone back: delete from FORWARD-START to FORWARD-END and bump VER. */
+if (!/[?&]stay\b/.test(location.search)) (function go(){
+  var to = 'https://hunkydory-raleigh.wellaligned.studio/', i = new Image();
+  i.onload = function(){ location.replace(to + 'menu'); };
+  i.onerror = function(){ setTimeout(go, 600000); };
+  i.src = to + 'icon-512.png?t=' + Date.now();
+})();
+</script>
+<!-- FORWARD-END -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hunky Dory Raleigh · Now on tap</title>
 <link rel="icon" type="image/png" href="icon-512.png">
@@ -42,7 +55,7 @@ html,body{margin:0;height:100%;background:#110908;overflow:hidden;cursor:none}
 <script>
 /* Live tap list for the shop monitor (1920x1080). Reads the same Sheet the iPads save to. */
 var FEED = 'https://script.google.com/macros/s/AKfycbzlu0sZz66b8t60AaQrIfXmo_UgzG6ZApjbYo3lHthgni2bigzNPYmaro-_uH-qaRrNTA/exec?feed=taps';
-var VER = 'j5'; /* bump this on every change: open screens reload themselves within 2 minutes */
+var VER = 'j6'; /* bump this on every change: open screens reload themselves within 2 minutes */
 var TAPS = 12, NEW_DAYS = 4, POLL_MS = 60000, CK = 'hd.jukebox.last';
 
 function fit(){ var de = document.documentElement, w = de.clientWidth || innerWidth, h = de.clientHeight || innerHeight, s = Math.min(w/1920, h/1080), st = document.getElementById('stage');
